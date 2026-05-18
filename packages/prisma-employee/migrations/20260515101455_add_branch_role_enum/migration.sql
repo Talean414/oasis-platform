@@ -1,0 +1,2 @@
+-- CreateEnum
+CREATE TYPE "BranchRole" AS ENUM ('EMPLOYEE', 'MANAGER', 'SUPER_ADMIN', 'BRANCH_ADMIN');

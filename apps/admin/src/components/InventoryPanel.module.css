@@ -1,0 +1,711 @@
+/* ─── Root ─────────────────────────────────────────────── */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #0a0a0a;
+  color: #e4e4e7;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 13px;
+}
+
+/* ─── Header ───────────────────────────────────────────── */
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px 32px 20px;
+  border-bottom: 1px solid #1c1c1c;
+  flex-shrink: 0;
+}
+
+.title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f4f4f5;
+  margin: 0 0 4px;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  font-size: 11px;
+  color: #52525b;
+  margin: 0;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ─── Tabs ─────────────────────────────────────────────── */
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  background: #111;
+  border: 1px solid #1c1c1c;
+  border-radius: 8px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+
+.tab {
+  padding: 6px 16px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #52525b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: inherit;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: #a1a1aa;
+  background: #1a1a1a;
+}
+
+.tabActive {
+  background: #1c1c1c;
+  color: #f4f4f5;
+}
+
+/* ─── Flash messages ───────────────────────────────────── */
+
+.flashError {
+  margin: 0 32px;
+  padding: 10px 16px;
+  background: #1c0a0a;
+  border: 1px solid #7f1d1d;
+  border-radius: 6px;
+  color: #fca5a5;
+  font-size: 12px;
+  margin-top: 16px;
+}
+
+.flashSuccess {
+  margin: 0 32px;
+  padding: 10px 16px;
+  background: #0a1c0f;
+  border: 1px solid #14532d;
+  border-radius: 6px;
+  color: #86efac;
+  font-size: 12px;
+  margin-top: 16px;
+}
+
+/* ─── Section ──────────────────────────────────────────── */
+
+.section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 20px 32px 32px;
+  gap: 16px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.sectionCount {
+  font-size: 11px;
+  color: #3f3f46;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.filterRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ─── Buttons ──────────────────────────────────────────── */
+
+.refreshBtn {
+  padding: 5px 10px;
+  background: transparent;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  color: #71717a;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+
+.refreshBtn:hover {
+  border-color: #3f3f46;
+  color: #a1a1aa;
+}
+
+.filterBtn {
+  padding: 5px 12px;
+  background: transparent;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  color: #52525b;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+  letter-spacing: 0.04em;
+}
+
+.filterBtn:hover {
+  border-color: #3f3f46;
+  color: #a1a1aa;
+}
+
+.filterBtnActive {
+  background: #1c1c1c;
+  border-color: #3f3f46;
+  color: #e4e4e7;
+}
+
+.addProductBtn {
+  padding: 6px 14px;
+  background: #1e1b4b;
+  border: 1px solid #312e81;
+  border-radius: 6px;
+  color: #818cf8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+
+.addProductBtn:hover {
+  background: #312e81;
+  color: #c7d2fe;
+}
+
+.addStockBtn {
+  padding: 4px 10px;
+  background: #0f2a1a;
+  border: 1px solid #14532d;
+  border-radius: 5px;
+  color: #4ade80;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.addStockBtn:hover,
+.addStockBtn.btnActive {
+  background: #14532d;
+  color: #86efac;
+}
+
+.transferBtn {
+  padding: 4px 10px;
+  background: #1c1400;
+  border: 1px solid #92400e;
+  border-radius: 5px;
+  color: #f59e0b;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.transferBtn:hover,
+.transferBtn.btnActive {
+  background: #451a03;
+  color: #fbbf24;
+}
+
+.editBtn {
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px solid #27272a;
+  border-radius: 5px;
+  color: #71717a;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+
+.editBtn:hover {
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+
+.saveBtn {
+  padding: 4px 10px;
+  background: #1e1b4b;
+  border: 1px solid #312e81;
+  border-radius: 5px;
+  color: #818cf8;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+
+.saveBtn:hover:not(:disabled) {
+  background: #312e81;
+  color: #c7d2fe;
+}
+
+.discontinueBtn {
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px solid #27272a;
+  border-radius: 5px;
+  color: #52525b;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+
+.discontinueBtn:hover:not(:disabled) {
+  border-color: #7f1d1d;
+  color: #f87171;
+}
+
+.reactivateBtn {
+  padding: 4px 10px;
+  background: #0f2a1a;
+  border: 1px solid #14532d;
+  border-radius: 5px;
+  color: #4ade80;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+
+.reactivateBtn:hover:not(:disabled) {
+  background: #14532d;
+}
+
+.inlineConfirmBtn {
+  padding: 7px 16px;
+  background: #1e1b4b;
+  border: 1px solid #312e81;
+  border-radius: 6px;
+  color: #818cf8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.inlineConfirmBtn:hover:not(:disabled) {
+  background: #312e81;
+  color: #c7d2fe;
+}
+
+.inlineConfirmBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.inlineCancelBtn {
+  padding: 7px 12px;
+  background: transparent;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  color: #52525b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.inlineCancelBtn:hover {
+  border-color: #3f3f46;
+  color: #71717a;
+}
+
+/* ─── Row actions ──────────────────────────────────────── */
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* ─── Table ────────────────────────────────────────────── */
+
+.tableWrap {
+  flex: 1;
+  overflow: auto;
+  border: 1px solid #1c1c1c;
+  border-radius: 10px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #111;
+}
+
+.table th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  color: #3f3f46;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #1c1c1c;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #111;
+  color: #a1a1aa;
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody tr:hover td {
+  background: #0f0f0f;
+}
+
+.table tbody tr.rowHighlight td {
+  background: #0d0d18;
+}
+
+.right {
+  text-align: right;
+}
+
+.productName {
+  color: #e4e4e7 !important;
+  font-weight: 500;
+}
+
+.sku {
+  color: #4f46e5 !important;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.desc {
+  color: #52525b !important;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lowStock {
+  color: #f87171 !important;
+  font-weight: 700;
+}
+
+/* ─── Status badges ────────────────────────────────────── */
+
+.statusDot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.statusDot::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  display: block;
+  flex-shrink: 0;
+}
+
+.statusActive {
+  color: #4ade80;
+  background: #0f2a1a;
+  border: 1px solid #14532d;
+}
+
+.statusActive::before {
+  background: #4ade80;
+}
+
+.statusDiscontinued {
+  color: #52525b;
+  background: #111;
+  border: 1px solid #1c1c1c;
+}
+
+.statusDiscontinued::before {
+  background: #3f3f46;
+}
+
+/* ─── Inline panel ─────────────────────────────────────── */
+
+.inlineRow {
+  background: #0d0d18 !important;
+}
+
+.inlineRow td {
+  border-bottom: 1px solid #1c1c1c !important;
+  padding: 0 !important;
+}
+
+.inlinePanel {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.inlinePanelTitle {
+  font-size: 12px;
+  color: #71717a;
+  margin: 0;
+}
+
+.inlinePanelTitle strong {
+  color: #a1a1aa;
+}
+
+.inlineRow2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inlineInput {
+  flex: 1;
+  min-width: 120px;
+  padding: 7px 12px;
+  background: #111;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  color: #e4e4e7;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.inlineInput:focus {
+  border-color: #4f46e5;
+}
+
+.inlineInput::placeholder {
+  color: #3f3f46;
+}
+
+.inlineInput[type='number'] {
+  max-width: 110px;
+  flex: none;
+}
+
+.inlineHint {
+  font-size: 11px;
+  color: #3f3f46;
+  margin: 0;
+}
+
+.availableHint {
+  color: #3f3f46;
+  font-weight: 400;
+}
+
+/* ─── Add product form ─────────────────────────────────── */
+
+.addProductForm {
+  background: #0d0d18;
+  border: 1px solid #1c1c2e;
+  border-radius: 8px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* ─── Inline edit input ────────────────────────────────── */
+
+.inlineEditInput {
+  width: 100%;
+  padding: 4px 8px;
+  background: #111;
+  border: 1px solid #312e81;
+  border-radius: 4px;
+  color: #e4e4e7;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+}
+
+/* ─── Empty state ──────────────────────────────────────── */
+
+.empty {
+  padding: 48px 0;
+  text-align: center;
+  color: #3f3f46;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ─── Price cells ──────────────────────────────────────── */
+
+.priceCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.priceAmount {
+  color: #e4e4e7;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.priceLoading {
+  color: #3f3f46;
+  font-style: italic;
+}
+
+.priceUnset {
+  color: #3f3f46;
+  font-size: 11px;
+}
+
+.inheritedBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  background: #1c1400;
+  border: 1px solid #92400e;
+  border-radius: 4px;
+  color: #f59e0b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: help;
+}
+
+.ownBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  background: #0f1a2a;
+  border: 1px solid #1e3a5f;
+  border-radius: 4px;
+  color: #60a5fa;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.inheritedNote {
+  color: #52525b;
+  font-weight: 400;
+  font-size: 11px;
+}
+
+/* ─── Price button ─────────────────────────────────────── */
+
+.priceBtn {
+  padding: 4px 10px;
+  background: #0f1a2a;
+  border: 1px solid #1e3a5f;
+  border-radius: 5px;
+  color: #60a5fa;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.priceBtn:hover,
+.priceBtn.btnActive {
+  background: #1e3a5f;
+  color: #93c5fd;
+}
+
+/* ─── Price legend ─────────────────────────────────────── */
+
+.priceLegend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 14px;
+  background: #0d0d0d;
+  border: 1px solid #1c1c1c;
+  border-radius: 7px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #52525b;
+}
+
+.legendPrimary {
+  font-size: 11px;
+  color: #f59e0b;
+  margin-left: auto;
+}
+
+/* ─── Price input ──────────────────────────────────────── */
+
+.inlineInputPrice {
+  max-width: 150px;
+  flex: none !important;
+}

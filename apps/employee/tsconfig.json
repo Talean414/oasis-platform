@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+
+  "compilerOptions": {
+    "jsx": "react-native",
+
+    "strict": true,
+
+    "baseUrl": ".",
+
+    "paths": {
+      "@/*": ["src/*"],
+
+      "@oasis/*": ["../../packages/*/src"]
+    }
+  },
+
+  "include": [
+    "src",
+    "index.ts"
+  ]
+}

@@ -1,0 +1,96 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PricingType {
+  WHOLESALE
+  RETAIL
+  RECOMMENDED
+}
+
+model ProductPrice {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+
+  branchId String
+
+  productId String
+
+  pricingType PricingType
+
+  amount Decimal @db.Decimal(12, 2)
+
+  currency String @default("KES")
+
+  active Boolean @default(true)
+
+  createdBy String
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  @@index([branchId])
+  @@index([productId])
+  @@index([pricingType])
+  @@map("product_prices")
+}
+
+model PriceHistory {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+
+  productPriceId String @db.Uuid
+
+  branchId String
+
+  productId String
+
+  pricingType PricingType
+
+  previousAmount Decimal? @db.Decimal(12, 2)
+
+  newAmount Decimal @db.Decimal(12, 2)
+
+  changedBy String
+
+  reason String?
+
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+  @@index([branchId])
+  @@map("price_history")
+}
+
+model RecommendedPrice {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+
+  branchId String
+
+  productId String
+
+  recommendedAmount Decimal @db.Decimal(12, 2)
+
+  confidenceScore Float
+
+  generatedBy String
+
+  reason String?
+
+  createdAt DateTime @default(now())
+
+  expiresAt DateTime?
+
+  @@index([productId])
+  @@index([branchId])
+  @@map("recommended_prices")
+}

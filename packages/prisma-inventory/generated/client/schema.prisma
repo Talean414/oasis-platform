@@ -1,0 +1,176 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProductStatus {
+  ACTIVE
+  DISCONTINUED
+}
+
+enum InventoryMovementType {
+  PURCHASE
+  SALE
+  ADJUSTMENT
+  TRANSFER_IN
+  TRANSFER_OUT
+  DAMAGE
+  RETURN
+}
+
+enum PackagingUnitType {
+  PIECE
+  BOX
+  SACK
+  CARTON
+  PACK
+  BUNDLE
+}
+
+enum ReservationStatus {
+  ACTIVE
+  RELEASED
+  COMPLETED
+  EXPIRED
+}
+
+model Product {
+  id          String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  sku         String        @unique
+  name        String
+  description String?
+  status      ProductStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  inventory             BranchInventory[]
+  movements             InventoryMovement[]
+  globalInventory       GlobalInventory?
+  productPackagingUnits ProductPackagingUnit[]
+
+  @@index([sku])
+  @@map("products")
+}
+
+model BranchInventory {
+  id        String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  branchId  String
+  productId String @db.Uuid
+
+  product Product @relation(fields: [productId], references: [id])
+
+  availableQuantity Int @default(0)
+  reservedQuantity  Int @default(0)
+
+  // NEW RELATION
+  packagedInventory BranchPackagedInventory[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, productId])
+  @@index([branchId])
+  @@map("branch_inventory")
+}
+
+model InventoryMovement {
+  id        String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  branchId  String
+  productId String  @db.Uuid
+  product   Product @relation(fields: [productId], references: [id])
+
+  type        InventoryMovementType
+  quantity    Int
+  reason      String?
+  performedBy String
+  referenceId String?
+
+  createdAt DateTime @default(now())
+
+  @@index([branchId])
+  @@index([productId])
+  @@index([type])
+  @@map("inventory_movements")
+}
+
+model InventoryReservation {
+  id          String            @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  branchId    String
+  productId   String            @db.Uuid
+  quantity    Int
+  referenceId String
+  expiresAt   DateTime
+  status      ReservationStatus @default(ACTIVE)
+  createdBy   String
+  releasedAt  DateTime?
+  completedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([branchId])
+  @@index([productId])
+  @@map("inventory_reservations")
+}
+
+model GlobalInventory {
+  id        String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  productId String  @unique @db.Uuid
+  product   Product @relation(fields: [productId], references: [id])
+
+  totalAvailable Int @default(0)
+  totalReserved  Int @default(0)
+  totalDamaged   Int @default(0)
+
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+  @@map("global_inventory")
+}
+
+model ProductPackagingUnit {
+  id        String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  productId String  @db.Uuid
+  product   Product @relation(fields: [productId], references: [id])
+
+  unitType        PackagingUnitType
+  unitName        String
+  quantityPerUnit Int
+
+  createdAt                 DateTime                  @default(now())
+  branchPackagedInventories BranchPackagedInventory[]
+
+  @@index([productId])
+  @@map("product_packaging_units")
+}
+
+model BranchPackagedInventory {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+
+  branchId        String
+  productId       String @db.Uuid
+  packagingUnitId String @db.Uuid
+
+  branchInventoryId String @db.Uuid
+
+  branchInventory BranchInventory @relation(fields: [branchInventoryId], references: [id])
+
+  packagingUnit ProductPackagingUnit @relation(fields: [packagingUnitId], references: [id])
+
+  quantity Int @default(0)
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, productId, packagingUnitId])
+  @@index([branchId])
+  @@index([productId])
+  @@index([branchInventoryId])
+  @@map("branch_packaged_inventory")
+}

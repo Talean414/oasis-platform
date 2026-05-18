@@ -1,0 +1,110 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+  external_labels:
+    environment: production
+    project: oasis-platform
+
+# ── Alerting rules ─────────────────────────────────────────────────────────────
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+
+  # ── Prometheus Self Monitoring ──────────────────────────────────────────────
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090
+        labels:
+          service: prometheus
+
+  # ── NestJS Services ─────────────────────────────────────────────────────────
+
+  - job_name: auth-service
+    metrics_path: /api/metrics
+    static_configs:
+      - targets:
+          - oasis-auth:3001
+        labels:
+          service: auth-service
+
+  - job_name: api-gateway
+    metrics_path: /api/metrics
+    static_configs:
+      - targets:
+          - oasis-gateway:3000
+        labels:
+          service: api-gateway
+
+  - job_name: employee-service
+    metrics_path: /api/metrics
+    static_configs:
+      - targets:
+          - oasis-employee:3002
+        labels:
+          service: employee-service
+
+  - job_name: inventory-service
+    metrics_path: /api/metrics
+    static_configs:
+      - targets:
+          - oasis-inventory:3003
+        labels:
+          service: inventory-service
+
+  - job_name: order-service
+    metrics_path: /api/metrics
+    static_configs:
+      - targets:
+          - oasis-order:3004
+        labels:
+          service: order-service
+
+  - job_name: pricing-service
+    metrics_path: /api/metrics
+    static_configs:
+      - targets:
+          - oasis-pricing:3005
+        labels:
+          service: pricing-service
+
+  - job_name: realtime-service
+    metrics_path: /api/metrics
+    static_configs:
+      - targets:
+          - oasis-realtime:3006
+        labels:
+          service: realtime-service
+
+  - job_name: notification-service
+    metrics_path: /api/metrics
+    static_configs:
+      - targets:
+          - oasis-notification:3007
+        labels:
+          service: notification-service
+
+  # ── Infrastructure Monitoring ──────────────────────────────────────────────
+
+  - job_name: postgres
+    static_configs:
+      - targets:
+          - oasis-postgres-exporter:9187
+        labels:
+          service: postgres
+
+  - job_name: redis
+    static_configs:
+      - targets:
+          - oasis-redis-exporter:9121
+        labels:
+          service: redis
+
+  - job_name: node-exporter
+    static_configs:
+      - targets:
+          - oasis-node-exporter:9100
+        labels:
+          service: host

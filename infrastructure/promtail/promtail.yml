@@ -1,0 +1,78 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  # Tracks how far through each log file we've read — persists across restarts
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+
+  - job_name: docker-containers
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        filters:
+          # Only collect logs from oasis containers
+          - name: name
+            values:
+              - oasis-auth
+              - oasis-gateway
+              - oasis-employee
+              - oasis-inventory
+              - oasis-order
+              - oasis-pricing
+              - oasis-realtime
+              - oasis-notification
+
+    relabel_configs:
+      # Use container name as the service label
+      - source_labels: ['__meta_docker_container_name']
+        regex: '/oasis-(.*)'
+        target_label: service
+        replacement: '$1'
+
+      # Keep the full container name too
+      - source_labels: ['__meta_docker_container_name']
+        target_label: container
+
+      # Add Docker image label
+      - source_labels: ['__meta_docker_container_image']
+        target_label: image
+
+    pipeline_stages:
+      # Parse Pino JSON logs into structured Loki labels
+      - json:
+          expressions:
+            level: level
+            msg: msg
+            service: service
+            event: event
+            userId: userId
+            branchId: branchId
+            requestId: requestId
+
+      # Map Pino numeric levels to text for Grafana filtering
+      - template:
+          source: level
+          template: |
+            {{ if eq .Value "10" }}trace
+            {{ else if eq .Value "20" }}debug
+            {{ else if eq .Value "30" }}info
+            {{ else if eq .Value "40" }}warn
+            {{ else if eq .Value "50" }}error
+            {{ else if eq .Value "60" }}fatal
+            {{ else }}{{ .Value }}
+            {{ end }}
+
+      # Promote level as a label so you can filter by level in Grafana
+      - labels:
+          level:
+          event:
+
+      # Drop health check noise from logs — they fire every 15s per service
+      - drop:
+          expression: '.*GET /api/health.*'

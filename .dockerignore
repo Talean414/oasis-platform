@@ -1,0 +1,47 @@
+# Dependencies - installed fresh in Docker
+**/node_modules
+**/.pnpm-store
+
+# Build outputs - rebuilt in Docker
+**/dist
+**/.next
+**/build
+**/coverage
+
+# Dev/local files
+**/.env
+**/.env.*
+!**/.env.example
+
+# Version control
+**/.git
+**/.gitignore
+
+# Logs
+**/logs
+**/*.log
+
+# Test files
+**/*.spec.ts
+**/*.test.ts
+**/test/
+**/__tests__/
+
+# IDE
+**/.vscode
+**/.idea
+**/*.suo
+**/*.ntvs*
+**/*.njsproj
+**/*.sln
+
+# Docker itself
+**/Dockerfile*
+**/.dockerignore
+
+# Keys - never in Docker image, always from env vars
+infrastructure/keys/
+
+# OS
+.DS_Store
+Thumbs.db

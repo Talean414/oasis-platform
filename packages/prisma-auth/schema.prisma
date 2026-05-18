@@ -1,0 +1,139 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+  extensions = [uuid_ossp(map: "uuid-ossp")]
+}
+
+model User {
+  id             String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email          String      @unique
+  phoneNumber    String?     @unique
+  passwordHash   String
+  status         UserStatus  @default(ACTIVE)
+
+  mfaEnabled     Boolean     @default(false)
+
+  lastLoginAt    DateTime?
+
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  sessions       Session[]
+  devices        Device[]
+
+  failedLoginAttempts Int      @default(0)
+  lockedUntil         DateTime?
+
+  @@map("users")
+}
+
+model Device {
+  id                  String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+
+  userId              String      @db.Uuid
+  user                User        @relation(fields: [userId], references: [id])
+
+  fingerprint         String      @unique
+  deviceName          String?
+  platform            String
+
+  trusted             Boolean     @default(false)
+  kioskEnabled        Boolean     @default(false)
+
+  lastSeenAt          DateTime?
+
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  sessions            Session[]
+
+  @@index([userId])
+
+  @@map("devices")
+}
+
+model Session {
+  id                    String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+
+  userId                String      @db.Uuid
+  user                  User        @relation(fields: [userId], references: [id])
+
+  deviceId              String      @db.Uuid
+  device                Device      @relation(fields: [deviceId], references: [id])
+
+  branchId              String
+
+  role                  BranchRole
+
+  refreshTokenHash      String
+  tokenVersion          Int           @default(1)
+
+  ipAddress             String?
+  userAgent             String?
+
+  expiresAt             DateTime
+  revokedAt             DateTime?
+
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  lastUsedAt            DateTime?
+
+  @@index([userId])
+  @@index([deviceId])
+  @@index([branchId])
+  @@index([revokedAt])
+
+  @@map("sessions")
+}
+
+model Permission {
+  id            String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+
+  name          String      @unique
+  description   String?
+
+  createdAt     DateTime    @default(now())
+
+  roles         RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id              String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+
+  role            BranchRole
+  permissionId    String        @db.Uuid
+
+  permission      Permission    @relation(fields: [permissionId], references: [id])
+
+  createdAt       DateTime      @default(now())
+
+  @@unique([role, permissionId])
+
+  @@map("role_permissions")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  INVITED
+  DISABLED
+}
+
+enum BranchRole {
+  SUPER_ADMIN
+  BRANCH_ADMIN
+  MANAGER
+  EMPLOYEE
+}

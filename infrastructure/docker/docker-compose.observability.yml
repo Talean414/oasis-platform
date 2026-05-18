@@ -1,0 +1,147 @@
+name: oasis-platform
+
+# Run alongside the main docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d
+#
+# Or add to your deploy.sh COMPOSE_FILE variable:
+#   COMPOSE_FILE="docker-compose.yml:docker-compose.observability.yml"
+
+volumes:
+  prometheus_data:
+  loki_data:
+  grafana_data:
+
+services:
+
+  # ── Prometheus — metrics collection ──────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: oasis-prometheus
+    restart: unless-stopped
+    networks:
+      - internal
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.enable-lifecycle'          # allows config reload via POST /-/reload
+      - '--web.enable-admin-api'
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # ── Loki — log aggregation ────────────────────────────────────────────────────
+  loki:
+    image: grafana/loki:3.1.0
+    container_name: oasis-loki
+    restart: unless-stopped
+    networks:
+      - internal
+    volumes:
+      - ./loki/loki.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+
+    command: -config.file=/etc/loki/local-config.yaml
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3100/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ── Promtail — log shipper ────────────────────────────────────────────────────
+  # Reads Docker container logs and ships them to Loki
+  promtail:
+    image: grafana/promtail:3.1.0
+    container_name: oasis-promtail
+    restart: unless-stopped
+    networks:
+      - internal
+    volumes:
+      - ./promtail/promtail.yml:/etc/promtail/promtail.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro  # read Docker logs
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    command: -config.file=/etc/promtail/promtail.yml
+    depends_on:
+      loki:
+        condition: service_healthy
+
+  # ── Grafana — dashboard UI ────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: oasis-grafana
+    restart: unless-stopped
+    networks:
+      - internal
+      - public      # accessible via browser
+    ports:
+      - "3100:3000" # access at http://your-server-ip:3100
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: false
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3100}
+      # Disable telemetry
+      GF_ANALYTICS_REPORTING_ENABLED: false
+      GF_ANALYTICS_CHECK_FOR_UPDATES: false
+    depends_on:
+      - prometheus
+      - loki
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # ── Postgres Exporter — exposes Postgres metrics to Prometheus ────────────────
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: oasis-postgres-exporter
+    restart: unless-stopped
+    networks:
+      - internal
+    environment:
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/oasis_auth?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ── Redis Exporter — exposes Redis metrics to Prometheus ──────────────────────
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.62.0
+    container_name: oasis-redis-exporter
+    restart: unless-stopped
+    networks:
+      - internal
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # ── Node Exporter — exposes host machine metrics (CPU, RAM, disk) ─────────────
+  node-exporter:
+    image: prom/node-exporter:v1.8.1
+    container_name: oasis-node-exporter
+    restart: unless-stopped
+    networks:
+      - internal
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'

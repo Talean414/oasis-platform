@@ -1,0 +1,83 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+  output          = "./generated"
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [uuid_ossp(map: "uuid-ossp")]
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  SUSPENDED
+  TERMINATED
+  ON_LEAVE
+}
+
+enum BranchRole {
+  EMPLOYEE
+  MANAGER
+  SUPER_ADMIN
+  BRANCH_ADMIN
+}
+
+model Employee {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+
+  authUserId String @unique
+
+  firstName String
+  lastName  String
+
+  nationalId  String? @unique
+  phoneNumber String?
+
+  status EmployeeStatus @default(ACTIVE)
+
+  hiredAt DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assignments BranchAssignment[]
+
+  @@index([authUserId])
+  @@map("employees")
+}
+
+model BranchAssignment {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+
+  employeeId String @db.Uuid
+
+  employee Employee @relation(fields: [employeeId], references: [id])
+
+  branchId String
+
+  role BranchRole
+
+  assignedBy String
+
+  isPrimary Boolean @default(true)
+
+  transferReason String?
+
+  startsAt DateTime
+  endsAt   DateTime?
+
+  active Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  @@index([employeeId])
+  @@index([branchId])
+  @@index([active])
+  @@map("branch_assignments")
+}

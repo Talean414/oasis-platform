@@ -1,0 +1,43 @@
+export type OrderStatus =
+  | 'PENDING'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'CANCELLED'
+  | 'ON_HOLD';
+
+export type OrderType = 'WHOLESALE' | 'RETAIL';
+
+export interface OrderItem {
+  id: string;
+  productId: string;
+  productSku: string;
+  productName: string;
+  quantity: number;
+  wholesalePrice: number;
+  retailPrice?: number;
+  selectedPrice: number;
+  total: number;
+}
+
+export interface Order {
+  id: string;
+  branchId: string;
+  employeeId: string;
+  orderType: OrderType;
+  status: OrderStatus;
+  subtotal: number;
+  total: number;
+  notes?: string;
+  items: OrderItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KioskEmployee {
+  employeeId: string;
+  employeeName: string;
+  branchId: string;
+  kioskMode: 'NORMAL' | 'KIOSK';
+  exitAttempts: number;
+  lastSeen?: string;
+}
