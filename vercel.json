@@ -1,0 +1,6 @@
+{
+  "buildCommand": "pnpm --filter @oasis/admin build",
+  "outputDirectory": "apps/admin/.next",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "framework": "nextjs"
+}
