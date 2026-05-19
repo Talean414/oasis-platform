@@ -7,11 +7,13 @@
       "android": {
         "buildType": "apk"
       },
-      "node": "22.0.0",
-      "pnpm": "10.18.3",
-      "buildArtifactPaths": ["android/app/build/outputs/apk/**/*.apk"],
+      "cache": {
+        "disabled": true
+      },
+      "prebuildCommand": "cd ../.. && pnpm install && cd apps/employee && npx expo prebuild --platform android --clean",
       "env": {
-        "EXPO_PUBLIC_GATEWAY_URL": "https://api.shopoasis.ke/api"
+        "EXPO_PUBLIC_GATEWAY_URL": "https://api.shopoasis.ke/api",
+        "NODE_ENV": "production"
       }
     }
   }
