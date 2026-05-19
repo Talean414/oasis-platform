@@ -5,7 +5,6 @@ dist
 .env.*
 coverage
 turbo
-pnpm-lock.yaml
 infrastructure/keys/*.pem
 **/node_modules
 **/dist
