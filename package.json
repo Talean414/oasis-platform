@@ -23,6 +23,7 @@
     "packages/*"
   ],
   "dependencies": {
+    "babel-plugin-module-resolver": "^5.0.3",
     "next": "^15.0.0"
   }
 }
