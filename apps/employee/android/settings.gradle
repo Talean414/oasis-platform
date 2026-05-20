@@ -17,7 +17,7 @@ extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
       '--platform',
       'android'
     ].toList()
-    ex.autolinkLibrariesFromCommand(command, new File(rootDir, '..').getAbsoluteFile())
+    ex.autolinkLibrariesFromCommand(command)
   }
 }
 
