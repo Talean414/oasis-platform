@@ -197,9 +197,11 @@ services:
     networks:
       - internal
       - public
+    ports:
+      - "3006:3006"
     environment:
       NODE_ENV: production
-      PORT: 3006:3006
+      PORT: 3006
       INTERNAL_API_KEY: ${REALTIME_INTERNAL_API_KEY}
       CORS_ORIGIN: ${CORS_ORIGIN}
       LOG_LEVEL: ${LOG_LEVEL:-info}
