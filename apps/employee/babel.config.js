@@ -4,7 +4,7 @@ module.exports = function (api) {
     presets: ['babel-preset-expo'],
     plugins: [
       [
-        'module-resolver',
+        'babel-plugin-module-resolver', // 👈 full name instead of 'module-resolver'
         {
           root: ['./src'],
           alias: {
