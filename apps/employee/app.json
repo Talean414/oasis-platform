@@ -4,9 +4,20 @@
     "slug": "oasis-staff",
     "version": "1.0.0",
     "orientation": "portrait",
+
     "platforms": [
       "android"
     ],
+
+    "updates": {
+      "url": "https://u.expo.dev/11d8b481-6c0c-4882-904d-af9372b0bd25",
+      "fallbackToCacheTimeout": 0
+    },
+
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+
     "android": {
       "package": "com.oasis.staff",
       "adaptiveIcon": {
@@ -14,6 +25,7 @@
         "backgroundColor": "#ffffff"
       }
     },
+
     "plugins": [
       "expo-dev-client",
       "expo-secure-store",
@@ -26,12 +38,15 @@
         }
       ]
     ],
+
     "extra": {
       "eas": {
         "projectId": "11d8b481-6c0c-4882-904d-af9372b0bd25"
       }
     },
+
     "owner": "talean",
+
     "ios": {
       "bundleIdentifier": "com.oasis.staff"
     }
