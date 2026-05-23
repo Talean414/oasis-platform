@@ -316,7 +316,7 @@ export class GatewayController {
 
   // NOTE: /pricing/config/primary-branch must be BEFORE /pricing/:branchId/:productId
   @Get('pricing/:branchId/:productId/effective')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async getEffectivePrice(
     @Param('branchId') branchId: string,
     @Param('productId') productId: string,

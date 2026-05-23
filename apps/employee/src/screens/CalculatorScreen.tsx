@@ -20,14 +20,13 @@ import { api } from '../services/api';
 import {
   getProductPrices,
   getRecommendedPrice,
-  PriceResult,
   ProductResult,
   searchProducts,
 } from '../services/employee.service';
 import {
   enqueueOrder,
   getPendingCount,
-  startQueueListener
+  startQueueListener,
 } from '../services/order-queue.service';
 import { OrderStatusPayload } from '../services/order-status.types';
 import { useAuthStore } from '../store/auth.store';
@@ -202,30 +201,33 @@ export function CalculatorScreen() {
     setLoadingPrices(true);
 
     try {
+      // Fetch prices and AI recommendation in parallel.
+      // getRecommendedPrice never throws — it returns null on failure.
       const [prices, rec] = await Promise.all([
         getProductPrices(branchId!, product.id),
         mode === 'RETAIL'
           ? (() => {
               setLoadingRec(true);
-              return getRecommendedPrice(branchId!, product.id).finally(() => setLoadingRec(false));
+              return getRecommendedPrice(branchId!, product.id).finally(() =>
+                setLoadingRec(false),
+              );
             })()
           : Promise.resolve(null),
       ]);
 
-      const wholesale = prices.find((p: PriceResult) => p.pricingType === 'WHOLESALE');
-      const retail = prices.find((p: PriceResult) => p.pricingType === 'RETAIL');
       const recAmount = rec?.amount ?? null;
 
       setStaged({
         product,
-        wholesalePrice: wholesale?.amount ?? 0,
-        retailPrice: retail?.amount ?? null,
+        wholesalePrice: prices.wholesalePrice,
+        retailPrice: prices.retailPrice,
         recommendedPrice: recAmount,
       });
 
       if (mode === 'RETAIL' && recAmount) setCustomPrice(String(recAmount));
       setTimeout(() => quantityRef.current?.focus(), 100);
-    } catch {
+    } catch (e: any) {
+      console.error('❌ Price load failed:', e?.response?.status, e?.response?.data);
       Alert.alert('Error', 'Could not load prices for this product.');
     } finally {
       setLoadingPrices(false);
@@ -360,7 +362,6 @@ export function CalculatorScreen() {
 
     try {
       if (!isOnline) {
-        // Queue locally — will auto-send when network returns
         enqueueOrder(orderPayload);
         setPendingCount(getPendingCount());
         Vibration.vibrate([0, 60, 60, 60]);
@@ -483,10 +484,7 @@ export function CalculatorScreen() {
 
       {/* ── Kiosk mode banner ── */}
       {kioskMode === 'KIOSK' && (
-        <TouchableOpacity
-          style={styles.kioskBanner}
-          onPress={() => setShowKioskPin(true)}
-        >
+        <TouchableOpacity style={styles.kioskBanner} onPress={() => setShowKioskPin(true)}>
           <Text style={styles.kioskBannerText}>🔒 Kiosk mode active · tap to unlock</Text>
         </TouchableOpacity>
       )}
@@ -581,7 +579,9 @@ export function CalculatorScreen() {
             <View style={styles.stagedPriceRow}>
               <Text style={styles.stagedPriceLabel}>Wholesale</Text>
               <Text style={styles.stagedPriceValue}>
-                KES {staged.wholesalePrice.toLocaleString()}
+                {staged.wholesalePrice > 0
+                  ? `KES ${staged.wholesalePrice.toLocaleString()}`
+                  : 'No price set'}
               </Text>
             </View>
 
@@ -744,7 +744,10 @@ export function CalculatorScreen() {
                         <TouchableOpacity style={styles.editDiscardBtn} onPress={handleCancelEdit}>
                           <Text style={styles.editDiscardText}>Discard</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.editSaveBtn} onPress={() => handleSaveEdit(item.id)}>
+                        <TouchableOpacity
+                          style={styles.editSaveBtn}
+                          onPress={() => handleSaveEdit(item.id)}
+                        >
                           <Text style={styles.editSaveText}>Save changes</Text>
                         </TouchableOpacity>
                       </View>
@@ -779,9 +782,7 @@ export function CalculatorScreen() {
             {/* Grand total */}
             <View style={styles.grandTotalRow}>
               <Text style={styles.grandTotalLabel}>Grand total</Text>
-              <Text style={styles.grandTotalValue}>
-                KES {cartTotal.toLocaleString()}
-              </Text>
+              <Text style={styles.grandTotalValue}>KES {cartTotal.toLocaleString()}</Text>
             </View>
 
             <TouchableOpacity
@@ -834,9 +835,7 @@ export function CalculatorScreen() {
                     {item.quantity} × KES {item.selectedPrice.toLocaleString()}
                   </Text>
                 </View>
-                <Text style={styles.receiptRowTotal}>
-                  KES {item.total.toLocaleString()}
-                </Text>
+                <Text style={styles.receiptRowTotal}>KES {item.total.toLocaleString()}</Text>
               </View>
             ))}
 
@@ -872,17 +871,22 @@ export function CalculatorScreen() {
               secureTextEntry
               keyboardType="number-pad"
               value={kioskPin}
-              onChangeText={(t) => { setKioskPin(t); setPinError(false); }}
+              onChangeText={(t) => {
+                setKioskPin(t);
+                setPinError(false);
+              }}
               maxLength={8}
               autoFocus
             />
-            {pinError && (
-              <Text style={styles.pinError}>Incorrect PIN. Try again.</Text>
-            )}
+            {pinError && <Text style={styles.pinError}>Incorrect PIN. Try again.</Text>}
             <View style={styles.pinActions}>
               <TouchableOpacity
                 style={styles.pinCancelBtn}
-                onPress={() => { setShowKioskPin(false); setKioskPin(''); setPinError(false); }}
+                onPress={() => {
+                  setShowKioskPin(false);
+                  setKioskPin('');
+                  setPinError(false);
+                }}
               >
                 <Text style={styles.pinCancelText}>Cancel</Text>
               </TouchableOpacity>
@@ -975,7 +979,6 @@ const styles = StyleSheet.create({
     borderColor: C.border,
   },
   logoutText: { color: C.red, fontSize: 12, fontWeight: '700' },
-  // Kiosk banner
   kioskBanner: {
     backgroundColor: '#1c1400',
     borderBottomWidth: 1,
@@ -984,7 +987,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   kioskBannerText: { color: C.amber, fontSize: 12, fontWeight: '700' },
-  // Notification banner
   notifBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -999,7 +1001,6 @@ const styles = StyleSheet.create({
   notifReason: { color: '#a1a1aa', fontSize: 12, marginTop: 1 },
   notifTime: { color: '#52525b', fontSize: 11, marginTop: 2 },
   notifDismiss: { color: '#52525b', fontSize: 16, paddingHorizontal: 4 },
-  // Offline banner
   offlineBanner: {
     backgroundColor: '#1c0a00',
     borderBottomWidth: 1,
@@ -1170,11 +1171,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   cartRowEditing: { borderColor: C.accentBorder },
-  cartRowMain: {
-    flexDirection: 'row',
-    padding: 14,
-    gap: 12,
-  },
+  cartRowMain: { flexDirection: 'row', padding: 14, gap: 12 },
   cartRowIndex: {
     width: 24,
     height: 24,
@@ -1196,11 +1193,7 @@ const styles = StyleSheet.create({
   actionDivider: { color: C.textDim, fontSize: 12 },
   actionRemove: { color: C.red, fontSize: 12, fontWeight: '600' },
   actionCancel: { color: C.textMid, fontSize: 12, fontWeight: '600' },
-  editPanel: {
-    backgroundColor: C.surfaceHigh,
-    padding: 14,
-    gap: 12,
-  },
+  editPanel: { backgroundColor: C.surfaceHigh, padding: 14, gap: 12 },
   editPanelDivider: {
     height: 1,
     backgroundColor: C.border,
@@ -1222,7 +1215,11 @@ const styles = StyleSheet.create({
     color: C.text,
     fontSize: 15,
   },
-  editPreviewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  editPreviewRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   editPreviewLabel: { color: C.textMid, fontSize: 13 },
   editPreviewValue: { color: C.text, fontSize: 15, fontWeight: '700' },
   editActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
@@ -1295,7 +1292,12 @@ const styles = StyleSheet.create({
     borderColor: C.greenBorder,
   },
   receiptBadgeQueued: { backgroundColor: '#451a03', borderColor: '#92400e' },
-  receiptBadgeText: { color: C.green, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
+  receiptBadgeText: {
+    color: C.green,
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
   receiptTime: { color: C.textMid, fontSize: 13, flex: 1 },
   receiptMode: { color: C.textDim, fontSize: 12, fontWeight: '700' },
   receiptQueuedHint: { color: '#fb923c', fontSize: 12, fontStyle: 'italic' },
@@ -1326,7 +1328,6 @@ const styles = StyleSheet.create({
     borderColor: C.border,
   },
   newOrderBtnText: { color: C.text, fontSize: 14, fontWeight: '700' },
-  // Pin modal
   pinOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.8)',
