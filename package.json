@@ -19,11 +19,17 @@
     "typescript": "^6.0.3"
   },
   "workspaces": [
+    "apps/*",
     "services/*",
     "packages/*"
   ],
   "dependencies": {
-    "babel-plugin-module-resolver": "^5.0.3",
-    "next": "^15.0.0"
+    "babel-plugin-module-resolver": "^5.0.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "react": "19.2.6",
+      "react-dom": "19.2.6"
+    }
   }
 }
