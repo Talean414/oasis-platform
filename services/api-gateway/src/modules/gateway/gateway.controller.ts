@@ -260,13 +260,61 @@ export class GatewayController {
     });
   }
 
-  // ── Branch Inventory ──────────────────────────────────────────────────────
+ // ── Branch Inventory ──────────────────────────────────────────────────────
 
-  @Get('branch-inventory')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async getBranchInventory(@CurrentUser() user: AuthUser) {
-    return this.inventoryProxy.getBranchInventory(user.branchId);
-  }
+@Get('branch-inventory')
+@Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+async getBranchInventory(@CurrentUser() user: AuthUser) {
+  return this.inventoryProxy.getBranchInventory(user.branchId);
+}
+
+// ─────────────────────────────────────────────────────────────
+// LOW STOCK ALERTS
+// ─────────────────────────────────────────────────────────────
+
+@Get('inventory/alerts/global')
+@Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+async getGlobalAlerts() {
+  return this.inventoryProxy.getGlobalLowStockAlerts();
+}
+
+@Get('inventory/alerts/:branchId')
+@Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+async getBranchAlerts(
+  @Param('branchId') branchId: string,
+) {
+  return this.inventoryProxy.getBranchLowStockAlerts(
+    branchId,
+  );
+}
+
+@Patch('inventory/threshold/global/:productId')
+@Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+async updateGlobalThreshold(
+  @Param('productId') productId: string,
+  @Body() body: any,
+) {
+  return this.inventoryProxy.updateGlobalThreshold(
+    productId,
+    body.threshold,
+  );
+}
+
+@Patch('inventory/threshold/:branchId/:productId')
+@Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+async updateBranchThreshold(
+  @Param('branchId') branchId: string,
+
+  @Param('productId') productId: string,
+
+  @Body() body: any,
+) {
+  return this.inventoryProxy.updateBranchThreshold(
+    branchId,
+    productId,
+    body.threshold,
+  );
+}
 
   // ── Reservations ──────────────────────────────────────────────────────────
 
