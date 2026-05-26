@@ -139,10 +139,9 @@ export class GatewayController {
     @CurrentUser() user: AuthUser,
     @Headers('authorization') authorization: string,
   ) {
-    return this.ordersProxy.createOrder(
-      { ...body, userId: user.userId },
-      { authorization },
-    );
+    // Do NOT inject userId — the order DTO does not accept it.
+    // employeeId comes from the app payload directly.
+    return this.ordersProxy.createOrder(body, { authorization });
   }
 
   @Patch('orders/:orderId/approve')
@@ -314,7 +313,7 @@ export class GatewayController {
     return this.pricingProxy.getPrimaryBranch();
   }
 
-  // NOTE: /pricing/config/primary-branch must be BEFORE /pricing/:branchId/:productId
+  // NOTE: static route must be BEFORE parameterized routes
   @Get('pricing/:branchId/:productId/effective')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async getEffectivePrice(
