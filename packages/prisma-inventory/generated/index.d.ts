@@ -2781,11 +2781,13 @@ export namespace Prisma {
   export type BranchInventoryAvgAggregateOutputType = {
     availableQuantity: number | null
     reservedQuantity: number | null
+    lowStockThreshold: number | null
   }
 
   export type BranchInventorySumAggregateOutputType = {
     availableQuantity: number | null
     reservedQuantity: number | null
+    lowStockThreshold: number | null
   }
 
   export type BranchInventoryMinAggregateOutputType = {
@@ -2794,6 +2796,7 @@ export namespace Prisma {
     productId: string | null
     availableQuantity: number | null
     reservedQuantity: number | null
+    lowStockThreshold: number | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -2804,6 +2807,7 @@ export namespace Prisma {
     productId: string | null
     availableQuantity: number | null
     reservedQuantity: number | null
+    lowStockThreshold: number | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -2814,6 +2818,7 @@ export namespace Prisma {
     productId: number
     availableQuantity: number
     reservedQuantity: number
+    lowStockThreshold: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -2823,11 +2828,13 @@ export namespace Prisma {
   export type BranchInventoryAvgAggregateInputType = {
     availableQuantity?: true
     reservedQuantity?: true
+    lowStockThreshold?: true
   }
 
   export type BranchInventorySumAggregateInputType = {
     availableQuantity?: true
     reservedQuantity?: true
+    lowStockThreshold?: true
   }
 
   export type BranchInventoryMinAggregateInputType = {
@@ -2836,6 +2843,7 @@ export namespace Prisma {
     productId?: true
     availableQuantity?: true
     reservedQuantity?: true
+    lowStockThreshold?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -2846,6 +2854,7 @@ export namespace Prisma {
     productId?: true
     availableQuantity?: true
     reservedQuantity?: true
+    lowStockThreshold?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -2856,6 +2865,7 @@ export namespace Prisma {
     productId?: true
     availableQuantity?: true
     reservedQuantity?: true
+    lowStockThreshold?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -2953,6 +2963,7 @@ export namespace Prisma {
     productId: string
     availableQuantity: number
     reservedQuantity: number
+    lowStockThreshold: number
     createdAt: Date
     updatedAt: Date
     _count: BranchInventoryCountAggregateOutputType | null
@@ -2982,6 +2993,7 @@ export namespace Prisma {
     productId?: boolean
     availableQuantity?: boolean
     reservedQuantity?: boolean
+    lowStockThreshold?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
@@ -2995,6 +3007,7 @@ export namespace Prisma {
     productId?: boolean
     availableQuantity?: boolean
     reservedQuantity?: boolean
+    lowStockThreshold?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
@@ -3006,6 +3019,7 @@ export namespace Prisma {
     productId?: boolean
     availableQuantity?: boolean
     reservedQuantity?: boolean
+    lowStockThreshold?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
@@ -3017,11 +3031,12 @@ export namespace Prisma {
     productId?: boolean
     availableQuantity?: boolean
     reservedQuantity?: boolean
+    lowStockThreshold?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type BranchInventoryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "branchId" | "productId" | "availableQuantity" | "reservedQuantity" | "createdAt" | "updatedAt", ExtArgs["result"]["branchInventory"]>
+  export type BranchInventoryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "branchId" | "productId" | "availableQuantity" | "reservedQuantity" | "lowStockThreshold" | "createdAt" | "updatedAt", ExtArgs["result"]["branchInventory"]>
   export type BranchInventoryInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     product?: boolean | ProductDefaultArgs<ExtArgs>
     packagedInventory?: boolean | BranchInventory$packagedInventoryArgs<ExtArgs>
@@ -3046,6 +3061,7 @@ export namespace Prisma {
       productId: string
       availableQuantity: number
       reservedQuantity: number
+      lowStockThreshold: number
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["branchInventory"]>
@@ -3478,6 +3494,7 @@ export namespace Prisma {
     readonly productId: FieldRef<"BranchInventory", 'String'>
     readonly availableQuantity: FieldRef<"BranchInventory", 'Int'>
     readonly reservedQuantity: FieldRef<"BranchInventory", 'Int'>
+    readonly lowStockThreshold: FieldRef<"BranchInventory", 'Int'>
     readonly createdAt: FieldRef<"BranchInventory", 'DateTime'>
     readonly updatedAt: FieldRef<"BranchInventory", 'DateTime'>
   }
@@ -6200,12 +6217,14 @@ export namespace Prisma {
     totalAvailable: number | null
     totalReserved: number | null
     totalDamaged: number | null
+    lowStockThreshold: number | null
   }
 
   export type GlobalInventorySumAggregateOutputType = {
     totalAvailable: number | null
     totalReserved: number | null
     totalDamaged: number | null
+    lowStockThreshold: number | null
   }
 
   export type GlobalInventoryMinAggregateOutputType = {
@@ -6214,6 +6233,7 @@ export namespace Prisma {
     totalAvailable: number | null
     totalReserved: number | null
     totalDamaged: number | null
+    lowStockThreshold: number | null
     updatedAt: Date | null
   }
 
@@ -6223,6 +6243,7 @@ export namespace Prisma {
     totalAvailable: number | null
     totalReserved: number | null
     totalDamaged: number | null
+    lowStockThreshold: number | null
     updatedAt: Date | null
   }
 
@@ -6232,6 +6253,7 @@ export namespace Prisma {
     totalAvailable: number
     totalReserved: number
     totalDamaged: number
+    lowStockThreshold: number
     updatedAt: number
     _all: number
   }
@@ -6241,12 +6263,14 @@ export namespace Prisma {
     totalAvailable?: true
     totalReserved?: true
     totalDamaged?: true
+    lowStockThreshold?: true
   }
 
   export type GlobalInventorySumAggregateInputType = {
     totalAvailable?: true
     totalReserved?: true
     totalDamaged?: true
+    lowStockThreshold?: true
   }
 
   export type GlobalInventoryMinAggregateInputType = {
@@ -6255,6 +6279,7 @@ export namespace Prisma {
     totalAvailable?: true
     totalReserved?: true
     totalDamaged?: true
+    lowStockThreshold?: true
     updatedAt?: true
   }
 
@@ -6264,6 +6289,7 @@ export namespace Prisma {
     totalAvailable?: true
     totalReserved?: true
     totalDamaged?: true
+    lowStockThreshold?: true
     updatedAt?: true
   }
 
@@ -6273,6 +6299,7 @@ export namespace Prisma {
     totalAvailable?: true
     totalReserved?: true
     totalDamaged?: true
+    lowStockThreshold?: true
     updatedAt?: true
     _all?: true
   }
@@ -6369,6 +6396,7 @@ export namespace Prisma {
     totalAvailable: number
     totalReserved: number
     totalDamaged: number
+    lowStockThreshold: number
     updatedAt: Date
     _count: GlobalInventoryCountAggregateOutputType | null
     _avg: GlobalInventoryAvgAggregateOutputType | null
@@ -6397,6 +6425,7 @@ export namespace Prisma {
     totalAvailable?: boolean
     totalReserved?: boolean
     totalDamaged?: boolean
+    lowStockThreshold?: boolean
     updatedAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["globalInventory"]>
@@ -6407,6 +6436,7 @@ export namespace Prisma {
     totalAvailable?: boolean
     totalReserved?: boolean
     totalDamaged?: boolean
+    lowStockThreshold?: boolean
     updatedAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["globalInventory"]>
@@ -6417,6 +6447,7 @@ export namespace Prisma {
     totalAvailable?: boolean
     totalReserved?: boolean
     totalDamaged?: boolean
+    lowStockThreshold?: boolean
     updatedAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["globalInventory"]>
@@ -6427,10 +6458,11 @@ export namespace Prisma {
     totalAvailable?: boolean
     totalReserved?: boolean
     totalDamaged?: boolean
+    lowStockThreshold?: boolean
     updatedAt?: boolean
   }
 
-  export type GlobalInventoryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "totalAvailable" | "totalReserved" | "totalDamaged" | "updatedAt", ExtArgs["result"]["globalInventory"]>
+  export type GlobalInventoryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "totalAvailable" | "totalReserved" | "totalDamaged" | "lowStockThreshold" | "updatedAt", ExtArgs["result"]["globalInventory"]>
   export type GlobalInventoryInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     product?: boolean | ProductDefaultArgs<ExtArgs>
   }
@@ -6452,6 +6484,7 @@ export namespace Prisma {
       totalAvailable: number
       totalReserved: number
       totalDamaged: number
+      lowStockThreshold: number
       updatedAt: Date
     }, ExtArgs["result"]["globalInventory"]>
     composites: {}
@@ -6882,6 +6915,7 @@ export namespace Prisma {
     readonly totalAvailable: FieldRef<"GlobalInventory", 'Int'>
     readonly totalReserved: FieldRef<"GlobalInventory", 'Int'>
     readonly totalDamaged: FieldRef<"GlobalInventory", 'Int'>
+    readonly lowStockThreshold: FieldRef<"GlobalInventory", 'Int'>
     readonly updatedAt: FieldRef<"GlobalInventory", 'DateTime'>
   }
     
@@ -9606,6 +9640,7 @@ export namespace Prisma {
     productId: 'productId',
     availableQuantity: 'availableQuantity',
     reservedQuantity: 'reservedQuantity',
+    lowStockThreshold: 'lowStockThreshold',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -9651,6 +9686,7 @@ export namespace Prisma {
     totalAvailable: 'totalAvailable',
     totalReserved: 'totalReserved',
     totalDamaged: 'totalDamaged',
+    lowStockThreshold: 'lowStockThreshold',
     updatedAt: 'updatedAt'
   };
 
@@ -9909,6 +9945,7 @@ export namespace Prisma {
     productId?: UuidFilter<"BranchInventory"> | string
     availableQuantity?: IntFilter<"BranchInventory"> | number
     reservedQuantity?: IntFilter<"BranchInventory"> | number
+    lowStockThreshold?: IntFilter<"BranchInventory"> | number
     createdAt?: DateTimeFilter<"BranchInventory"> | Date | string
     updatedAt?: DateTimeFilter<"BranchInventory"> | Date | string
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
@@ -9921,6 +9958,7 @@ export namespace Prisma {
     productId?: SortOrder
     availableQuantity?: SortOrder
     reservedQuantity?: SortOrder
+    lowStockThreshold?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     product?: ProductOrderByWithRelationInput
@@ -9937,6 +9975,7 @@ export namespace Prisma {
     productId?: UuidFilter<"BranchInventory"> | string
     availableQuantity?: IntFilter<"BranchInventory"> | number
     reservedQuantity?: IntFilter<"BranchInventory"> | number
+    lowStockThreshold?: IntFilter<"BranchInventory"> | number
     createdAt?: DateTimeFilter<"BranchInventory"> | Date | string
     updatedAt?: DateTimeFilter<"BranchInventory"> | Date | string
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
@@ -9949,6 +9988,7 @@ export namespace Prisma {
     productId?: SortOrder
     availableQuantity?: SortOrder
     reservedQuantity?: SortOrder
+    lowStockThreshold?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: BranchInventoryCountOrderByAggregateInput
@@ -9967,6 +10007,7 @@ export namespace Prisma {
     productId?: UuidWithAggregatesFilter<"BranchInventory"> | string
     availableQuantity?: IntWithAggregatesFilter<"BranchInventory"> | number
     reservedQuantity?: IntWithAggregatesFilter<"BranchInventory"> | number
+    lowStockThreshold?: IntWithAggregatesFilter<"BranchInventory"> | number
     createdAt?: DateTimeWithAggregatesFilter<"BranchInventory"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"BranchInventory"> | Date | string
   }
@@ -10141,6 +10182,7 @@ export namespace Prisma {
     totalAvailable?: IntFilter<"GlobalInventory"> | number
     totalReserved?: IntFilter<"GlobalInventory"> | number
     totalDamaged?: IntFilter<"GlobalInventory"> | number
+    lowStockThreshold?: IntFilter<"GlobalInventory"> | number
     updatedAt?: DateTimeFilter<"GlobalInventory"> | Date | string
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
   }
@@ -10151,6 +10193,7 @@ export namespace Prisma {
     totalAvailable?: SortOrder
     totalReserved?: SortOrder
     totalDamaged?: SortOrder
+    lowStockThreshold?: SortOrder
     updatedAt?: SortOrder
     product?: ProductOrderByWithRelationInput
   }
@@ -10164,6 +10207,7 @@ export namespace Prisma {
     totalAvailable?: IntFilter<"GlobalInventory"> | number
     totalReserved?: IntFilter<"GlobalInventory"> | number
     totalDamaged?: IntFilter<"GlobalInventory"> | number
+    lowStockThreshold?: IntFilter<"GlobalInventory"> | number
     updatedAt?: DateTimeFilter<"GlobalInventory"> | Date | string
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
   }, "id" | "productId">
@@ -10174,6 +10218,7 @@ export namespace Prisma {
     totalAvailable?: SortOrder
     totalReserved?: SortOrder
     totalDamaged?: SortOrder
+    lowStockThreshold?: SortOrder
     updatedAt?: SortOrder
     _count?: GlobalInventoryCountOrderByAggregateInput
     _avg?: GlobalInventoryAvgOrderByAggregateInput
@@ -10191,6 +10236,7 @@ export namespace Prisma {
     totalAvailable?: IntWithAggregatesFilter<"GlobalInventory"> | number
     totalReserved?: IntWithAggregatesFilter<"GlobalInventory"> | number
     totalDamaged?: IntWithAggregatesFilter<"GlobalInventory"> | number
+    lowStockThreshold?: IntWithAggregatesFilter<"GlobalInventory"> | number
     updatedAt?: DateTimeWithAggregatesFilter<"GlobalInventory"> | Date | string
   }
 
@@ -10421,6 +10467,7 @@ export namespace Prisma {
     branchId: string
     availableQuantity?: number
     reservedQuantity?: number
+    lowStockThreshold?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     product: ProductCreateNestedOneWithoutInventoryInput
@@ -10433,6 +10480,7 @@ export namespace Prisma {
     productId: string
     availableQuantity?: number
     reservedQuantity?: number
+    lowStockThreshold?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     packagedInventory?: BranchPackagedInventoryUncheckedCreateNestedManyWithoutBranchInventoryInput
@@ -10443,6 +10491,7 @@ export namespace Prisma {
     branchId?: StringFieldUpdateOperationsInput | string
     availableQuantity?: IntFieldUpdateOperationsInput | number
     reservedQuantity?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutInventoryNestedInput
@@ -10455,6 +10504,7 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     availableQuantity?: IntFieldUpdateOperationsInput | number
     reservedQuantity?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     packagedInventory?: BranchPackagedInventoryUncheckedUpdateManyWithoutBranchInventoryNestedInput
@@ -10466,6 +10516,7 @@ export namespace Prisma {
     productId: string
     availableQuantity?: number
     reservedQuantity?: number
+    lowStockThreshold?: number
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -10475,6 +10526,7 @@ export namespace Prisma {
     branchId?: StringFieldUpdateOperationsInput | string
     availableQuantity?: IntFieldUpdateOperationsInput | number
     reservedQuantity?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -10485,6 +10537,7 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     availableQuantity?: IntFieldUpdateOperationsInput | number
     reservedQuantity?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -10675,6 +10728,7 @@ export namespace Prisma {
     totalAvailable?: number
     totalReserved?: number
     totalDamaged?: number
+    lowStockThreshold?: number
     updatedAt?: Date | string
     product: ProductCreateNestedOneWithoutGlobalInventoryInput
   }
@@ -10685,6 +10739,7 @@ export namespace Prisma {
     totalAvailable?: number
     totalReserved?: number
     totalDamaged?: number
+    lowStockThreshold?: number
     updatedAt?: Date | string
   }
 
@@ -10693,6 +10748,7 @@ export namespace Prisma {
     totalAvailable?: IntFieldUpdateOperationsInput | number
     totalReserved?: IntFieldUpdateOperationsInput | number
     totalDamaged?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutGlobalInventoryNestedInput
   }
@@ -10703,6 +10759,7 @@ export namespace Prisma {
     totalAvailable?: IntFieldUpdateOperationsInput | number
     totalReserved?: IntFieldUpdateOperationsInput | number
     totalDamaged?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -10712,6 +10769,7 @@ export namespace Prisma {
     totalAvailable?: number
     totalReserved?: number
     totalDamaged?: number
+    lowStockThreshold?: number
     updatedAt?: Date | string
   }
 
@@ -10720,6 +10778,7 @@ export namespace Prisma {
     totalAvailable?: IntFieldUpdateOperationsInput | number
     totalReserved?: IntFieldUpdateOperationsInput | number
     totalDamaged?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -10729,6 +10788,7 @@ export namespace Prisma {
     totalAvailable?: IntFieldUpdateOperationsInput | number
     totalReserved?: IntFieldUpdateOperationsInput | number
     totalDamaged?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -11108,6 +11168,7 @@ export namespace Prisma {
     productId?: SortOrder
     availableQuantity?: SortOrder
     reservedQuantity?: SortOrder
+    lowStockThreshold?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -11115,6 +11176,7 @@ export namespace Prisma {
   export type BranchInventoryAvgOrderByAggregateInput = {
     availableQuantity?: SortOrder
     reservedQuantity?: SortOrder
+    lowStockThreshold?: SortOrder
   }
 
   export type BranchInventoryMaxOrderByAggregateInput = {
@@ -11123,6 +11185,7 @@ export namespace Prisma {
     productId?: SortOrder
     availableQuantity?: SortOrder
     reservedQuantity?: SortOrder
+    lowStockThreshold?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -11133,6 +11196,7 @@ export namespace Prisma {
     productId?: SortOrder
     availableQuantity?: SortOrder
     reservedQuantity?: SortOrder
+    lowStockThreshold?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -11140,6 +11204,7 @@ export namespace Prisma {
   export type BranchInventorySumOrderByAggregateInput = {
     availableQuantity?: SortOrder
     reservedQuantity?: SortOrder
+    lowStockThreshold?: SortOrder
   }
 
   export type IntWithAggregatesFilter<$PrismaModel = never> = {
@@ -11317,6 +11382,7 @@ export namespace Prisma {
     totalAvailable?: SortOrder
     totalReserved?: SortOrder
     totalDamaged?: SortOrder
+    lowStockThreshold?: SortOrder
     updatedAt?: SortOrder
   }
 
@@ -11324,6 +11390,7 @@ export namespace Prisma {
     totalAvailable?: SortOrder
     totalReserved?: SortOrder
     totalDamaged?: SortOrder
+    lowStockThreshold?: SortOrder
   }
 
   export type GlobalInventoryMaxOrderByAggregateInput = {
@@ -11332,6 +11399,7 @@ export namespace Prisma {
     totalAvailable?: SortOrder
     totalReserved?: SortOrder
     totalDamaged?: SortOrder
+    lowStockThreshold?: SortOrder
     updatedAt?: SortOrder
   }
 
@@ -11341,6 +11409,7 @@ export namespace Prisma {
     totalAvailable?: SortOrder
     totalReserved?: SortOrder
     totalDamaged?: SortOrder
+    lowStockThreshold?: SortOrder
     updatedAt?: SortOrder
   }
 
@@ -11348,6 +11417,7 @@ export namespace Prisma {
     totalAvailable?: SortOrder
     totalReserved?: SortOrder
     totalDamaged?: SortOrder
+    lowStockThreshold?: SortOrder
   }
 
   export type EnumPackagingUnitTypeFilter<$PrismaModel = never> = {
@@ -12081,6 +12151,7 @@ export namespace Prisma {
     branchId: string
     availableQuantity?: number
     reservedQuantity?: number
+    lowStockThreshold?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     packagedInventory?: BranchPackagedInventoryCreateNestedManyWithoutBranchInventoryInput
@@ -12091,6 +12162,7 @@ export namespace Prisma {
     branchId: string
     availableQuantity?: number
     reservedQuantity?: number
+    lowStockThreshold?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     packagedInventory?: BranchPackagedInventoryUncheckedCreateNestedManyWithoutBranchInventoryInput
@@ -12143,6 +12215,7 @@ export namespace Prisma {
     totalAvailable?: number
     totalReserved?: number
     totalDamaged?: number
+    lowStockThreshold?: number
     updatedAt?: Date | string
   }
 
@@ -12151,6 +12224,7 @@ export namespace Prisma {
     totalAvailable?: number
     totalReserved?: number
     totalDamaged?: number
+    lowStockThreshold?: number
     updatedAt?: Date | string
   }
 
@@ -12212,6 +12286,7 @@ export namespace Prisma {
     productId?: UuidFilter<"BranchInventory"> | string
     availableQuantity?: IntFilter<"BranchInventory"> | number
     reservedQuantity?: IntFilter<"BranchInventory"> | number
+    lowStockThreshold?: IntFilter<"BranchInventory"> | number
     createdAt?: DateTimeFilter<"BranchInventory"> | Date | string
     updatedAt?: DateTimeFilter<"BranchInventory"> | Date | string
   }
@@ -12263,6 +12338,7 @@ export namespace Prisma {
     totalAvailable?: IntFieldUpdateOperationsInput | number
     totalReserved?: IntFieldUpdateOperationsInput | number
     totalDamaged?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -12271,6 +12347,7 @@ export namespace Prisma {
     totalAvailable?: IntFieldUpdateOperationsInput | number
     totalReserved?: IntFieldUpdateOperationsInput | number
     totalDamaged?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -12680,6 +12757,7 @@ export namespace Prisma {
     branchId: string
     availableQuantity?: number
     reservedQuantity?: number
+    lowStockThreshold?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     product: ProductCreateNestedOneWithoutInventoryInput
@@ -12691,6 +12769,7 @@ export namespace Prisma {
     productId: string
     availableQuantity?: number
     reservedQuantity?: number
+    lowStockThreshold?: number
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -12739,6 +12818,7 @@ export namespace Prisma {
     branchId?: StringFieldUpdateOperationsInput | string
     availableQuantity?: IntFieldUpdateOperationsInput | number
     reservedQuantity?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutInventoryNestedInput
@@ -12750,6 +12830,7 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     availableQuantity?: IntFieldUpdateOperationsInput | number
     reservedQuantity?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -12788,6 +12869,7 @@ export namespace Prisma {
     branchId: string
     availableQuantity?: number
     reservedQuantity?: number
+    lowStockThreshold?: number
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -12816,6 +12898,7 @@ export namespace Prisma {
     branchId?: StringFieldUpdateOperationsInput | string
     availableQuantity?: IntFieldUpdateOperationsInput | number
     reservedQuantity?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     packagedInventory?: BranchPackagedInventoryUpdateManyWithoutBranchInventoryNestedInput
@@ -12826,6 +12909,7 @@ export namespace Prisma {
     branchId?: StringFieldUpdateOperationsInput | string
     availableQuantity?: IntFieldUpdateOperationsInput | number
     reservedQuantity?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     packagedInventory?: BranchPackagedInventoryUncheckedUpdateManyWithoutBranchInventoryNestedInput
@@ -12836,6 +12920,7 @@ export namespace Prisma {
     branchId?: StringFieldUpdateOperationsInput | string
     availableQuantity?: IntFieldUpdateOperationsInput | number
     reservedQuantity?: IntFieldUpdateOperationsInput | number
+    lowStockThreshold?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

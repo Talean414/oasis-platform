@@ -1,0 +1,262 @@
+.banner {
+  background: #1c0f00;
+  border-bottom: 1px solid #92400e;
+  padding: 0;
+  font-size: 13px;
+}
+
+/* ── Summary row ── */
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  gap: 12px;
+}
+
+.summaryLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon {
+  color: #f59e0b;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.summaryText {
+  color: #fcd34d;
+  font-size: 13px;
+}
+
+.breakdown {
+  color: #d97706;
+  font-size: 12px;
+}
+
+.summaryRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toggleBtn {
+  background: none;
+  border: 1px solid #92400e;
+  color: #f59e0b;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.toggleBtn:hover {
+  background: #451a03;
+}
+
+.refreshBtn {
+  background: none;
+  border: 1px solid #374151;
+  color: #9ca3af;
+  font-size: 13px;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s;
+}
+
+.refreshBtn:hover {
+  color: #f3f4f6;
+}
+
+.dismissBtn {
+  background: none;
+  border: none;
+  color: #6b7280;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 4px;
+  transition: color 0.15s;
+}
+
+.dismissBtn:hover {
+  color: #f3f4f6;
+}
+
+/* ── Alert list ── */
+.alertList {
+  border-top: 1px solid #451a03;
+  padding: 8px 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.alertGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.groupLabel {
+  color: #6b7280;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #1f2937;
+}
+
+.alertRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 7px 10px;
+  background: #111827;
+  border-radius: 7px;
+  border: 1px solid #1f2937;
+  flex-wrap: wrap;
+}
+
+.alertInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 180px;
+}
+
+.alertSku {
+  color: #f59e0b;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: monospace;
+  letter-spacing: 0.5px;
+}
+
+.alertName {
+  color: #f3f4f6;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.alertBranch {
+  color: #6b7280;
+  font-size: 11px;
+  background: #1f2937;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.alertGlobalBadge {
+  color: #818cf8;
+  font-size: 10px;
+  font-weight: 700;
+  background: #1e1b4b;
+  border: 1px solid #312e81;
+  padding: 1px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.alertStats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.alertFree {
+  color: #f3f4f6;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.alertSep {
+  color: #374151;
+  font-size: 12px;
+}
+
+.alertThreshold {
+  color: #9ca3af;
+  font-size: 12px;
+}
+
+.alertDeficit {
+  color: #ef4444;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.alertActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.editThresholdBtn {
+  background: none;
+  border: 1px solid #374151;
+  color: #9ca3af;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.editThresholdBtn:hover {
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+
+.thresholdInput {
+  background: #1f2937;
+  border: 1px solid #374151;
+  color: #f3f4f6;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  width: 100px;
+  outline: none;
+}
+
+.thresholdInput:focus {
+  border-color: #f59e0b;
+}
+
+.saveThresholdBtn {
+  background: #f59e0b;
+  border: none;
+  color: #000;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.saveThresholdBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cancelThresholdBtn {
+  background: none;
+  border: 1px solid #374151;
+  color: #6b7280;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}

@@ -1,6 +1,5 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
-// Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
   provider = "prisma-client-js"
@@ -70,7 +69,11 @@ model BranchInventory {
   availableQuantity Int @default(0)
   reservedQuantity  Int @default(0)
 
-  // NEW RELATION
+  // Per-branch low stock threshold — different branch types need different thresholds.
+  // e.g. boutique may alert at 3, wholesale at 50.
+  // Defaults to 10; editable per product per branch from the admin UI.
+  lowStockThreshold Int @default(10)
+
   packagedInventory BranchPackagedInventory[]
 
   createdAt DateTime @default(now())
@@ -129,6 +132,10 @@ model GlobalInventory {
   totalReserved  Int @default(0)
   totalDamaged   Int @default(0)
 
+  // Global low stock threshold — used for warehouse-level alerts.
+  // Separate from branch thresholds since global stock feeds all branches.
+  lowStockThreshold Int @default(50)
+
   updatedAt DateTime @updatedAt
 
   @@index([productId])
@@ -160,9 +167,8 @@ model BranchPackagedInventory {
 
   branchInventoryId String @db.Uuid
 
-  branchInventory BranchInventory @relation(fields: [branchInventoryId], references: [id])
-
-  packagingUnit ProductPackagingUnit @relation(fields: [packagingUnitId], references: [id])
+  branchInventory BranchInventory      @relation(fields: [branchInventoryId], references: [id])
+  packagingUnit   ProductPackagingUnit @relation(fields: [packagingUnitId], references: [id])
 
   quantity Int @default(0)
 

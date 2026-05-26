@@ -39,6 +39,7 @@ const processQueue = (
       promise.resolve(token);
     }
   });
+
   failedQueue = [];
 };
 
@@ -61,7 +62,12 @@ api.interceptors.request.use(
 
     if (config.data) {
       try {
-        console.log('📦 Payload:', typeof config.data === 'string' ? JSON.parse(config.data) : config.data);
+        console.log(
+          '📦 Payload:',
+          typeof config.data === 'string'
+            ? JSON.parse(config.data)
+            : config.data,
+        );
       } catch (e) {
         console.log('📦 Payload (Raw):', config.data);
       }
@@ -75,12 +81,17 @@ api.interceptors.request.use(
     }
 
     console.groupEnd();
+
     return config;
   },
   (error) => {
-    console.error('❌ [INTERCEPTOR ERROR]: Request failed to initialize', error);
+    console.error(
+      '❌ [INTERCEPTOR ERROR]: Request failed to initialize',
+      error,
+    );
+
     return Promise.reject(error);
-  }
+  },
 );
 
 // ─────────────────────────────────────────────────────────────
@@ -89,36 +100,52 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
   (response) => {
-    console.warn(`✅ [SUCCESS]: ${response.status} from ${response.config.url}`);
+    console.warn(
+      `✅ [SUCCESS]: ${response.status} from ${response.config.url}`,
+    );
+
     return response;
   },
   async (error: AxiosError<any>) => {
     console.group('🛑 [API FAILURE REPORT]');
 
     if (error.response) {
-      // Server responded with a status outside 2xx
-      console.error('📍 FAILURE: Server responded with an error status');
+      console.error(
+        '📍 FAILURE: Server responded with an error status',
+      );
       console.error('📊 Status:', error.response.status);
       console.error('📦 Data:', error.response.data);
     } else if (error.request) {
-      // Request was sent but no response came back
-      console.error('📍 FAILURE: No response from server (Network/CORS/Offline)');
+      console.error(
+        '📍 FAILURE: No response from server (Network/CORS/Offline)',
+      );
       console.error('📡 Request Info:', error.request);
     } else {
-      // Error occurred during request setup
       console.error('📍 FAILURE: Axios initialization error');
       console.error('💬 Message:', error.message);
     }
 
-    console.error('🛣️ URL:', `${error.config?.baseURL || ''}${error.config?.url || ''}`);
+    console.error(
+      '🛣️ URL:',
+      `${error.config?.baseURL || ''}${error.config?.url || ''}`,
+    );
+
     console.groupEnd();
 
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    const originalRequest =
+      error.config as InternalAxiosRequestConfig & {
+        _retry?: boolean;
+      };
 
     // 401 Unauthorized Logic
-    if (error.response?.status === 401 && !originalRequest?._retry) {
-      // Don't retry if it's the login or refresh endpoint itself
-      if (originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/refresh')) {
+    if (
+      error.response?.status === 401 &&
+      !originalRequest?._retry
+    ) {
+      if (
+        originalRequest.url?.includes('/auth/login') ||
+        originalRequest.url?.includes('/auth/refresh')
+      ) {
         return Promise.reject(error);
       }
 
@@ -130,6 +157,7 @@ api.interceptors.response.use(
             if (originalRequest.headers) {
               originalRequest.headers.Authorization = `Bearer ${token}`;
             }
+
             return api(originalRequest);
           })
           .catch((err) => Promise.reject(err));
@@ -139,28 +167,51 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const { refreshToken, setTokens, clear } = useAdminAuthStore.getState();
+        const {
+          refreshToken,
+          setTokens,
+          clear,
+        } = useAdminAuthStore.getState();
 
         if (!refreshToken) {
           clear();
-          if (typeof window !== 'undefined') window.location.href = '/login';
+
+          if (typeof window !== 'undefined') {
+            window.location.href = '/login';
+          }
+
           return Promise.reject(error);
         }
 
-        // Use raw axios to avoid interceptor loop
-        const { data } = await axios.post(`${BASE_URL}/auth/refresh`, { refreshToken });
+        const { data } = await axios.post(
+          `${BASE_URL}/auth/refresh`,
+          {
+            refreshToken,
+          },
+        );
 
-        setTokens(data.accessToken, data.refreshToken, data.sessionId);
+        setTokens(
+          data.accessToken,
+          data.refreshToken,
+          data.sessionId,
+        );
+
         processQueue(null, data.accessToken);
 
         if (originalRequest.headers) {
           originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
         }
+
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
+
         useAdminAuthStore.getState().clear();
-        if (typeof window !== 'undefined') window.location.href = '/login';
+
+        if (typeof window !== 'undefined') {
+          window.location.href = '/login';
+        }
+
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
@@ -168,7 +219,7 @@ api.interceptors.response.use(
     }
 
     return Promise.reject(error);
-  }
+  },
 );
 
 // ─────────────────────────────────────────────────────────────
@@ -187,34 +238,67 @@ export async function adminLogin(params: {
   try {
     const response = await api.post('/auth/login', params);
 
-    console.warn('🧱 [STEP 2]: Response received. Extracting tokens...');
-    const { accessToken, refreshToken, sessionId } = response.data;
+    console.warn(
+      '🧱 [STEP 2]: Response received. Extracting tokens...',
+    );
 
-    console.warn('🧱 [STEP 3]: Updating local storage/store...');
-    useAdminAuthStore.getState().setTokens(accessToken, refreshToken, sessionId);
+    const {
+      accessToken,
+      refreshToken,
+      sessionId,
+    } = response.data;
+
+    console.warn(
+      '🧱 [STEP 3]: Updating local storage/store...',
+    );
+
+    useAdminAuthStore.getState().setTokens(
+      accessToken,
+      refreshToken,
+      sessionId,
+    );
 
     console.warn('🏁 [FINISH]: Login Successful.');
+
     return response.data;
   } catch (error: any) {
     console.group('🔥 [LOGIN CRITICAL ERROR]');
+
     if (error.response?.status === 401) {
-      console.error('❌ REASON: Invalid credentials provided.');
+      console.error(
+        '❌ REASON: Invalid credentials provided.',
+      );
     } else if (error.code === 'ECONNABORTED') {
-      console.error('❌ REASON: Request timeout. Server is slow or unreachable.');
+      console.error(
+        '❌ REASON: Request timeout. Server is slow or unreachable.',
+      );
     } else {
       console.error('❌ REASON:', error.message);
     }
+
     console.groupEnd();
+
     throw error;
   }
 }
 
 export async function adminLogout() {
-  const { sessionId, accessToken, clear } = useAdminAuthStore.getState();
+  const {
+    sessionId,
+    accessToken,
+    clear,
+  } = useAdminAuthStore.getState();
+
   try {
-    await api.post('/auth/logout', { sessionId }, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    await api.post(
+      '/auth/logout',
+      { sessionId },
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    );
   } finally {
     clear();
   }
@@ -230,15 +314,28 @@ export async function fetchOrders(params?: {
   limit?: number;
   offset?: number;
 }) {
-  const { data } = await api.get('/orders', { params });
-  return data as { orders: any[]; total: number };
+  const { data } = await api.get('/orders', {
+    params,
+  });
+
+  return data as {
+    orders: any[];
+    total: number;
+  };
 }
 
 export async function updateOrderStatus(
   orderId: string,
-  payload: { status: string; reason?: string }
+  payload: {
+    status: string;
+    reason?: string;
+  },
 ) {
-  const { data } = await api.patch(`/orders/${orderId}/approve`, payload);
+  const { data } = await api.patch(
+    `/orders/${orderId}/approve`,
+    payload,
+  );
+
   return data;
 }
 
@@ -251,27 +348,57 @@ export async function fetchProducts(params?: {
   limit?: number;
   offset?: number;
 }) {
-  const { data } = await api.get('/products', { params });
-  return data as { products: any[]; total: number };
+  const { data } = await api.get('/products', {
+    params,
+  });
+
+  return data as {
+    products: any[];
+    total: number;
+  };
 }
 
-export async function createProduct(payload: { sku: string; name: string; description?: string }) {
-  const { data } = await api.post('/products', payload);
+export async function createProduct(payload: {
+  sku: string;
+  name: string;
+  description?: string;
+}) {
+  const { data } = await api.post(
+    '/products',
+    payload,
+  );
+
   return data;
 }
 
-export async function updateProduct(id: string, payload: { name?: string; description?: string }) {
-  const { data } = await api.patch(`/products/${id}`, payload);
+export async function updateProduct(
+  id: string,
+  payload: {
+    name?: string;
+    description?: string;
+  },
+) {
+  const { data } = await api.patch(
+    `/products/${id}`,
+    payload,
+  );
+
   return data;
 }
 
 export async function discontinueProduct(id: string) {
-  const { data } = await api.patch(`/products/${id}/discontinue`);
+  const { data } = await api.patch(
+    `/products/${id}/discontinue`,
+  );
+
   return data;
 }
 
 export async function reactivateProduct(id: string) {
-  const { data } = await api.patch(`/products/${id}/reactivate`);
+  const { data } = await api.patch(
+    `/products/${id}/reactivate`,
+  );
+
   return data;
 }
 
@@ -279,13 +406,33 @@ export async function reactivateProduct(id: string) {
 // GLOBAL INVENTORY
 // ─────────────────────────────────────────────────────────────
 
-export async function fetchGlobalInventory(params?: { limit?: number; offset?: number }) {
-  const { data } = await api.get('/global-inventory', { params });
-  return data as { items: any[]; total: number };
+export async function fetchGlobalInventory(params?: {
+  limit?: number;
+  offset?: number;
+}) {
+  const { data } = await api.get(
+    '/global-inventory',
+    { params },
+  );
+
+  return data as {
+    items: any[];
+    total: number;
+  };
 }
 
-export async function addGlobalStock(productId: string, payload: { quantity: number; reason?: string }) {
-  const { data } = await api.post(`/global-inventory/${productId}/add-stock`, payload);
+export async function addGlobalStock(
+  productId: string,
+  payload: {
+    quantity: number;
+    reason?: string;
+  },
+) {
+  const { data } = await api.post(
+    `/global-inventory/${productId}/add-stock`,
+    payload,
+  );
+
   return data;
 }
 
@@ -299,7 +446,11 @@ export async function transferToBranch(payload: {
   quantity: number;
   reason?: string;
 }) {
-  const { data } = await api.post('/transfers', payload);
+  const { data } = await api.post(
+    '/transfers',
+    payload,
+  );
+
   return data;
 }
 
@@ -308,7 +459,10 @@ export async function transferToBranch(payload: {
 // ─────────────────────────────────────────────────────────────
 
 export async function fetchBranchInventory() {
-  const { data } = await api.get('/branch-inventory');
+  const { data } = await api.get(
+    '/branch-inventory',
+  );
+
   return data as any[];
 }
 
@@ -316,13 +470,24 @@ export async function fetchBranchInventory() {
 // PRICING
 // ─────────────────────────────────────────────────────────────
 
-export async function fetchPrimaryBranch(): Promise<{ primaryBranchId: string }> {
-  const { data } = await api.get('/pricing/config/primary-branch');
+export async function fetchPrimaryBranch(): Promise<{
+  primaryBranchId: string;
+}> {
+  const { data } = await api.get(
+    '/pricing/config/primary-branch',
+  );
+
   return data;
 }
 
-export async function fetchEffectivePrice(branchId: string, productId: string) {
-  const { data } = await api.get(`/pricing/${branchId}/${productId}/effective`);
+export async function fetchEffectivePrice(
+  branchId: string,
+  productId: string,
+) {
+  const { data } = await api.get(
+    `/pricing/${branchId}/${productId}/effective`,
+  );
+
   return data as {
     own: any;
     inherited: any;
@@ -339,11 +504,92 @@ export async function createPrice(payload: {
   branchId?: string;
   reason?: string;
 }) {
-  const { data } = await api.post('/pricing', payload);
+  const { data } = await api.post(
+    '/pricing',
+    payload,
+  );
+
   return data;
 }
 
-export async function updatePrice(priceId: string, payload: { amount: number; reason?: string }) {
-  const { data } = await api.patch(`/pricing/${priceId}`, payload);
+export async function updatePrice(
+  priceId: string,
+  payload: {
+    amount: number;
+    reason?: string;
+  },
+) {
+  const { data } = await api.patch(
+    `/pricing/${priceId}`,
+    payload,
+  );
+
+  return data;
+}
+
+// ─────────────────────────────────────────────────────────────
+// LOW STOCK ALERTS
+// ─────────────────────────────────────────────────────────────
+
+export interface LowStockAlert {
+  type: 'branch' | 'global';
+  branchId?: string;
+  productId: string;
+  productName: string;
+  productSku: string;
+  availableQuantity: number;
+  reservedQuantity: number;
+  freeQuantity: number;
+  threshold: number;
+  deficit: number;
+}
+
+export async function fetchLowStockAlerts(
+  branchId: string,
+): Promise<{
+  branch: LowStockAlert[];
+  global: LowStockAlert[];
+}> {
+  const [branchRes, globalRes] =
+    await Promise.allSettled([
+      api.get(`/inventory/alerts/${branchId}`),
+      api.get('/inventory/alerts/global'),
+    ]);
+
+  return {
+    branch:
+      branchRes.status === 'fulfilled'
+        ? branchRes.value.data
+        : [],
+
+    global:
+      globalRes.status === 'fulfilled'
+        ? globalRes.value.data
+        : [],
+  };
+}
+
+export async function updateBranchThreshold(
+  branchId: string,
+  productId: string,
+  threshold: number,
+) {
+  const { data } = await api.patch(
+    `/inventory/threshold/${branchId}/${productId}`,
+    { threshold },
+  );
+
+  return data;
+}
+
+export async function updateGlobalThreshold(
+  productId: string,
+  threshold: number,
+) {
+  const { data } = await api.patch(
+    `/inventory/threshold/global/${productId}`,
+    { threshold },
+  );
+
   return data;
 }

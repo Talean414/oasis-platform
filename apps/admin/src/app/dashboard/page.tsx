@@ -1,84 +1,45 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
-
-import {
-  InventoryPanel,
-  InventoryPanelHandle,
-} from '../../components/InventoryPanel';
-
+import { InventoryPanel, InventoryPanelHandle } from '../../components/InventoryPanel';
 import { KioskPanel } from '../../components/KioskPanel';
-
+import { LowStockBanner } from '../../components/LowStockBanner';
 import { OrderQueue } from '../../components/OrderQueue';
-
 import { useAdminSocket } from '../../hooks/useAdminSocket';
-
 import {
   adminLogout,
+  fetchLowStockAlerts,
   fetchOrders,
+  LowStockAlert,
+  updateBranchThreshold,
+  updateGlobalThreshold,
   updateOrderStatus,
 } from '../../services/api';
-
 import { useAdminAuthStore } from '../../store/auth.store';
-
 import { Order } from '../../types';
-
 import styles from './dashboard.module.css';
 
-type Tab =
-  | 'orders'
-  | 'inventory'
-  | 'kiosk';
-
-type StatusFilter =
-  | 'ALL'
-  | 'PENDING'
-  | 'APPROVED'
-  | 'REJECTED'
-  | 'ON_HOLD';
+type Tab = 'orders' | 'inventory' | 'kiosk';
+type StatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'ON_HOLD';
 
 export default function DashboardPage() {
   const router = useRouter();
+  const inventoryRef = useRef<InventoryPanelHandle>(null);
 
-  const inventoryRef =
-    useRef<InventoryPanelHandle>(
-      null,
-    );
+  const { hydrated, hydrate, accessToken, branchId, role } = useAdminAuthStore();
 
-  const {
-    hydrated,
-    hydrate,
-    accessToken,
-    branchId,
-    role,
-  } = useAdminAuthStore();
+  const [tab, setTab] = useState<Tab>('orders');
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [total, setTotal] = useState(0);
+  const [filter, setFilter] = useState<StatusFilter>('PENDING');
+  const [loading, setLoading] = useState(true);
+  const [pendingCount, setPendingCount] = useState(0);
 
-  const [tab, setTab] =
-    useState<Tab>('orders');
-
-  const [orders, setOrders] =
-    useState<Order[]>([]);
-
-  const [total, setTotal] =
-    useState(0);
-
-  const [filter, setFilter] =
-    useState<StatusFilter>(
-      'PENDING',
-    );
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [pendingCount, setPendingCount] =
-    useState(0);
+  // ── Low stock alerts ─────────────────────────────────────────────────────
+  const [alerts, setAlerts] = useState<LowStockAlert[]>([]);
+  const [alertsLoading, setAlertsLoading] = useState(false);
 
   // ─────────────────────────────────────────────
   // HYDRATE STORE
@@ -88,68 +49,36 @@ export default function DashboardPage() {
     hydrate();
   }, [hydrate]);
 
-  // ─────────────────────────────────────────────
-  // WAIT FOR HYDRATION
-  // ─────────────────────────────────────────────
-
   useEffect(() => {
     if (!hydrated) return;
-
-    if (!accessToken) {
-      router.push('/login');
-    }
-  }, [
-    hydrated,
-    accessToken,
-    router,
-  ]);
+    if (!accessToken) router.push('/login');
+  }, [hydrated, accessToken, router]);
 
   // ─────────────────────────────────────────────
   // LOAD ORDERS
   // ─────────────────────────────────────────────
 
-  const loadOrders =
-    useCallback(async () => {
-      if (!accessToken) return;
-
-      setLoading(true);
-
-      try {
-        const result =
-          await fetchOrders({
-            branchId:
-              branchId ??
-              undefined,
-
-            status:
-              filter === 'ALL'
-                ? undefined
-                : filter,
-
-            limit: 50,
-          });
-
-        setOrders(result.orders);
-
-        setTotal(result.total);
-      } catch {
-      } finally {
-        setLoading(false);
-      }
-    }, [
-      accessToken,
-      branchId,
-      filter,
-    ]);
+  const loadOrders = useCallback(async () => {
+    if (!accessToken) return;
+    setLoading(true);
+    try {
+      const result = await fetchOrders({
+        branchId: branchId ?? undefined,
+        status: filter === 'ALL' ? undefined : filter,
+        limit: 50,
+      });
+      setOrders(result.orders);
+      setTotal(result.total);
+    } catch {
+    } finally {
+      setLoading(false);
+    }
+  }, [accessToken, branchId, filter]);
 
   useEffect(() => {
     if (!hydrated) return;
-
     loadOrders();
-  }, [
-    hydrated,
-    loadOrders,
-  ]);
+  }, [hydrated, loadOrders]);
 
   // ─────────────────────────────────────────────
   // PENDING COUNT
@@ -157,136 +86,79 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!accessToken) return;
-
-    fetchOrders({
-      branchId:
-        branchId ?? undefined,
-
-      status: 'PENDING',
-
-      limit: 1,
-    })
-      .then((r) =>
-        setPendingCount(r.total),
-      )
+    fetchOrders({ branchId: branchId ?? undefined, status: 'PENDING', limit: 1 })
+      .then((r) => setPendingCount(r.total))
       .catch(() => {});
-  }, [
-    accessToken,
-    branchId,
-    orders,
-  ]);
+  }, [accessToken, branchId, orders]);
+
+  // ─────────────────────────────────────────────
+  // LOW STOCK ALERTS
+  // ─────────────────────────────────────────────
+
+  const loadAlerts = useCallback(async () => {
+    if (!accessToken || !branchId) return;
+    setAlertsLoading(true);
+    try {
+      const result = await fetchLowStockAlerts(branchId);
+      setAlerts([...result.branch, ...result.global]);
+    } catch {
+      // Non-critical — don't surface error, just show no alerts
+    } finally {
+      setAlertsLoading(false);
+    }
+  }, [accessToken, branchId]);
+
+  // Load alerts on mount and refresh every 5 minutes
+  useEffect(() => {
+    if (!hydrated) return;
+    loadAlerts();
+    const interval = setInterval(loadAlerts, 5 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [hydrated, loadAlerts]);
+
+  async function handleUpdateThreshold(alert: LowStockAlert, newThreshold: number) {
+    if (alert.type === 'global') {
+      await updateGlobalThreshold(alert.productId, newThreshold);
+    } else {
+      await updateBranchThreshold(alert.branchId!, alert.productId, newThreshold);
+    }
+    // Refresh alerts after threshold change
+    await loadAlerts();
+  }
 
   // ─────────────────────────────────────────────
   // ADMIN SOCKET
   // ─────────────────────────────────────────────
 
-  const { pushKioskMode } =
-    useAdminSocket({
-      onOrderCreated: (order) => {
-        console.group(
-          '📦 SOCKET ORDER CREATED',
-        );
+  const { pushKioskMode } = useAdminSocket({
+    onOrderCreated: (order) => {
+      const normalizedOrder = {
+        ...order,
+        items: Array.isArray(order.items) ? order.items : [],
+      };
+      setOrders((prev) => {
+        if (filter !== 'ALL' && filter !== 'PENDING') return prev;
+        return [normalizedOrder, ...prev];
+      });
+      setPendingCount((n) => n + 1);
+    },
 
-        console.log(
-          'Incoming Order:',
-          order,
-        );
+    onOrderUpdated: (order) => {
+      const normalizedOrder = {
+        ...order,
+        items: Array.isArray(order.items) ? order.items : [],
+      };
+      setOrders((prev) =>
+        prev.map((o) => (o.id === normalizedOrder.id ? normalizedOrder : o)),
+      );
+    },
 
-        console.log(
-          'Items:',
-          order.items,
-        );
-
-        console.log(
-          'Items Array:',
-          Array.isArray(
-            order.items,
-          ),
-        );
-
-        console.groupEnd();
-
-        const normalizedOrder = {
-          ...order,
-
-          items: Array.isArray(
-            order.items,
-          )
-            ? order.items
-            : [],
-        };
-
-        setOrders((prev) => {
-          if (
-            filter !== 'ALL' &&
-            filter !== 'PENDING'
-          ) {
-            return prev;
-          }
-
-          return [
-            normalizedOrder,
-            ...prev,
-          ];
-        });
-
-        setPendingCount(
-          (n) => n + 1,
-        );
-      },
-
-      onOrderUpdated: (order) => {
-        console.group(
-          '🔄 SOCKET ORDER UPDATED',
-        );
-
-        console.log(
-          'Updated Order:',
-          order,
-        );
-
-        console.log(
-          'Items:',
-          order.items,
-        );
-
-        console.log(
-          'Items Array:',
-          Array.isArray(
-            order.items,
-          ),
-        );
-
-        console.groupEnd();
-
-        const normalizedOrder = {
-          ...order,
-
-          items: Array.isArray(
-            order.items,
-          )
-            ? order.items
-            : [],
-        };
-
-        setOrders((prev) =>
-          prev.map((o) =>
-            o.id === normalizedOrder.id
-              ? normalizedOrder
-              : o,
-          ),
-        );
-      },
-
-      onInventoryUpdated:
-        () => {
-          console.log(
-            '📦 Triggering inventory refresh from socket event',
-          );
-
-          inventoryRef.current?.refreshGlobal();
-        },
-    });
+    onInventoryUpdated: () => {
+      inventoryRef.current?.refreshGlobal();
+      // Also refresh alerts when inventory changes
+      loadAlerts();
+    },
+  });
 
   // ─────────────────────────────────────────────
   // ORDER ACTIONS
@@ -294,43 +166,17 @@ export default function DashboardPage() {
 
   async function handleAction(
     orderId: string,
-
-    status:
-      | 'APPROVED'
-      | 'REJECTED'
-      | 'ON_HOLD',
-
+    status: 'APPROVED' | 'REJECTED' | 'ON_HOLD',
     reason?: string,
   ) {
     try {
-      const updated =
-        await updateOrderStatus(
-          orderId,
-          {
-            status,
-            reason,
-          },
-        );
-
-      setOrders((prev) =>
-        prev.map((o) =>
-          o.id === orderId
-            ? updated
-            : o,
-        ),
-      );
-
+      const updated = await updateOrderStatus(orderId, { status, reason });
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
       if (status !== 'ON_HOLD') {
-        setPendingCount((n) =>
-          Math.max(0, n - 1),
-        );
+        setPendingCount((n) => Math.max(0, n - 1));
       }
     } catch (err: any) {
-      alert(
-        err?.response?.data
-          ?.message ??
-          'Action failed.',
-      );
+      alert(err?.response?.data?.message ?? 'Action failed.');
     }
   }
 
@@ -340,21 +186,10 @@ export default function DashboardPage() {
 
   async function handleLogout() {
     await adminLogout();
-
     router.push('/login');
   }
 
-  // ─────────────────────────────────────────────
-  // IMPORTANT
-  // ─────────────────────────────────────────────
-
-  if (!hydrated) {
-    return null;
-  }
-
-  if (!accessToken) {
-    return null;
-  }
+  if (!hydrated || !accessToken) return null;
 
   // ─────────────────────────────────────────────
   // RENDER
@@ -363,165 +198,78 @@ export default function DashboardPage() {
   return (
     <div className={styles.root}>
       <aside className={styles.sidebar}>
-        <div
-          className={
-            styles.sidebarBrand
-          }
-        >
-          Oasis Admin
-        </div>
+        <div className={styles.sidebarBrand}>Oasis Admin</div>
 
         <nav className={styles.nav}>
           <button
-            className={`${styles.navItem} ${
-              tab === 'orders'
-                ? styles.navItemActive
-                : ''
-            }`}
-            onClick={() =>
-              setTab('orders')
-            }
+            className={`${styles.navItem} ${tab === 'orders' ? styles.navItemActive : ''}`}
+            onClick={() => setTab('orders')}
           >
-            <span
-              className={
-                styles.navIcon
-              }
-            >
-              ⬡
-            </span>
-
+            <span className={styles.navIcon}>⬡</span>
             Orders
-
             {pendingCount > 0 && (
-              <span
-                className={
-                  styles.navBadge
-                }
-              >
-                {pendingCount}
+              <span className={styles.navBadge}>{pendingCount}</span>
+            )}
+          </button>
+
+          <button
+            className={`${styles.navItem} ${tab === 'inventory' ? styles.navItemActive : ''}`}
+            onClick={() => setTab('inventory')}
+          >
+            <span className={styles.navIcon}>⊞</span>
+            Inventory
+            {/* Show alert count badge on inventory nav item */}
+            {alerts.length > 0 && (
+              <span className={`${styles.navBadge} ${styles.navBadgeWarn}`}>
+                {alerts.length}
               </span>
             )}
           </button>
 
           <button
-            className={`${styles.navItem} ${
-              tab === 'inventory'
-                ? styles.navItemActive
-                : ''
-            }`}
-            onClick={() =>
-              setTab(
-                'inventory',
-              )
-            }
+            className={`${styles.navItem} ${tab === 'kiosk' ? styles.navItemActive : ''}`}
+            onClick={() => setTab('kiosk')}
           >
-            <span
-              className={
-                styles.navIcon
-              }
-            >
-              ⊞
-            </span>
-
-            Inventory
-          </button>
-
-          <button
-            className={`${styles.navItem} ${
-              tab === 'kiosk'
-                ? styles.navItemActive
-                : ''
-            }`}
-            onClick={() =>
-              setTab('kiosk')
-            }
-          >
-            <span
-              className={
-                styles.navIcon
-              }
-            >
-              ⊟
-            </span>
-
+            <span className={styles.navIcon}>⊟</span>
             Kiosk control
           </button>
         </nav>
 
-        <div
-          className={
-            styles.sidebarFooter
-          }
-        >
-          <div
-            className={
-              styles.sessionInfo
-            }
-          >
-            <span
-              className={
-                styles.sessionRole
-              }
-            >
-              {role}
-            </span>
-
-            <span
-              className={
-                styles.sessionBranch
-              }
-            >
-              {branchId}
-            </span>
+        <div className={styles.sidebarFooter}>
+          <div className={styles.sessionInfo}>
+            <span className={styles.sessionRole}>{role}</span>
+            <span className={styles.sessionBranch}>{branchId}</span>
           </div>
-
-          <button
-            className={
-              styles.logoutBtn
-            }
-            onClick={
-              handleLogout
-            }
-          >
+          <button className={styles.logoutBtn} onClick={handleLogout}>
             Sign out
           </button>
         </div>
       </aside>
 
       <main className={styles.main}>
+        {/* ── Low stock banner — visible on ALL tabs ── */}
+        <LowStockBanner
+          alerts={alerts}
+          loading={alertsLoading}
+          onRefresh={loadAlerts}
+          onUpdateThreshold={handleUpdateThreshold}
+        />
+
         {tab === 'orders' && (
           <OrderQueue
             orders={orders}
             total={total}
             loading={loading}
             filter={filter}
-            onFilterChange={(f) =>
-              setFilter(
-                f as StatusFilter,
-              )
-            }
-            onAction={
-              handleAction
-            }
-            onRefresh={
-              loadOrders
-            }
+            onFilterChange={(f) => setFilter(f as StatusFilter)}
+            onAction={handleAction}
+            onRefresh={loadOrders}
           />
         )}
 
-        {tab === 'inventory' && (
-          <InventoryPanel
-            ref={inventoryRef}
-          />
-        )}
+        {tab === 'inventory' && <InventoryPanel ref={inventoryRef} />}
 
-        {tab === 'kiosk' && (
-          <KioskPanel
-            onPushKioskMode={
-              pushKioskMode
-            }
-          />
-        )}
+        {tab === 'kiosk' && <KioskPanel onPushKioskMode={pushKioskMode} />}
       </main>
     </div>
   );

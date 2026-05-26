@@ -136,6 +136,7 @@ exports.Prisma.BranchInventoryScalarFieldEnum = {
   productId: 'productId',
   availableQuantity: 'availableQuantity',
   reservedQuantity: 'reservedQuantity',
+  lowStockThreshold: 'lowStockThreshold',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -172,6 +173,7 @@ exports.Prisma.GlobalInventoryScalarFieldEnum = {
   totalAvailable: 'totalAvailable',
   totalReserved: 'totalReserved',
   totalDamaged: 'totalDamaged',
+  lowStockThreshold: 'lowStockThreshold',
   updatedAt: 'updatedAt'
 };
 
