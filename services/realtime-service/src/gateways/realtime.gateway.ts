@@ -21,20 +21,19 @@ import { RealtimeService } from '../modules/realtime/realtime.service';
     // Locked to configured origins — was '*' which allowed any website
     // to connect and receive live order/employee/inventory data
     origin: (origin: string, callback: Function) => {
-      // Allow connections with no origin (e.g. server-to-server, curl)
-      // only in non-production environments
-      if (!origin && process.env.NODE_ENV !== 'production') {
-        return callback(null, true);
-      }
-      const allowed = (process.env.CORS_ORIGIN ?? '')
-        .split(',')
-        .map((o) => o.trim());
-      if (allowed.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error(`WebSocket origin not allowed: ${origin}`));
-      }
-    },
+  // Allow mobile apps — they connect with no origin header
+  if (!origin) {
+    return callback(null, true);
+  }
+  const allowed = (process.env.CORS_ORIGIN ?? '')
+    .split(',')
+    .map((o) => o.trim());
+  if (allowed.includes(origin)) {
+    callback(null, true);
+  } else {
+    callback(new Error(`WebSocket origin not allowed: ${origin}`));
+  }
+},
     credentials: true,
   },
 })
