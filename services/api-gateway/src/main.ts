@@ -6,22 +6,25 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
-  // Pino as global logger
   app.useLogger(app.get(Logger));
 
-  // CORS — locked to env-configured origin, not open to all
-  const corsOrigin = process.env.CORS_ORIGIN;
+  // CORS — parse comma-separated origins into an array so NestJS
+  // reflects back only the matching origin instead of the whole list.
+  // Passing a raw comma-separated string causes browsers to reject the
+  // response because Access-Control-Allow-Origin must be a single value.
+  const corsOrigins = (process.env.CORS_ORIGIN ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: corsOrigin ?? false,
+    origin: corsOrigins.length === 1 ? corsOrigins[0] : corsOrigins,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });
 
-  // Global prefix — all routes become /api/...
-  // GatewayController uses @Controller() with no prefix to avoid /api/api/
   app.setGlobalPrefix('api');
 
-  // Validate and strip all incoming request bodies
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

@@ -7,6 +7,7 @@ import configuration from './config/configuration';
 import { MetricsModule } from './metrics.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { GatewayModule } from './modules/gateway/gateway.module';
+import { HealthModule } from './modules/health/health.module';
 
 @Module({
   imports: [
@@ -16,8 +17,7 @@ import { GatewayModule } from './modules/gateway/gateway.module';
       load: [configuration],
     }),
 
-    // 2. Structured logging — all requests logged as JSON in prod,
-    // pretty-printed in dev. Sensitive headers stripped before logging.
+    // 2. Structured logging
     LoggerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -39,15 +39,15 @@ import { GatewayModule } from './modules/gateway/gateway.module';
       }),
     }),
 
-    // 3. Global rate limiting — gateway is the public attack surface
+    // 3. Global rate limiting
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
 
     AuthModule,
     GatewayModule,
+    HealthModule,
     MetricsModule,
   ],
   providers: [
-    // Apply rate limiting globally across all routes
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
