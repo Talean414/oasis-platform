@@ -208,213 +208,103 @@ export function OrderQueue({
           {orders.map((order) => {
             // ─────────────────────────────
             // SAFE FALLBACKS
+            // Prisma Decimal fields serialize as strings over JSON.
+            // Always coerce to Number before display or arithmetic.
             // ─────────────────────────────
 
             const safeItems =
-              Array.isArray(
-                order.items,
-              )
+              Array.isArray(order.items)
                 ? order.items
                 : [];
 
-            const safeTotal =
-              typeof order.total ===
-              'number'
-                ? order.total
-                : 0;
+            // FIX: Prisma returns Decimal as string e.g. "250.00" — Number() handles both
+            const safeTotal = Number(order.total ?? 0);
 
             const safeEmployeeId =
-              order.employeeId ??
-              'unknown';
+              order.employeeId ?? 'unknown';
 
-            // DEBUG LOG
-            if (
-              !Array.isArray(
-                order.items,
-              )
-            ) {
-              console.error(
-                '⚠️ ORDER MISSING ITEMS:',
-                order,
-              );
+            if (!Array.isArray(order.items)) {
+              console.error('⚠️ ORDER MISSING ITEMS:', order);
             }
 
             const cfg =
-              STATUS_CONFIG[
-                order.status
-              ] ??
+              STATUS_CONFIG[order.status] ??
               STATUS_CONFIG.PENDING;
 
-            const isExpanded =
-              expandedId ===
-              order.id;
-
-            const isPending =
-              order.status ===
-              'PENDING';
-
-            const isActing =
-              actionLoading ===
-              order.id;
-
-            const showReject =
-              showRejectInput ===
-              order.id;
+            const isExpanded = expandedId === order.id;
+            const isPending = order.status === 'PENDING';
+            const isActing = actionLoading === order.id;
+            const showReject = showRejectInput === order.id;
 
             return (
               <div
                 key={order.id}
-                className={`${
-                  styles.card
-                } ${
-                  isPending
-                    ? styles.cardPending
-                    : ''
+                className={`${styles.card} ${
+                  isPending ? styles.cardPending : ''
                 }`}
               >
                 {/* HEADER */}
 
                 <div
-                  className={
-                    styles.cardHeader
-                  }
+                  className={styles.cardHeader}
                   onClick={() =>
                     setExpandedId(
-                      isExpanded
-                        ? null
-                        : order.id,
+                      isExpanded ? null : order.id,
                     )
                   }
                 >
-                  <div
-                    className={
-                      styles.cardLeft
-                    }
-                  >
+                  <div className={styles.cardLeft}>
                     <span
-                      className={
-                        styles.statusBadge
-                      }
+                      className={styles.statusBadge}
                       style={{
-                        color:
-                          cfg.color,
-                        background:
-                          cfg.bg,
-                        borderColor:
-                          cfg.border,
+                        color: cfg.color,
+                        background: cfg.bg,
+                        borderColor: cfg.border,
                       }}
                     >
                       {cfg.label}
                     </span>
 
-                    <div
-                      className={
-                        styles.cardMeta
-                      }
-                    >
-                      <span
-                        className={
-                          styles.cardEmployee
-                        }
-                      >
-                        {safeEmployeeId.slice(
-                          0,
-                          8,
-                        )}
-                        …
+                    <div className={styles.cardMeta}>
+                      <span className={styles.cardEmployee}>
+                        {safeEmployeeId.slice(0, 8)}…
                       </span>
 
-                      <span
-                        className={
-                          styles.cardDot
-                        }
-                      >
-                        ·
+                      <span className={styles.cardDot}>·</span>
+
+                      <span className={styles.cardType}>
+                        {order.orderType}
                       </span>
 
-                      <span
-                        className={
-                          styles.cardType
-                        }
-                      >
-                        {
-                          order.orderType
-                        }
-                      </span>
+                      <span className={styles.cardDot}>·</span>
 
-                      <span
-                        className={
-                          styles.cardDot
-                        }
-                      >
-                        ·
-                      </span>
-
-                      <span
-                        className={
-                          styles.cardItems
-                        }
-                      >
-                        {
-                          safeItems.length
-                        }{' '}
-                        item
-                        {safeItems.length !==
-                        1
-                          ? 's'
-                          : ''}
+                      <span className={styles.cardItems}>
+                        {safeItems.length} item
+                        {safeItems.length !== 1 ? 's' : ''}
                       </span>
                     </div>
 
                     {order.notes && (
-                      <span
-                        className={
-                          styles.notesBadge
-                        }
-                      >
+                      <span className={styles.notesBadge}>
                         📝 Note
                       </span>
                     )}
                   </div>
 
-                  <div
-                    className={
-                      styles.cardRight
-                    }
-                  >
-                    <span
-                      className={
-                        styles.cardTotal
-                      }
-                    >
-                      KES{' '}
-                      {safeTotal.toLocaleString()}
+                  <div className={styles.cardRight}>
+                    <span className={styles.cardTotal}>
+                      KES {safeTotal.toLocaleString()}
                     </span>
 
-                    <span
-                      className={
-                        styles.cardTime
-                      }
-                    >
+                    <span className={styles.cardTime}>
                       {formatDistanceToNow(
-                        new Date(
-                          order.createdAt,
-                        ),
-                        {
-                          addSuffix:
-                            true,
-                        },
+                        new Date(order.createdAt),
+                        { addSuffix: true },
                       )}
                     </span>
 
-                    <span
-                      className={
-                        styles.chevron
-                      }
-                    >
-                      {isExpanded
-                        ? '▲'
-                        : '▼'}
+                    <span className={styles.chevron}>
+                      {isExpanded ? '▲' : '▼'}
                     </span>
                   </div>
                 </div>
@@ -422,203 +312,90 @@ export function OrderQueue({
                 {/* BODY */}
 
                 {isExpanded && (
-                  <div
-                    className={
-                      styles.cardBody
-                    }
-                  >
-                    {safeItems.length ===
-                    0 ? (
-                      <div
-                        className={
-                          styles.empty
-                        }
-                      >
-                        No items attached
-                        to this order.
+                  <div className={styles.cardBody}>
+                    {safeItems.length === 0 ? (
+                      <div className={styles.empty}>
+                        No items attached to this order.
                       </div>
                     ) : (
-                      <table
-                        className={
-                          styles.itemsTable
-                        }
-                      >
+                      <table className={styles.itemsTable}>
                         <thead>
                           <tr>
-                            <th>
-                              Product
-                            </th>
-
-                            <th>
-                              SKU
-                            </th>
-
-                            <th
-                              className={
-                                styles.right
-                              }
-                            >
-                              Qty
-                            </th>
-
-                            <th
-                              className={
-                                styles.right
-                              }
-                            >
-                              Unit
-                              price
-                            </th>
-
-                            <th
-                              className={
-                                styles.right
-                              }
-                            >
-                              Total
-                            </th>
+                            <th>Product</th>
+                            <th>SKU</th>
+                            <th className={styles.right}>Qty</th>
+                            <th className={styles.right}>Unit price</th>
+                            <th className={styles.right}>Total</th>
                           </tr>
                         </thead>
 
                         <tbody>
-                          {safeItems.map(
-                            (
-                              item: any,
-                            ) => (
-                              <tr
-                                key={
-                                  item.id
-                                }
-                              >
-                                <td>
-                                  {
-                                    item.productName
-                                  }
-                                </td>
+                          {safeItems.map((item: any) => (
+                            <tr key={item.id}>
+                              <td>{item.productName}</td>
 
-                                <td
-                                  className={
-                                    styles.sku
-                                  }
-                                >
-                                  {
-                                    item.productSku
-                                  }
-                                </td>
+                              <td className={styles.sku}>
+                                {item.productSku}
+                              </td>
 
-                                <td
-                                  className={
-                                    styles.right
-                                  }
-                                >
-                                  {
-                                    item.quantity
-                                  }
-                                </td>
+                              <td className={styles.right}>
+                                {item.quantity}
+                              </td>
 
-                                <td
-                                  className={
-                                    styles.right
-                                  }
-                                >
-                                  KES{' '}
-                                  {(
-                                    item.selectedPrice ??
-                                    0
-                                  ).toLocaleString()}
-                                </td>
+                              {/* FIX: coerce Decimal strings to Number */}
+                              <td className={styles.right}>
+                                KES{' '}
+                                {Number(
+                                  item.selectedPrice ?? 0,
+                                ).toLocaleString()}
+                              </td>
 
-                                <td
-                                  className={
-                                    styles.right
-                                  }
-                                >
-                                  KES{' '}
-                                  {(
-                                    item.total ??
-                                    0
-                                  ).toLocaleString()}
-                                </td>
-                              </tr>
-                            ),
-                          )}
+                              <td className={styles.right}>
+                                KES{' '}
+                                {Number(
+                                  item.total ?? 0,
+                                ).toLocaleString()}
+                              </td>
+                            </tr>
+                          ))}
                         </tbody>
                       </table>
                     )}
 
                     {/* TOTAL */}
 
-                    <div
-                      className={
-                        styles.totalRow
-                      }
-                    >
-                      <span>
-                        Order total
-                      </span>
+                    <div className={styles.totalRow}>
+                      <span>Order total</span>
 
-                      <span
-                        className={
-                          styles.totalValue
-                        }
-                      >
-                        KES{' '}
-                        {safeTotal.toLocaleString()}
+                      <span className={styles.totalValue}>
+                        KES {safeTotal.toLocaleString()}
                       </span>
                     </div>
 
                     {/* NOTES */}
 
                     {order.notes && (
-                      <div
-                        className={
-                          styles.notesBox
-                        }
-                      >
-                        <span
-                          className={
-                            styles.notesLabel
-                          }
-                        >
-                          Note from
-                          employee
+                      <div className={styles.notesBox}>
+                        <span className={styles.notesLabel}>
+                          Note from employee
                         </span>
 
-                        <p
-                          className={
-                            styles.notesText
-                          }
-                        >
-                          {
-                            order.notes
-                          }
+                        <p className={styles.notesText}>
+                          {order.notes}
                         </p>
                       </div>
                     )}
 
-                    {/* REJECT */}
+                    {/* REJECT INPUT */}
 
                     {showReject && (
-                      <div
-                        className={
-                          styles.rejectSection
-                        }
-                      >
+                      <div className={styles.rejectSection}>
                         <input
-                          className={
-                            styles.rejectInput
-                          }
+                          className={styles.rejectInput}
                           placeholder="Reason for rejection (optional)"
-                          value={
-                            rejectReason
-                          }
-                          onChange={(
-                            e,
-                          ) =>
-                            setRejectReason(
-                              e.target
-                                .value,
-                            )
+                          value={rejectReason}
+                          onChange={(e) =>
+                            setRejectReason(e.target.value)
                           }
                           autoFocus
                         />
@@ -628,43 +405,23 @@ export function OrderQueue({
                     {/* ACTIONS */}
 
                     {isPending && (
-                      <div
-                        className={
-                          styles.actions
-                        }
-                      >
+                      <div className={styles.actions}>
                         <button
-                          className={
-                            styles.approveBtn
-                          }
+                          className={styles.approveBtn}
                           onClick={() =>
-                            doAction(
-                              order.id,
-                              'APPROVED',
-                            )
+                            doAction(order.id, 'APPROVED')
                           }
-                          disabled={
-                            isActing
-                          }
+                          disabled={isActing}
                         >
-                          {isActing
-                            ? '…'
-                            : '✓ Approve'}
+                          {isActing ? '…' : '✓ Approve'}
                         </button>
 
                         <button
-                          className={
-                            styles.holdBtn
-                          }
+                          className={styles.holdBtn}
                           onClick={() =>
-                            doAction(
-                              order.id,
-                              'ON_HOLD',
-                            )
+                            doAction(order.id, 'ON_HOLD')
                           }
-                          disabled={
-                            isActing
-                          }
+                          disabled={isActing}
                         >
                           ⏸ Hold
                         </button>
@@ -672,9 +429,7 @@ export function OrderQueue({
                         {showReject ? (
                           <>
                             <button
-                              className={
-                                styles.rejectConfirmBtn
-                              }
+                              className={styles.rejectConfirmBtn}
                               onClick={() =>
                                 doAction(
                                   order.id,
@@ -682,26 +437,16 @@ export function OrderQueue({
                                   rejectReason,
                                 )
                               }
-                              disabled={
-                                isActing
-                              }
+                              disabled={isActing}
                             >
-                              Confirm
-                              reject
+                              Confirm reject
                             </button>
 
                             <button
-                              className={
-                                styles.cancelRejectBtn
-                              }
+                              className={styles.cancelRejectBtn}
                               onClick={() => {
-                                setShowRejectInput(
-                                  null,
-                                );
-
-                                setRejectReason(
-                                  '',
-                                );
+                                setShowRejectInput(null);
+                                setRejectReason('');
                               }}
                             >
                               Cancel
@@ -709,17 +454,11 @@ export function OrderQueue({
                           </>
                         ) : (
                           <button
-                            className={
-                              styles.rejectBtn
-                            }
+                            className={styles.rejectBtn}
                             onClick={() =>
-                              setShowRejectInput(
-                                order.id,
-                              )
+                              setShowRejectInput(order.id)
                             }
-                            disabled={
-                              isActing
-                            }
+                            disabled={isActing}
                           >
                             ✗ Reject
                           </button>
