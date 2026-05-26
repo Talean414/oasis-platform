@@ -5,11 +5,6 @@ import {
   useRef,
 } from 'react';
 
-import {
-  io,
-  Socket,
-} from 'socket.io-client';
-
 import { useAdminAuthStore } from '../store/auth.store';
 
 import { useKioskStore } from '../store/kiosk.store';
@@ -21,9 +16,12 @@ const REALTIME_URL =
     .NEXT_PUBLIC_REALTIME_URL ??
   'http://localhost:3006';
 
-let socket:
-  | Socket
-  | null = null;
+/**
+ * Avoid importing socket.io-client
+ * at module level because it can
+ * break Next.js prerendering.
+ */
+let socket: any = null;
 
 interface InventoryUpdatedPayload {
   type: string;
@@ -70,70 +68,234 @@ export function useAdminSocket(
     useRef(callbacks);
 
   /**
-   * Keep callback refs updated
-   * without re-running socket effect.
+   * Keep latest callbacks
+   * without recreating socket.
    */
   useEffect(() => {
     cbRef.current = callbacks;
-  });
+  }, [callbacks]);
 
   useEffect(() => {
-    if (
-      !accessToken ||
-      !branchId
-    ) {
-      return;
-    }
+    async function connectSocket() {
+      if (
+        !accessToken ||
+        !branchId
+      ) {
+        return;
+      }
 
-    if (socket) return;
+      /**
+       * Prevent duplicate sockets.
+       */
+      if (socket) {
+        return;
+      }
 
-    socket = io(
-      REALTIME_URL,
-      {
-        auth: {
-          token:
-            accessToken,
+      /**
+       * Dynamically import
+       * socket.io-client ONLY
+       * on the client.
+       */
+      const {
+        io,
+      } = await import(
+        'socket.io-client'
+      );
+
+      socket = io(
+        REALTIME_URL,
+        {
+          auth: {
+            token:
+              accessToken,
+          },
+
+          transports: [
+            'websocket',
+          ],
+
+          reconnection: true,
         },
+      );
 
-        transports: [
-          'websocket',
-        ],
+      // ─────────────────────────────────────────────
+      // CONNECT
+      // ─────────────────────────────────────────────
 
-        reconnection: true,
-      },
-    );
+      socket.on(
+        'connect',
+        () => {
+          console.log(
+            '✅ Admin socket connected',
+          );
 
-    // ─────────────────────────────────────────────
-    // CONNECT
-    // ─────────────────────────────────────────────
+          socket.emit(
+            'join_branch',
+            branchId,
+          );
 
-    socket.on(
-      'connect',
-      () => {
-        console.log(
-          '✅ Admin socket connected',
-        );
+          console.log(
+            '📤 Admin joined branch:',
+            branchId,
+          );
+        },
+      );
 
-        socket!.emit(
-          'join_branch',
-          branchId,
-        );
+      // ─────────────────────────────────────────────
+      // EMPLOYEES SNAPSHOT
+      // ─────────────────────────────────────────────
 
-        console.log(
-          '📤 Admin joined branch:',
-          branchId,
-        );
-      },
-    );
+      socket.on(
+        'employees.snapshot',
+        (
+          employees: Array<{
+            employeeId: string;
 
-    // ─────────────────────────────────────────────
-    // EMPLOYEES SNAPSHOT
-    // ─────────────────────────────────────────────
+            employeeName:
+              | string
+              | null;
 
-    socket.on(
-      'employees.snapshot',
-      (
-        employees: Array<{
+            branchId: string;
+
+            kioskMode:
+              | 'NORMAL'
+              | 'KIOSK';
+
+            lastSeen: string;
+          }>,
+        ) => {
+          console.log(
+            '📦 employees.snapshot received:',
+            employees,
+          );
+
+          employees.forEach(
+            (emp) => {
+              useKioskStore
+                .getState()
+                .upsertEmployee({
+                  employeeId:
+                    emp.employeeId,
+
+                  employeeName:
+                    emp.employeeName ??
+                    'Unknown Employee',
+
+                  branchId:
+                    emp.branchId,
+
+                  kioskMode:
+                    emp.kioskMode,
+
+                  lastSeen:
+                    emp.lastSeen,
+
+                  exitAttempts: 0,
+                });
+            },
+          );
+        },
+      );
+
+      // ─────────────────────────────────────────────
+      // INVENTORY UPDATED
+      // ─────────────────────────────────────────────
+
+      socket.on(
+        'inventory.updated',
+        (
+          payload: InventoryUpdatedPayload,
+        ) => {
+          console.log(
+            '📦 inventory.updated received:',
+            payload,
+          );
+
+          cbRef.current.onInventoryUpdated?.(
+            payload,
+          );
+        },
+      );
+
+      // ─────────────────────────────────────────────
+      // ORDER CREATED
+      // ─────────────────────────────────────────────
+
+      socket.on(
+        'order.created',
+        (order: Order) => {
+          console.log(
+            '📦 order.created received:',
+            order,
+          );
+
+          cbRef.current.onOrderCreated?.(
+            order,
+          );
+        },
+      );
+
+      // ─────────────────────────────────────────────
+      // ORDER APPROVED
+      // ─────────────────────────────────────────────
+
+      socket.on(
+        'order.approved',
+        (order: Order) => {
+          console.log(
+            '✅ order.approved:',
+            order,
+          );
+
+          cbRef.current.onOrderUpdated?.(
+            order,
+          );
+        },
+      );
+
+      // ─────────────────────────────────────────────
+      // ORDER REJECTED
+      // ─────────────────────────────────────────────
+
+      socket.on(
+        'order.rejected',
+        (order: Order) => {
+          console.log(
+            '❌ order.rejected:',
+            order,
+          );
+
+          cbRef.current.onOrderUpdated?.(
+            order,
+          );
+        },
+      );
+
+      // ─────────────────────────────────────────────
+      // ORDER ON HOLD
+      // ─────────────────────────────────────────────
+
+      socket.on(
+        'order.on_hold',
+        (order: Order) => {
+          console.log(
+            '⏸️ order.on_hold:',
+            order,
+          );
+
+          cbRef.current.onOrderUpdated?.(
+            order,
+          );
+        },
+      );
+
+      // ─────────────────────────────────────────────
+      // EMPLOYEE CONNECTED
+      // ─────────────────────────────────────────────
+
+      socket.on(
+        'employee.connected',
+        (payload: {
           employeeId: string;
 
           employeeName:
@@ -147,227 +309,87 @@ export function useAdminSocket(
             | 'KIOSK';
 
           lastSeen: string;
-        }>,
-      ) => {
-        console.log(
-          '📦 employees.snapshot received:',
-          employees,
-        );
-
-        employees.forEach(
-          (emp) => {
-            useKioskStore
-              .getState()
-              .upsertEmployee({
-                employeeId:
-                  emp.employeeId,
-
-                employeeName:
-                  emp.employeeName ??
-                  'Unknown Employee',
-
-                branchId:
-                  emp.branchId,
-
-                kioskMode:
-                  emp.kioskMode,
-
-                lastSeen:
-                  emp.lastSeen,
-
-                exitAttempts: 0,
-              });
-          },
-        );
-      },
-    );
-
-    // ─────────────────────────────────────────────
-    // INVENTORY UPDATED
-    // ─────────────────────────────────────────────
-
-    socket.on(
-      'inventory.updated',
-      (
-        payload: InventoryUpdatedPayload,
-      ) => {
-        console.log(
-          '📦 inventory.updated received:',
-          payload,
-        );
-
-        /**
-         * Trigger inventory refresh
-         * in admin dashboard.
-         */
-        cbRef.current.onInventoryUpdated?.(
-          payload,
-        );
-      },
-    );
-
-    // ─────────────────────────────────────────────
-    // ORDER CREATED
-    // ─────────────────────────────────────────────
-
-    socket.on(
-      'order.created',
-      (order: Order) => {
-        console.log(
-          '📦 order.created received:',
-          order,
-        );
-
-        cbRef.current.onOrderCreated?.(
-          order,
-        );
-      },
-    );
-
-    // ─────────────────────────────────────────────
-    // ORDER STATUS UPDATES
-    // ─────────────────────────────────────────────
-
-    socket.on(
-      'order.approved',
-      (order: Order) => {
-        console.log(
-          '✅ order.approved:',
-          order,
-        );
-
-        cbRef.current.onOrderUpdated?.(
-          order,
-        );
-      },
-    );
-
-    socket.on(
-      'order.rejected',
-      (order: Order) => {
-        console.log(
-          '❌ order.rejected:',
-          order,
-        );
-
-        cbRef.current.onOrderUpdated?.(
-          order,
-        );
-      },
-    );
-
-    socket.on(
-      'order.on_hold',
-      (order: Order) => {
-        console.log(
-          '⏸️ order.on_hold:',
-          order,
-        );
-
-        cbRef.current.onOrderUpdated?.(
-          order,
-        );
-      },
-    );
-
-    // ─────────────────────────────────────────────
-    // EMPLOYEE CONNECTED
-    // ─────────────────────────────────────────────
-
-    socket.on(
-      'employee.connected',
-      (payload: {
-        employeeId: string;
-
-        employeeName:
-          | string
-          | null;
-
-        branchId: string;
-
-        kioskMode:
-          | 'NORMAL'
-          | 'KIOSK';
-
-        lastSeen: string;
-      }) => {
-        console.log(
-          '👤 employee.connected:',
-          payload,
-        );
-
-        useKioskStore
-          .getState()
-          .upsertEmployee({
-            employeeId:
-              payload.employeeId,
-
-            employeeName:
-              payload.employeeName ??
-              'Unknown Employee',
-
-            branchId:
-              payload.branchId,
-
-            kioskMode:
-              payload.kioskMode,
-
-            lastSeen:
-              payload.lastSeen,
-
-            exitAttempts: 0,
-          });
-      },
-    );
-
-    // ─────────────────────────────────────────────
-    // EMPLOYEE DISCONNECTED
-    // ─────────────────────────────────────────────
-
-    socket.on(
-      'employee.disconnected',
-      (payload: {
-        employeeId: string;
-      }) => {
-        console.log(
-          '👋 employee.disconnected:',
-          payload,
-        );
-
-        useKioskStore
-          .getState()
-          .removeEmployee(
-            payload.employeeId,
+        }) => {
+          console.log(
+            '👤 employee.connected:',
+            payload,
           );
-      },
-    );
 
-    // ─────────────────────────────────────────────
-    // KIOSK EXIT ATTEMPTS
-    // ─────────────────────────────────────────────
+          useKioskStore
+            .getState()
+            .upsertEmployee({
+              employeeId:
+                payload.employeeId,
 
-    socket.on(
-      'kiosk.exit_attempt',
-      (payload: {
-        employeeId: string;
+              employeeName:
+                payload.employeeName ??
+                'Unknown Employee',
 
-        branchId: string;
+              branchId:
+                payload.branchId,
 
-        attemptCount: number;
+              kioskMode:
+                payload.kioskMode,
 
-        timestamp: string;
-      }) => {
-        console.log(
-          '🚨 kiosk.exit_attempt:',
-          payload,
-        );
+              lastSeen:
+                payload.lastSeen,
 
-        incrementExitAttempts(
-          payload.employeeId,
-          payload.attemptCount,
-        );
-      },
-    );
+              exitAttempts: 0,
+            });
+        },
+      );
+
+      // ─────────────────────────────────────────────
+      // EMPLOYEE DISCONNECTED
+      // ─────────────────────────────────────────────
+
+      socket.on(
+        'employee.disconnected',
+        (payload: {
+          employeeId: string;
+        }) => {
+          console.log(
+            '👋 employee.disconnected:',
+            payload,
+          );
+
+          useKioskStore
+            .getState()
+            .removeEmployee(
+              payload.employeeId,
+            );
+        },
+      );
+
+      // ─────────────────────────────────────────────
+      // KIOSK EXIT ATTEMPTS
+      // ─────────────────────────────────────────────
+
+      socket.on(
+        'kiosk.exit_attempt',
+        (payload: {
+          employeeId: string;
+
+          branchId: string;
+
+          attemptCount: number;
+
+          timestamp: string;
+        }) => {
+          console.log(
+            '🚨 kiosk.exit_attempt:',
+            payload,
+          );
+
+          incrementExitAttempts(
+            payload.employeeId,
+            payload.attemptCount,
+          );
+        },
+      );
+    }
+
+    connectSocket();
 
     // ─────────────────────────────────────────────
     // CLEANUP
@@ -385,6 +407,7 @@ export function useAdminSocket(
   }, [
     accessToken,
     branchId,
+    incrementExitAttempts,
   ]);
 
   // ─────────────────────────────────────────────
