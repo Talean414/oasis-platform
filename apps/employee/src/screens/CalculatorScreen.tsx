@@ -419,10 +419,10 @@ export function CalculatorScreen() {
       orderType: mode,
       notes: notes.trim() || undefined,
       items: cart.map((item) => ({
-        // variantId is the new key — identifies the specific size.
         variantId: item.variant.id,
-        productId: item.product.id,     // kept for order-service compatibility
+        productId: item.product.id,
         variantSku: item.variant.sku,
+        productSku: item.variant.sku,   // shim — order-service DTO compat
         productName: item.product.name,
         size: item.variant.size,
         quantity: item.quantity,
