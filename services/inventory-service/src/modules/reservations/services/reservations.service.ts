@@ -1,12 +1,9 @@
 import {
   BadRequestException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
-
-import {
-  ReservationStatus,
-} from '@oasis/prisma-inventory';
-
+import { ReservationStatus } from '@oasis/prisma-inventory';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { InventoryService } from '../../inventory/services/inventory.service';
 import { CreateReservationDto } from '../dto/create-reservation.dto';
@@ -18,200 +15,187 @@ export class ReservationsService {
     private readonly inventoryService: InventoryService,
   ) {}
 
-  async reserveInventory(
-    dto: CreateReservationDto,
-  ) {
-    const inventory =
-      await this.inventoryService.findBranchInventory(
-        dto.branchId,
-        dto.productId,
-      );
+  // ─── Reserve ──────────────────────────────────────────────────────────────
 
-    if (!inventory) {
-      throw new BadRequestException(
-        'Inventory not found',
+  async reserveInventory(dto: CreateReservationDto) {
+    // Resolve locationId from branchId — reservations always target a SHELF.
+    const location = await this.prisma.stockLocation.findUnique({
+      where: { branchId_type: { branchId: dto.branchId, type: 'SHELF' } },
+    });
+    if (!location) {
+      throw new NotFoundException(
+        `Shelf location not found for branch ${dto.branchId}`,
       );
     }
 
-    const remainingAvailable =
-      inventory.availableQuantity -
-      inventory.reservedQuantity;
+    const shelfStock = await this.prisma.shelfStock.findUnique({
+      where: {
+        locationId_variantId: {
+          locationId: location.id,
+          variantId: dto.variantId,
+        },
+      },
+    });
 
-    if (
-      remainingAvailable < dto.quantity
-    ) {
+    if (!shelfStock) {
       throw new BadRequestException(
-        'Insufficient available inventory',
+        `No shelf stock found for variant ${dto.variantId} at branch ${dto.branchId}`,
       );
     }
 
-    const reservation =
-      await this.prisma.inventoryReservation.create({
+    const available = shelfStock.pairCount - shelfStock.reservedPairs;
+    if (available < dto.quantity) {
+      throw new BadRequestException(
+        `Insufficient available stock. Available: ${available}, requested: ${dto.quantity}`,
+      );
+    }
+
+    const [reservation] = await this.prisma.$transaction([
+      this.prisma.inventoryReservation.create({
         data: {
-          branchId: dto.branchId,
-          productId: dto.productId,
+          variantId: dto.variantId,
+          locationId: location.id,
           quantity: dto.quantity,
           referenceId: dto.referenceId,
           createdBy: dto.createdBy,
           expiresAt: new Date(dto.expiresAt),
           status: ReservationStatus.ACTIVE,
         },
-      });
-
-    await this.prisma.branchInventory.update({
-      where: {
-        id: inventory.id,
-      },
-      data: {
-        reservedQuantity: {
-          increment: dto.quantity,
-        },
-      },
-    });
+      }),
+      this.prisma.shelfStock.update({
+        where: { id: shelfStock.id },
+        data: { reservedPairs: { increment: dto.quantity } },
+      }),
+    ]);
 
     return reservation;
   }
 
-  async releaseReservation(
-    reservationId: string,
-  ) {
-    const reservation =
-      await this.prisma.inventoryReservation.findUnique({
-        where: {
-          id: reservationId,
-        },
-      });
+  // ─── Release ──────────────────────────────────────────────────────────────
 
-    if (
-      !reservation ||
-      reservation.status !==
-      ReservationStatus.ACTIVE
-    ) {
-      throw new BadRequestException(
-        'Reservation not active',
-      );
+  async releaseReservation(reservationId: string) {
+    const reservation = await this.prisma.inventoryReservation.findUnique({
+      where: { id: reservationId },
+    });
+
+    if (!reservation || reservation.status !== ReservationStatus.ACTIVE) {
+      throw new BadRequestException('Reservation not active');
     }
 
-    const inventory =
-      await this.inventoryService.findBranchInventory(
-        reservation.branchId,
-        reservation.productId,
-      );
-
-    if (inventory) {
-      await this.prisma.branchInventory.update({
-        where: {
-          id: inventory.id,
+    const shelfStock = await this.prisma.shelfStock.findUnique({
+      where: {
+        locationId_variantId: {
+          locationId: reservation.locationId,
+          variantId: reservation.variantId,
         },
+      },
+    });
+
+    await this.prisma.$transaction([
+      ...(shelfStock
+        ? [
+            this.prisma.shelfStock.update({
+              where: { id: shelfStock.id },
+              data: { reservedPairs: { decrement: reservation.quantity } },
+            }),
+          ]
+        : []),
+      this.prisma.inventoryReservation.update({
+        where: { id: reservation.id },
+        data: { status: ReservationStatus.RELEASED, releasedAt: new Date() },
+      }),
+    ]);
+
+    return this.prisma.inventoryReservation.findUnique({
+      where: { id: reservationId },
+    });
+  }
+
+  // ─── Complete ─────────────────────────────────────────────────────────────
+
+  // Called when a sale is confirmed — decrements both pairCount and
+  // reservedPairs (the reservation is fulfilled, not just released).
+  async completeReservation(reservationId: string) {
+    const reservation = await this.prisma.inventoryReservation.findUnique({
+      where: { id: reservationId },
+    });
+
+    if (!reservation || reservation.status !== ReservationStatus.ACTIVE) {
+      throw new BadRequestException('Reservation not active');
+    }
+
+    const shelfStock = await this.prisma.shelfStock.findUnique({
+      where: {
+        locationId_variantId: {
+          locationId: reservation.locationId,
+          variantId: reservation.variantId,
+        },
+      },
+    });
+
+    if (!shelfStock) {
+      throw new BadRequestException('Shelf stock not found for this reservation');
+    }
+
+    await this.prisma.$transaction([
+      // Decrement both pairCount and reservedPairs — stock has left the shelf.
+      this.prisma.shelfStock.update({
+        where: { id: shelfStock.id },
         data: {
-          reservedQuantity: {
-            decrement: reservation.quantity,
-          },
+          pairCount: { decrement: reservation.quantity },
+          reservedPairs: { decrement: reservation.quantity },
         },
-      });
-    }
+      }),
+      this.prisma.inventoryReservation.update({
+        where: { id: reservation.id },
+        data: { status: ReservationStatus.COMPLETED, completedAt: new Date() },
+      }),
+    ]);
 
-    return this.prisma.inventoryReservation.update({
-      where: {
-        id: reservation.id,
-      },
-      data: {
-        status: ReservationStatus.RELEASED,
-        releasedAt: new Date(),
-      },
+    return this.prisma.inventoryReservation.findUnique({
+      where: { id: reservationId },
     });
   }
 
-  async completeReservation(
-    reservationId: string,
-  ) {
-    const reservation =
-      await this.prisma.inventoryReservation.findUnique({
-        where: {
-          id: reservationId,
-        },
-      });
+  // ─── Expire ───────────────────────────────────────────────────────────────
 
-    if (
-      !reservation ||
-      reservation.status !==
-      ReservationStatus.ACTIVE
-    ) {
-      throw new BadRequestException(
-        'Reservation not active',
-      );
-    }
-
-    const inventory =
-      await this.inventoryService.findBranchInventory(
-        reservation.branchId,
-        reservation.productId,
-      );
-
-    if (!inventory) {
-      throw new BadRequestException(
-        'Inventory not found',
-      );
-    }
-
-    await this.prisma.branchInventory.update({
-      where: {
-        id: inventory.id,
-      },
-      data: {
-        availableQuantity: {
-          decrement: reservation.quantity,
-        },
-        reservedQuantity: {
-          decrement: reservation.quantity,
-        },
-      },
-    });
-
-    return this.prisma.inventoryReservation.update({
-      where: {
-        id: reservation.id,
-      },
-      data: {
-        status: ReservationStatus.COMPLETED,
-        completedAt: new Date(),
-      },
-    });
-  }
-
-  /**
-   * Identifies and processes reservations that have exceeded their
-   * expiry time. Restores inventory and marks status as EXPIRED.
-   */
+  // Finds all active reservations past their expiresAt and releases them.
+  // Called by a scheduled job.
   async expireReservations() {
-    const expiredReservations =
-      await this.prisma.inventoryReservation.findMany({
-        where: {
-          status: ReservationStatus.ACTIVE,
-          expiresAt: {
-            lt: new Date(),
-          },
-        },
-      });
+    const expired = await this.prisma.inventoryReservation.findMany({
+      where: {
+        status: ReservationStatus.ACTIVE,
+        expiresAt: { lt: new Date() },
+      },
+    });
 
-    for (const reservation of expiredReservations) {
-      // First, call releaseReservation to restore the inventory counts
-      await this.releaseReservation(
-        reservation.id,
-      );
+    for (const reservation of expired) {
+      // Release restores the reservedPairs count.
+      await this.releaseReservation(reservation.id);
 
-      // Then, update the status specifically to EXPIRED
-      // (releaseReservation defaults it to RELEASED)
+      // Then mark specifically as EXPIRED (releaseReservation sets RELEASED).
       await this.prisma.inventoryReservation.update({
-        where: {
-          id: reservation.id,
-        },
-        data: {
-          status: ReservationStatus.EXPIRED,
-        },
+        where: { id: reservation.id },
+        data: { status: ReservationStatus.EXPIRED },
       });
     }
 
-    return expiredReservations.length;
+    return expired.length;
+  }
+
+  // ─── Query ────────────────────────────────────────────────────────────────
+
+  async findActiveReservations(params: {
+    variantId?: string;
+    locationId?: string;
+    referenceId?: string;
+  }) {
+    return this.prisma.inventoryReservation.findMany({
+      where: {
+        status: ReservationStatus.ACTIVE,
+        ...params,
+      },
+      orderBy: { expiresAt: 'asc' },
+    });
   }
 }

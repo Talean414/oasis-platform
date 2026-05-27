@@ -1,10 +1,38 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { InventoryMovementType } from '@oasis/prisma-inventory';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { MovementType } from '@oasis/prisma-inventory';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { PrismaService } from '../../../prisma/prisma.service';
-import { GlobalInventoryService } from '../../global-inventory/services/global-inventory.service';
 import { InventoryService } from '../../inventory/services/inventory.service';
 import { CreateMovementDto } from '../dto/create-movement.dto';
+
+// Movement types that operate on SHELF stock (loose pairs).
+const SHELF_MOVEMENT_TYPES = new Set<MovementType>([
+  MovementType.CRACK_OPEN,
+  MovementType.SALE_RETAIL,
+  MovementType.SALE_WHOLESALE,
+  MovementType.SALE_WHOLESALE_SOLO,
+  MovementType.RETURN,
+  MovementType.ADJUSTMENT,
+  MovementType.DAMAGE,
+  MovementType.TRANSFER_IN,
+  MovementType.TRANSFER_OUT,
+]);
+
+// Movement types that increase shelf pair count.
+const SHELF_ADDITIVE = new Set<MovementType>([
+  MovementType.CRACK_OPEN,
+  MovementType.RETURN,
+  MovementType.TRANSFER_IN,
+]);
+
+// Movement types that decrease shelf pair count.
+const SHELF_DEDUCTIVE = new Set<MovementType>([
+  MovementType.SALE_RETAIL,
+  MovementType.SALE_WHOLESALE,
+  MovementType.SALE_WHOLESALE_SOLO,
+  MovementType.DAMAGE,
+  MovementType.TRANSFER_OUT,
+]);
 
 @Injectable()
 export class MovementsService {
@@ -13,14 +41,16 @@ export class MovementsService {
     private readonly logger: PinoLogger,
     private readonly prisma: PrismaService,
     private readonly inventoryService: InventoryService,
-    private readonly globalInventoryService: GlobalInventoryService,
   ) {}
 
+  // ─── Public entry point ───────────────────────────────────────────────────
+
   async createMovement(dto: CreateMovementDto) {
-    // Transfer movements must come through TransfersService
+    // TRANSFER_IN / TRANSFER_OUT between branches must come through
+    // TransfersService so both sides of the transfer are recorded atomically.
     if (
-      dto.type === InventoryMovementType.TRANSFER_IN ||
-      dto.type === InventoryMovementType.TRANSFER_OUT
+      dto.type === MovementType.TRANSFER_IN ||
+      dto.type === MovementType.TRANSFER_OUT
     ) {
       throw new BadRequestException(
         'Transfer movements must be created through TransfersService',
@@ -29,122 +59,92 @@ export class MovementsService {
     return this.createMovementInternal(dto);
   }
 
-  // Called by TransfersService — bypasses the transfer type guard
+  // Called by TransfersService — bypasses the transfer guard.
   async createSystemMovement(dto: CreateMovementDto) {
     return this.createMovementInternal(dto);
   }
 
+  // ─── Core movement logic ──────────────────────────────────────────────────
+
   private async createMovementInternal(dto: CreateMovementDto) {
-    // Auto-create branch inventory if it doesn't exist yet
-    let inventory = await this.inventoryService.findBranchInventory(
-      dto.branchId,
-      dto.productId,
+    // Verify the location exists.
+    const location = await this.prisma.stockLocation.findUnique({
+      where: { id: dto.locationId },
+    });
+    if (!location) {
+      throw new NotFoundException(`Stock location ${dto.locationId} not found`);
+    }
+
+    if (SHELF_MOVEMENT_TYPES.has(dto.type)) {
+      return this.processShelfMovement(dto, location.branchId);
+    }
+
+    // PURCHASE and WAREHOUSE_TO_BRANCH operate on packaged stock —
+    // handled directly without a shelf stock row.
+    return this.processPackagedMovement(dto);
+  }
+
+  // ─── Shelf movement (loose pairs) ────────────────────────────────────────
+
+  private async processShelfMovement(
+    dto: CreateMovementDto,
+    branchId: string,
+  ) {
+    // Get or create the shelf stock row for this variant at this location.
+    const stockRow = await this.inventoryService.getOrCreateShelfStock(
+      branchId,
+      dto.variantId,
     );
 
-    if (!inventory) {
-      inventory = await this.inventoryService.createBranchInventory(
-        dto.branchId,
-        dto.productId,
-      );
-    }
+    let updatedPairCount = stockRow.pairCount;
 
-    if (!inventory) {
-      throw new BadRequestException('Failed to initialize branch inventory');
-    }
+    if (SHELF_ADDITIVE.has(dto.type)) {
+      updatedPairCount += dto.quantity;
+    } else if (SHELF_DEDUCTIVE.has(dto.type)) {
+      // For deductive movements, check available (not reserved) pairs.
+      const available = stockRow.pairCount - stockRow.reservedPairs;
 
-    // Calculate updated branch quantity based on movement type
-    let updatedQuantity = inventory.availableQuantity;
+      // TRANSFER_OUT: only free stock can leave.
+      if (dto.type === MovementType.TRANSFER_OUT && available < dto.quantity) {
+        throw new BadRequestException(
+          `Insufficient free stock for transfer. Available: ${available}, requested: ${dto.quantity}`,
+        );
+      }
 
-    switch (dto.type) {
-      case InventoryMovementType.PURCHASE:
-      case InventoryMovementType.TRANSFER_IN:
-      case InventoryMovementType.RETURN:
-        updatedQuantity += dto.quantity;
-        break;
+      // All other deductive types: check total pair count.
+      if (stockRow.pairCount < dto.quantity) {
+        throw new BadRequestException(
+          `Insufficient shelf stock. Current: ${stockRow.pairCount}, requested: ${dto.quantity}`,
+        );
+      }
 
-      case InventoryMovementType.SALE:
-      case InventoryMovementType.DAMAGE:
-        updatedQuantity -= dto.quantity;
-        break;
-
-      case InventoryMovementType.TRANSFER_OUT:
-        // For branch-to-branch transfers, only free stock can leave.
-        // Free = availableQuantity - reservedQuantity.
-        // We must not transfer reserved stock — it's already spoken for.
-        const free = inventory.availableQuantity - inventory.reservedQuantity;
-        if (free < dto.quantity) {
-          throw new BadRequestException(
-            `Insufficient free inventory for transfer. Free: ${free}, requested: ${dto.quantity}`,
-          );
-        }
-        updatedQuantity -= dto.quantity;
-        break;
-
-      case InventoryMovementType.ADJUSTMENT:
-        updatedQuantity = dto.quantity;
-        break;
-    }
-
-    if (updatedQuantity < 0) {
-      throw new BadRequestException(
-        `Insufficient inventory. Current: ${inventory.availableQuantity}, requested: ${dto.quantity}`,
-      );
+      updatedPairCount -= dto.quantity;
+    } else if (dto.type === MovementType.ADJUSTMENT) {
+      // ADJUSTMENT sets an absolute pair count, not a delta.
+      updatedPairCount = dto.quantity;
     }
 
     const movement = await this.prisma.$transaction(async (tx) => {
+      // Record the movement.
       const created = await tx.inventoryMovement.create({
         data: {
-          branchId: dto.branchId,
-          productId: dto.productId,
+          variantId: dto.variantId,
+          locationId: dto.locationId,
           type: dto.type,
           quantity: dto.quantity,
+          packagingUnitId: dto.packagingUnitId ?? null,
+          packagingQty: dto.packagingQty ?? null,
           reason: dto.reason,
           performedBy: dto.performedBy,
           referenceId: dto.referenceId,
         },
-        include: { product: true },
       });
 
-      await tx.branchInventory.update({
-        where: { id: inventory!.id },
-        data: { availableQuantity: updatedQuantity },
+      // Update the shelf stock pair count.
+      await tx.shelfStock.update({
+        where: { id: stockRow.id },
+        data: { pairCount: updatedPairCount },
       });
-
-      // Global inventory delta — only for non-transfer movements.
-      // Global stock is managed explicitly in TransfersService for transfers.
-      // TRANSFER_IN/OUT between branches: global total doesn't change.
-      // TRANSFER_IN from global warehouse: global already decremented in TransfersService.
-      const globalInventory = await tx.globalInventory.findUnique({
-        where: { productId: dto.productId },
-      });
-
-      if (globalInventory) {
-        let globalDelta = 0;
-
-        switch (dto.type) {
-          case InventoryMovementType.PURCHASE:
-          case InventoryMovementType.RETURN:
-            globalDelta = dto.quantity;
-            break;
-          case InventoryMovementType.SALE:
-          case InventoryMovementType.DAMAGE:
-            globalDelta = -dto.quantity;
-            break;
-          case InventoryMovementType.ADJUSTMENT:
-            globalDelta = updatedQuantity - inventory!.availableQuantity;
-            break;
-          // TRANSFER_IN / TRANSFER_OUT: global total NOT touched here.
-          // Global-to-branch deduction is handled in TransfersService.
-          // Branch-to-branch transfers don't change the global total.
-        }
-
-        if (globalDelta !== 0) {
-          await tx.globalInventory.update({
-            where: { id: globalInventory.id },
-            data: { totalAvailable: { increment: globalDelta } },
-          });
-        }
-      }
 
       return created;
     });
@@ -153,11 +153,121 @@ export class MovementsService {
       event: 'inventory.movement.created',
       movementId: movement.id,
       type: dto.type,
-      branchId: dto.branchId,
-      productId: dto.productId,
+      locationId: dto.locationId,
+      variantId: dto.variantId,
       quantity: dto.quantity,
+      newPairCount: updatedPairCount,
     });
 
     return movement;
+  }
+
+  // ─── Packaged movement (whole units at warehouse / back store) ────────────
+
+  private async processPackagedMovement(dto: CreateMovementDto) {
+    if (!dto.packagingUnitId) {
+      throw new BadRequestException(
+        `packagingUnitId is required for movement type ${dto.type}`,
+      );
+    }
+
+    const stockRow = await this.inventoryService.getOrCreatePackagedStock(
+      dto.locationId,
+      dto.variantId,
+      dto.packagingUnitId,
+    );
+
+    let updatedUnitCount = stockRow.unitCount;
+
+    switch (dto.type) {
+      case MovementType.PURCHASE:
+        // Stock arriving at warehouse — quantity is whole units.
+        updatedUnitCount += dto.quantity;
+        break;
+
+      case MovementType.WAREHOUSE_TO_BRANCH:
+        // Stock leaving warehouse to a branch back store.
+        if (stockRow.unitCount < dto.quantity) {
+          throw new BadRequestException(
+            `Insufficient packaged stock. Units available: ${stockRow.unitCount}, requested: ${dto.quantity}`,
+          );
+        }
+        updatedUnitCount -= dto.quantity;
+        break;
+
+      case MovementType.BRANCH_TO_BRANCH:
+        if (stockRow.unitCount < dto.quantity) {
+          throw new BadRequestException(
+            `Insufficient packaged stock for inter-branch transfer. Available: ${stockRow.unitCount}, requested: ${dto.quantity}`,
+          );
+        }
+        updatedUnitCount -= dto.quantity;
+        break;
+    }
+
+    const movement = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.inventoryMovement.create({
+        data: {
+          variantId: dto.variantId,
+          locationId: dto.locationId,
+          type: dto.type,
+          quantity: dto.quantity,
+          packagingUnitId: dto.packagingUnitId,
+          packagingQty: dto.packagingQty ?? dto.quantity,
+          reason: dto.reason,
+          performedBy: dto.performedBy,
+          referenceId: dto.referenceId,
+        },
+      });
+
+      await tx.packagedStock.update({
+        where: { id: stockRow.id },
+        data: { unitCount: updatedUnitCount },
+      });
+
+      return created;
+    });
+
+    this.logger.info({
+      event: 'inventory.packaged_movement.created',
+      movementId: movement.id,
+      type: dto.type,
+      locationId: dto.locationId,
+      variantId: dto.variantId,
+      units: dto.quantity,
+      newUnitCount: updatedUnitCount,
+    });
+
+    return movement;
+  }
+
+  // ─── List movements ───────────────────────────────────────────────────────
+
+  async listMovements(params: {
+    locationId?: string;
+    variantId?: string;
+    type?: MovementType;
+    limit?: number;
+    offset?: number;
+  }) {
+    const { locationId, variantId, type, limit = 50, offset = 0 } = params;
+
+    const where = {
+      ...(locationId ? { locationId } : {}),
+      ...(variantId ? { variantId } : {}),
+      ...(type ? { type } : {}),
+    };
+
+    const [movements, total] = await Promise.all([
+      this.prisma.inventoryMovement.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.inventoryMovement.count({ where }),
+    ]);
+
+    return { movements, total };
   }
 }

@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ProductStatus } from '@oasis/prisma-inventory';
+import { ProductCategory, ProductStatus } from '@oasis/prisma-inventory';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CreateProductDto } from '../dto/create-product.dto';
@@ -16,53 +16,119 @@ export class ProductsService {
     private readonly prisma: PrismaService,
   ) {}
 
+  // ─── Create ───────────────────────────────────────────────────────────────
+
   async createProduct(dto: CreateProductDto) {
-    const existing = await this.findBySku(dto.sku);
-    if (existing) {
-      throw new BadRequestException(`Product with SKU ${dto.sku} already exists`);
+    // SKU uniqueness is now enforced on product_variants, not products.
+    const existingVariant = await this.prisma.productVariant.findUnique({
+      where: { sku: dto.sku },
+    });
+    if (existingVariant) {
+      throw new BadRequestException(
+        `A variant with SKU ${dto.sku} already exists`,
+      );
     }
 
-    // Create product AND initialize global inventory atomically.
-    // Previously two separate writes — if the second failed, an orphaned
-    // product existed with no inventory record.
     const product = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.product.create({ data: dto });
-      await tx.globalInventory.create({ data: { productId: created.id } });
+      // 1. Create the catalog product.
+      const created = await tx.product.create({
+        data: {
+          name: dto.name,
+          description: dto.description,
+          category: dto.category ?? ProductCategory.SHOES,
+          sizeRunMin: dto.sizeRunMin ?? null,
+          sizeRunMax: dto.sizeRunMax ?? null,
+        },
+      });
+
+      // 2. Create variants from the size run if provided,
+      //    otherwise create a single DEFAULT variant.
+      if (
+        dto.sizeRunMin !== undefined &&
+        dto.sizeRunMax !== undefined &&
+        dto.sizeRunMax >= dto.sizeRunMin
+      ) {
+        // Generate one variant per size in the run.
+        // SKU format: {base_sku}-{size} e.g. TN-190-42
+        const sizes = Array.from(
+          { length: dto.sizeRunMax - dto.sizeRunMin + 1 },
+          (_, i) => dto.sizeRunMin! + i,
+        );
+        await tx.productVariant.createMany({
+          data: sizes.map((size) => ({
+            productId: created.id,
+            sku: `${dto.sku}-${size}`,
+            size: String(size),
+            price: dto.price,
+          })),
+        });
+      } else {
+        // Transitional DEFAULT variant — replace after configuring size run.
+        await tx.productVariant.create({
+          data: {
+            productId: created.id,
+            sku: dto.sku,
+            size: 'DEFAULT',
+            price: dto.price,
+          },
+        });
+      }
+
       return created;
     });
 
     this.logger.info({
       event: 'product.created',
       productId: product.id,
-      sku: product.sku,
+      name: product.name,
     });
 
-    return product;
+    return this.findById(product.id);
   }
 
+  // ─── Lookups ──────────────────────────────────────────────────────────────
+
+  // SKU now lives on ProductVariant — look up via variant then return product.
   async findBySku(sku: string) {
-    return this.prisma.product.findUnique({ where: { sku } });
+    const variant = await this.prisma.productVariant.findUnique({
+      where: { sku },
+      include: { product: true },
+    });
+    return variant?.product ?? null;
   }
 
   async findById(id: string) {
     return this.prisma.product.findUnique({
       where: { id },
-      include: { globalInventory: true },
+      include: { variants: true },
     });
   }
 
+  async findVariantById(variantId: string) {
+    return this.prisma.productVariant.findUnique({
+      where: { id: variantId },
+      include: { product: true },
+    });
+  }
+
+  // ─── List ─────────────────────────────────────────────────────────────────
+
   async listProducts(params?: {
     status?: ProductStatus;
+    category?: ProductCategory;
     limit?: number;
     offset?: number;
   }) {
-    const { status, limit = 100, offset = 0 } = params ?? {};
-    const where = status ? { status } : undefined;
+    const { status, category, limit = 100, offset = 0 } = params ?? {};
+    const where = {
+      ...(status ? { status } : {}),
+      ...(category ? { category } : {}),
+    };
 
     const [products, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
-        include: { globalInventory: true },
+        include: { variants: true },
         orderBy: { createdAt: 'desc' },
         take: limit,
         skip: offset,
@@ -73,24 +139,54 @@ export class ProductsService {
     return { products, total };
   }
 
+  // Search by product name or variant SKU.
   async searchProducts(query: string) {
     return this.prisma.product.findMany({
       where: {
         OR: [
-          { sku: { contains: query, mode: 'insensitive' } },
           { name: { contains: query, mode: 'insensitive' } },
+          {
+            variants: {
+              some: { sku: { contains: query, mode: 'insensitive' } },
+            },
+          },
         ],
       },
-      include: { globalInventory: true },
+      include: { variants: true },
       take: 20,
     });
   }
 
-  async updateProduct(id: string, dto: { name?: string; description?: string }) {
+  // ─── Update ───────────────────────────────────────────────────────────────
+
+  async updateProduct(
+    id: string,
+    dto: {
+      name?: string;
+      description?: string;
+      sizeRunMin?: number;
+      sizeRunMax?: number;
+      pairingRuleApplies?: boolean;
+      pairingLeniencyEnabled?: boolean;
+    },
+  ) {
     const product = await this.findById(id);
     if (!product) throw new NotFoundException('Product not found');
     return this.prisma.product.update({ where: { id }, data: dto });
   }
+
+  async updateVariantPrice(variantId: string, price: number) {
+    const variant = await this.prisma.productVariant.findUnique({
+      where: { id: variantId },
+    });
+    if (!variant) throw new NotFoundException('Variant not found');
+    return this.prisma.productVariant.update({
+      where: { id: variantId },
+      data: { price },
+    });
+  }
+
+  // ─── Status ───────────────────────────────────────────────────────────────
 
   async discontinueProduct(id: string) {
     const product = await this.findById(id);

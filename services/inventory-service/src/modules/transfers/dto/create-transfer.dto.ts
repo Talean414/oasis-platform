@@ -1,11 +1,16 @@
 import {
-    IsInt,
-    IsOptional,
-    IsString,
-    Min,
+  IsInt,
+  IsOptional,
+  IsString,
+  Min,
 } from 'class-validator';
 
 export class CreateTransferDto {
+  // variantId replaces productId — transfers are per size.
+  @IsString()
+  variantId!: string;
+
+  // sourceBranchId is optional — omit for warehouse-to-branch transfers.
   @IsOptional()
   @IsString()
   sourceBranchId?: string;
@@ -13,9 +18,7 @@ export class CreateTransferDto {
   @IsString()
   destinationBranchId!: string;
 
-  @IsString()
-  productId!: string;
-
+  // quantity is pairs for shelf-to-shelf transfers.
   @IsInt()
   @Min(1)
   quantity!: number;

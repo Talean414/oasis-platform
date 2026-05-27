@@ -1,8 +1,9 @@
 import {
   BadRequestException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
-import { InventoryMovementType } from '@oasis/prisma-inventory';
+import { MovementType } from '@oasis/prisma-inventory';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { GlobalInventoryService } from '../../global-inventory/services/global-inventory.service';
 import { InventoryService } from '../../inventory/services/inventory.service';
@@ -19,7 +20,7 @@ export class TransfersService {
   ) {}
 
   async transferInventory(dto: CreateTransferDto) {
-    // ── Same-branch guard ────────────────────────────────────────────────────
+    // ── Same-branch guard ──────────────────────────────────────────────────
     if (
       dto.sourceBranchId &&
       dto.sourceBranchId === dto.destinationBranchId
@@ -29,93 +30,166 @@ export class TransfersService {
       );
     }
 
-    // ── Validate source availability before touching anything ────────────────
-
     if (dto.sourceBranchId) {
-      // Branch-to-branch: check free quantity (available minus reserved)
-      const sourceInventory = await this.inventoryService.findBranchInventory(
-        dto.sourceBranchId,
-        dto.productId,
-      );
-
-      if (!sourceInventory) {
-        throw new BadRequestException('Source branch inventory not found');
-      }
-
-      const free =
-        sourceInventory.availableQuantity - sourceInventory.reservedQuantity;
-
-      if (free < dto.quantity) {
-        throw new BadRequestException(
-          `Insufficient source inventory. Free: ${free}, requested: ${dto.quantity}`,
-        );
-      }
+      return this.branchToBranchTransfer(dto);
     } else {
-      // Global-to-branch: check global free quantity
-      const globalInventory = await this.globalInventoryService.findByProductId(
-        dto.productId,
+      return this.warehouseToBranchTransfer(dto);
+    }
+  }
+
+  // ─── Branch → Branch (shelf to shelf) ────────────────────────────────────
+
+  private async branchToBranchTransfer(dto: CreateTransferDto) {
+    // Resolve source and destination SHELF locations.
+    const [sourceLoc, destLoc] = await Promise.all([
+      this.prisma.stockLocation.findUnique({
+        where: {
+          branchId_type: { branchId: dto.sourceBranchId!, type: 'SHELF' },
+        },
+      }),
+      this.prisma.stockLocation.findUnique({
+        where: {
+          branchId_type: { branchId: dto.destinationBranchId, type: 'SHELF' },
+        },
+      }),
+    ]);
+
+    if (!sourceLoc) {
+      throw new NotFoundException(
+        `Shelf location not found for source branch ${dto.sourceBranchId}`,
       );
-
-      if (!globalInventory) {
-        throw new BadRequestException('Global inventory not found for this product');
-      }
-
-      const globalFree =
-        globalInventory.totalAvailable - globalInventory.totalReserved;
-
-      if (globalFree < dto.quantity) {
-        throw new BadRequestException(
-          `Insufficient global stock. Free: ${globalFree}, requested: ${dto.quantity}`,
-        );
-      }
+    }
+    if (!destLoc) {
+      throw new NotFoundException(
+        `Shelf location not found for destination branch ${dto.destinationBranchId}`,
+      );
     }
 
-    // ── Atomic transfer ───────────────────────────────────────────────────────
-
-    return this.prisma.$transaction(async (tx) => {
-      if (dto.sourceBranchId) {
-        // ── Branch → Branch ──────────────────────────────────────────────────
-        // Deduct from source branch
-        await this.movementsService.createSystemMovement({
-          branchId: dto.sourceBranchId,
-          productId: dto.productId,
-          type: InventoryMovementType.TRANSFER_OUT,
-          quantity: dto.quantity,
-          performedBy: dto.performedBy,
-          reason: dto.reason ?? `Transfer to ${dto.destinationBranchId}`,
-        });
-
-        // Add to destination branch
-        await this.movementsService.createSystemMovement({
-          branchId: dto.destinationBranchId,
-          productId: dto.productId,
-          type: InventoryMovementType.TRANSFER_IN,
-          quantity: dto.quantity,
-          performedBy: dto.performedBy,
-          reason: dto.reason ?? `Transfer from ${dto.sourceBranchId}`,
-        });
-
-        // Branch-to-branch: global total stays the same — stock just moves
-      } else {
-        // ── Global Warehouse → Branch ────────────────────────────────────────
-        // Deduct from global warehouse
-        await tx.globalInventory.update({
-          where: { productId: dto.productId },
-          data: { totalAvailable: { decrement: dto.quantity } },
-        });
-
-        // Add to destination branch (creates branch inventory if needed)
-        await this.movementsService.createSystemMovement({
-          branchId: dto.destinationBranchId,
-          productId: dto.productId,
-          type: InventoryMovementType.TRANSFER_IN,
-          quantity: dto.quantity,
-          performedBy: dto.performedBy,
-          reason: dto.reason ?? 'Transfer from global warehouse',
-        });
-      }
-
-      return { success: true };
+    // Validate source availability — only free pairs (not reserved) can leave.
+    const sourceStock = await this.prisma.shelfStock.findUnique({
+      where: {
+        locationId_variantId: {
+          locationId: sourceLoc.id,
+          variantId: dto.variantId,
+        },
+      },
     });
+
+    if (!sourceStock) {
+      throw new BadRequestException(
+        `No shelf stock found for variant ${dto.variantId} at branch ${dto.sourceBranchId}`,
+      );
+    }
+
+    const free = sourceStock.pairCount - sourceStock.reservedPairs;
+    if (free < dto.quantity) {
+      throw new BadRequestException(
+        `Insufficient free stock. Free: ${free}, requested: ${dto.quantity}`,
+      );
+    }
+
+    // Atomic: deduct source, add destination, record both movements.
+    await this.prisma.$transaction(async () => {
+      // Deduct from source shelf.
+      await this.movementsService.createSystemMovement({
+        locationId: sourceLoc.id,
+        variantId: dto.variantId,
+        type: MovementType.TRANSFER_OUT,
+        quantity: dto.quantity,
+        performedBy: dto.performedBy,
+        reason: dto.reason ?? `Transfer to ${dto.destinationBranchId}`,
+      });
+
+      // Add to destination shelf.
+      await this.movementsService.createSystemMovement({
+        locationId: destLoc.id,
+        variantId: dto.variantId,
+        type: MovementType.TRANSFER_IN,
+        quantity: dto.quantity,
+        performedBy: dto.performedBy,
+        reason: dto.reason ?? `Transfer from ${dto.sourceBranchId}`,
+      });
+    });
+
+    return { success: true, type: 'branch-to-branch' };
+  }
+
+  // ─── Warehouse → Branch (global stock to branch shelf) ───────────────────
+
+  // The warehouse holds pairs at the global SHELF location (transitional —
+  // until packaging units are configured for full WAREHOUSE → BACK_STORE →
+  // CRACK_OPEN → SHELF flow). This deducts from the warehouse shelf and
+  // adds to the destination branch shelf.
+  private async warehouseToBranchTransfer(dto: CreateTransferDto) {
+    // Resolve warehouse location.
+    const warehouseLoc = await this.prisma.stockLocation.findUnique({
+      where: { branchId_type: { branchId: 'global', type: 'WAREHOUSE' } },
+    });
+    if (!warehouseLoc) {
+      throw new NotFoundException('Warehouse location not found');
+    }
+
+    // Resolve destination SHELF location.
+    const destLoc = await this.prisma.stockLocation.findUnique({
+      where: {
+        branchId_type: { branchId: dto.destinationBranchId, type: 'SHELF' },
+      },
+    });
+    if (!destLoc) {
+      throw new NotFoundException(
+        `Shelf location not found for destination branch ${dto.destinationBranchId}`,
+      );
+    }
+
+    // Validate warehouse availability.
+    const warehouseStock = await this.prisma.shelfStock.findUnique({
+      where: {
+        locationId_variantId: {
+          locationId: warehouseLoc.id,
+          variantId: dto.variantId,
+        },
+      },
+    });
+
+    if (!warehouseStock) {
+      throw new BadRequestException(
+        `No warehouse stock found for variant ${dto.variantId}`,
+      );
+    }
+
+    const warehouseFree =
+      warehouseStock.pairCount - warehouseStock.reservedPairs;
+    if (warehouseFree < dto.quantity) {
+      throw new BadRequestException(
+        `Insufficient warehouse stock. Available: ${warehouseFree}, requested: ${dto.quantity}`,
+      );
+    }
+
+    // Atomic: deduct warehouse, add to destination branch shelf.
+    await this.prisma.$transaction(async () => {
+      // Deduct from warehouse.
+      await this.movementsService.createSystemMovement({
+        locationId: warehouseLoc.id,
+        variantId: dto.variantId,
+        type: MovementType.WAREHOUSE_TO_BRANCH,
+        quantity: dto.quantity,
+        performedBy: dto.performedBy,
+        reason:
+          dto.reason ??
+          `Warehouse transfer to ${dto.destinationBranchId}`,
+      });
+
+      // Add to destination branch shelf.
+      await this.movementsService.createSystemMovement({
+        locationId: destLoc.id,
+        variantId: dto.variantId,
+        type: MovementType.TRANSFER_IN,
+        quantity: dto.quantity,
+        performedBy: dto.performedBy,
+        reason: dto.reason ?? 'Transfer from global warehouse',
+      });
+    });
+
+    return { success: true, type: 'warehouse-to-branch' };
   }
 }

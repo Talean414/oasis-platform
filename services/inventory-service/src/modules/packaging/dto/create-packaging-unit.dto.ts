@@ -1,6 +1,7 @@
 import {
   IsEnum,
   IsInt,
+  IsOptional,
   IsString,
   Min,
 } from 'class-validator';
@@ -11,13 +12,28 @@ export class CreatePackagingUnitDto {
   @IsString()
   productId!: string;
 
+  // Must match the Prisma enum exactly:
+  // "SACK", "BOX", "DOZEN", "CARTON", "PACK", "BUNDLE"
   @IsEnum(PackagingUnitType)
   unitType!: PackagingUnitType;
 
+  // Display name shown to staff e.g. "sack", "box", "dozen"
   @IsString()
-  unitName!: string;
+  name!: string;
 
+  // containsUnitId: points to the child PackagingUnit this unit holds.
+  // Null means this unit holds pairs directly (leaf node).
+  //
+  // Examples:
+  //   sack (containsUnitId → dozen.id, countOfChild 5)  → sack holds 5 dozens
+  //   dozen (containsUnitId → null, countOfChild 12)    → dozen holds 12 pairs
+  //   box (containsUnitId → null, countOfChild 24)      → box holds 24 pairs
+  @IsOptional()
+  @IsString()
+  containsUnitId?: string;
+
+  // How many children (or pairs, if leaf) this unit contains.
   @IsInt()
   @Min(1)
-  quantityPerUnit!: number;
+  countOfChild!: number;
 }

@@ -1,3 +1,4 @@
+import { MovementType } from '@oasis/prisma-inventory';
 import {
   IsEnum,
   IsInt,
@@ -6,18 +7,21 @@ import {
   Min,
 } from 'class-validator';
 
-import { InventoryMovementType } from '@oasis/prisma-inventory';
-
 export class CreateMovementDto {
+  // locationId replaces branchId — the caller resolves branch+type to a
+  // StockLocation UUID before calling this service.
   @IsString()
-  branchId!: string;
+  locationId!: string;
 
+  // variantId replaces productId — movements are per size, not per product.
   @IsString()
-  productId!: string;
+  variantId!: string;
 
-  @IsEnum(InventoryMovementType)
-  type!: InventoryMovementType;
+  @IsEnum(MovementType)
+  type!: MovementType;
 
+  // quantity is always pairs for SHELF movements;
+  // whole units for PACKAGED movements (PURCHASE, WAREHOUSE_TO_BRANCH).
   @IsInt()
   @Min(1)
   quantity!: number;
@@ -32,4 +36,15 @@ export class CreateMovementDto {
   @IsOptional()
   @IsString()
   referenceId?: string;
+
+  // Optional — set on CRACK_OPEN, PURCHASE, WAREHOUSE_TO_BRANCH to record
+  // which packaging unit was used.
+  @IsOptional()
+  @IsString()
+  packagingUnitId?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  packagingQty?: number;
 }
