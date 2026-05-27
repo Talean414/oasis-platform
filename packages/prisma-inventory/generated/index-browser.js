@@ -122,31 +122,102 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
 
 exports.Prisma.ProductScalarFieldEnum = {
   id: 'id',
-  sku: 'sku',
   name: 'name',
   description: 'description',
   status: 'status',
+  category: 'category',
+  sizeRunMin: 'sizeRunMin',
+  sizeRunMax: 'sizeRunMax',
+  pairingRuleApplies: 'pairingRuleApplies',
+  pairingLeniencyEnabled: 'pairingLeniencyEnabled',
+  leniencyScope: 'leniencyScope',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.BranchInventoryScalarFieldEnum = {
+exports.Prisma.ProductVariantScalarFieldEnum = {
   id: 'id',
-  branchId: 'branchId',
   productId: 'productId',
-  availableQuantity: 'availableQuantity',
-  reservedQuantity: 'reservedQuantity',
-  lowStockThreshold: 'lowStockThreshold',
+  sku: 'sku',
+  size: 'size',
+  price: 'price',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.PackagingUnitScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  unitType: 'unitType',
+  name: 'name',
+  containsUnitId: 'containsUnitId',
+  countOfChild: 'countOfChild',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.StockLocationScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  type: 'type',
+  isBoutique: 'isBoutique',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.PackagedStockScalarFieldEnum = {
+  id: 'id',
+  locationId: 'locationId',
+  variantId: 'variantId',
+  unitId: 'unitId',
+  unitCount: 'unitCount',
+  reservedUnits: 'reservedUnits',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.ShelfStockScalarFieldEnum = {
+  id: 'id',
+  locationId: 'locationId',
+  variantId: 'variantId',
+  pairCount: 'pairCount',
+  reservedPairs: 'reservedPairs',
+  lowStockThreshold: 'lowStockThreshold',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.BoutiqueColorCountScalarFieldEnum = {
+  id: 'id',
+  shelfStockId: 'shelfStockId',
+  color: 'color',
+  pairCount: 'pairCount',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.ShipmentScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  locationId: 'locationId',
+  packagingUnitId: 'packagingUnitId',
+  status: 'status',
+  reference: 'reference',
+  receivedBy: 'receivedBy',
+  receivedAt: 'receivedAt',
+  notes: 'notes'
+};
+
+exports.Prisma.ShipmentLineScalarFieldEnum = {
+  id: 'id',
+  shipmentId: 'shipmentId',
+  variantId: 'variantId',
+  pairCount: 'pairCount'
 };
 
 exports.Prisma.InventoryMovementScalarFieldEnum = {
   id: 'id',
-  branchId: 'branchId',
-  productId: 'productId',
+  variantId: 'variantId',
+  locationId: 'locationId',
   type: 'type',
   quantity: 'quantity',
+  packagingUnitId: 'packagingUnitId',
+  packagingQty: 'packagingQty',
   reason: 'reason',
   performedBy: 'performedBy',
   referenceId: 'referenceId',
@@ -155,8 +226,8 @@ exports.Prisma.InventoryMovementScalarFieldEnum = {
 
 exports.Prisma.InventoryReservationScalarFieldEnum = {
   id: 'id',
-  branchId: 'branchId',
-  productId: 'productId',
+  variantId: 'variantId',
+  locationId: 'locationId',
   quantity: 'quantity',
   referenceId: 'referenceId',
   expiresAt: 'expiresAt',
@@ -165,35 +236,6 @@ exports.Prisma.InventoryReservationScalarFieldEnum = {
   releasedAt: 'releasedAt',
   completedAt: 'completedAt',
   createdAt: 'createdAt'
-};
-
-exports.Prisma.GlobalInventoryScalarFieldEnum = {
-  id: 'id',
-  productId: 'productId',
-  totalAvailable: 'totalAvailable',
-  totalReserved: 'totalReserved',
-  totalDamaged: 'totalDamaged',
-  lowStockThreshold: 'lowStockThreshold',
-  updatedAt: 'updatedAt'
-};
-
-exports.Prisma.ProductPackagingUnitScalarFieldEnum = {
-  id: 'id',
-  productId: 'productId',
-  unitType: 'unitType',
-  unitName: 'unitName',
-  quantityPerUnit: 'quantityPerUnit',
-  createdAt: 'createdAt'
-};
-
-exports.Prisma.BranchPackagedInventoryScalarFieldEnum = {
-  id: 'id',
-  branchId: 'branchId',
-  productId: 'productId',
-  packagingUnitId: 'packagingUnitId',
-  branchInventoryId: 'branchInventoryId',
-  quantity: 'quantity',
-  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.SortOrder = {
@@ -215,14 +257,51 @@ exports.ProductStatus = exports.$Enums.ProductStatus = {
   DISCONTINUED: 'DISCONTINUED'
 };
 
-exports.InventoryMovementType = exports.$Enums.InventoryMovementType = {
+exports.ProductCategory = exports.$Enums.ProductCategory = {
+  SHOES: 'SHOES',
+  ACCESSORIES: 'ACCESSORIES',
+  CLOTHING: 'CLOTHING'
+};
+
+exports.LeniencyScope = exports.$Enums.LeniencyScope = {
+  PER_MIRROR_PAIR: 'PER_MIRROR_PAIR',
+  WHOLE_RUN: 'WHOLE_RUN'
+};
+
+exports.PackagingUnitType = exports.$Enums.PackagingUnitType = {
+  SACK: 'SACK',
+  BOX: 'BOX',
+  DOZEN: 'DOZEN',
+  CARTON: 'CARTON',
+  PACK: 'PACK',
+  BUNDLE: 'BUNDLE'
+};
+
+exports.LocationType = exports.$Enums.LocationType = {
+  WAREHOUSE: 'WAREHOUSE',
+  BACK_STORE: 'BACK_STORE',
+  SHELF: 'SHELF'
+};
+
+exports.ShipmentStatus = exports.$Enums.ShipmentStatus = {
+  PENDING: 'PENDING',
+  RECEIVED: 'RECEIVED',
+  CANCELLED: 'CANCELLED'
+};
+
+exports.MovementType = exports.$Enums.MovementType = {
   PURCHASE: 'PURCHASE',
-  SALE: 'SALE',
+  WAREHOUSE_TO_BRANCH: 'WAREHOUSE_TO_BRANCH',
+  BRANCH_TO_BRANCH: 'BRANCH_TO_BRANCH',
+  CRACK_OPEN: 'CRACK_OPEN',
+  SALE_RETAIL: 'SALE_RETAIL',
+  SALE_WHOLESALE: 'SALE_WHOLESALE',
+  SALE_WHOLESALE_SOLO: 'SALE_WHOLESALE_SOLO',
+  RETURN: 'RETURN',
   ADJUSTMENT: 'ADJUSTMENT',
-  TRANSFER_IN: 'TRANSFER_IN',
-  TRANSFER_OUT: 'TRANSFER_OUT',
   DAMAGE: 'DAMAGE',
-  RETURN: 'RETURN'
+  TRANSFER_OUT: 'TRANSFER_OUT',
+  TRANSFER_IN: 'TRANSFER_IN'
 };
 
 exports.ReservationStatus = exports.$Enums.ReservationStatus = {
@@ -232,23 +311,18 @@ exports.ReservationStatus = exports.$Enums.ReservationStatus = {
   EXPIRED: 'EXPIRED'
 };
 
-exports.PackagingUnitType = exports.$Enums.PackagingUnitType = {
-  PIECE: 'PIECE',
-  BOX: 'BOX',
-  SACK: 'SACK',
-  CARTON: 'CARTON',
-  PACK: 'PACK',
-  BUNDLE: 'BUNDLE'
-};
-
 exports.Prisma.ModelName = {
   Product: 'Product',
-  BranchInventory: 'BranchInventory',
+  ProductVariant: 'ProductVariant',
+  PackagingUnit: 'PackagingUnit',
+  StockLocation: 'StockLocation',
+  PackagedStock: 'PackagedStock',
+  ShelfStock: 'ShelfStock',
+  BoutiqueColorCount: 'BoutiqueColorCount',
+  Shipment: 'Shipment',
+  ShipmentLine: 'ShipmentLine',
   InventoryMovement: 'InventoryMovement',
-  InventoryReservation: 'InventoryReservation',
-  GlobalInventory: 'GlobalInventory',
-  ProductPackagingUnit: 'ProductPackagingUnit',
-  BranchPackagedInventory: 'BranchPackagedInventory'
+  InventoryReservation: 'InventoryReservation'
 };
 
 /**
