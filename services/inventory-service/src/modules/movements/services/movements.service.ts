@@ -52,7 +52,7 @@ export class MovementsService {
       throw new BadRequestException('Failed to initialize branch inventory');
     }
 
-    // Calculate updated quantity based on movement type
+    // Calculate updated branch quantity based on movement type
     let updatedQuantity = inventory.availableQuantity;
 
     switch (dto.type) {
@@ -61,11 +61,25 @@ export class MovementsService {
       case InventoryMovementType.RETURN:
         updatedQuantity += dto.quantity;
         break;
+
       case InventoryMovementType.SALE:
-      case InventoryMovementType.TRANSFER_OUT:
       case InventoryMovementType.DAMAGE:
         updatedQuantity -= dto.quantity;
         break;
+
+      case InventoryMovementType.TRANSFER_OUT:
+        // For branch-to-branch transfers, only free stock can leave.
+        // Free = availableQuantity - reservedQuantity.
+        // We must not transfer reserved stock — it's already spoken for.
+        const free = inventory.availableQuantity - inventory.reservedQuantity;
+        if (free < dto.quantity) {
+          throw new BadRequestException(
+            `Insufficient free inventory for transfer. Free: ${free}, requested: ${dto.quantity}`,
+          );
+        }
+        updatedQuantity -= dto.quantity;
+        break;
+
       case InventoryMovementType.ADJUSTMENT:
         updatedQuantity = dto.quantity;
         break;
@@ -77,9 +91,6 @@ export class MovementsService {
       );
     }
 
-    // All three writes in a single transaction.
-    // Previously: movement create → branch update → global update were separate.
-    // If any one failed, the others were already committed → permanent desync.
     const movement = await this.prisma.$transaction(async (tx) => {
       const created = await tx.inventoryMovement.create({
         data: {
@@ -99,13 +110,17 @@ export class MovementsService {
         data: { availableQuantity: updatedQuantity },
       });
 
-      // Compute global inventory delta inside the same transaction
+      // Global inventory delta — only for non-transfer movements.
+      // Global stock is managed explicitly in TransfersService for transfers.
+      // TRANSFER_IN/OUT between branches: global total doesn't change.
+      // TRANSFER_IN from global warehouse: global already decremented in TransfersService.
       const globalInventory = await tx.globalInventory.findUnique({
         where: { productId: dto.productId },
       });
 
       if (globalInventory) {
         let globalDelta = 0;
+
         switch (dto.type) {
           case InventoryMovementType.PURCHASE:
           case InventoryMovementType.RETURN:
@@ -116,10 +131,11 @@ export class MovementsService {
             globalDelta = -dto.quantity;
             break;
           case InventoryMovementType.ADJUSTMENT:
-            // ADJUSTMENT sets branch absolute, not global absolute
             globalDelta = updatedQuantity - inventory!.availableQuantity;
             break;
-          // TRANSFER_IN / TRANSFER_OUT: global total unchanged (just moves between branches)
+          // TRANSFER_IN / TRANSFER_OUT: global total NOT touched here.
+          // Global-to-branch deduction is handled in TransfersService.
+          // Branch-to-branch transfers don't change the global total.
         }
 
         if (globalDelta !== 0) {
