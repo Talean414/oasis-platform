@@ -12,10 +12,10 @@ import {
   adminLogout,
   fetchLowStockAlerts,
   fetchOrders,
-  LowStockAlert,
-  updateBranchThreshold,
-  updateGlobalThreshold,
   updateOrderStatus,
+  updateShelfThreshold,
+  updateWarehouseThreshold,
+  type LowStockAlert,
 } from '../../services/api';
 import { useAdminAuthStore } from '../../store/auth.store';
 import { Order } from '../../types';
@@ -37,27 +37,17 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
 
-  // ── Low stock alerts ─────────────────────────────────────────────────────
   const [alerts, setAlerts] = useState<LowStockAlert[]>([]);
   const [alertsLoading, setAlertsLoading] = useState(false);
 
-  // ─────────────────────────────────────────────
-  // HYDRATE STORE
-  // ─────────────────────────────────────────────
-
-  useEffect(() => {
-    hydrate();
-  }, [hydrate]);
-
+  // ── Hydrate store ──────────────────────────────────────────────────────────
+  useEffect(() => { hydrate(); }, [hydrate]);
   useEffect(() => {
     if (!hydrated) return;
     if (!accessToken) router.push('/login');
   }, [hydrated, accessToken, router]);
 
-  // ─────────────────────────────────────────────
-  // LOAD ORDERS
-  // ─────────────────────────────────────────────
-
+  // ── Load orders ────────────────────────────────────────────────────────────
   const loadOrders = useCallback(async () => {
     if (!accessToken) return;
     setLoading(true);
@@ -80,10 +70,7 @@ export default function DashboardPage() {
     loadOrders();
   }, [hydrated, loadOrders]);
 
-  // ─────────────────────────────────────────────
-  // PENDING COUNT
-  // ─────────────────────────────────────────────
-
+  // ── Pending count ──────────────────────────────────────────────────────────
   useEffect(() => {
     if (!accessToken) return;
     fetchOrders({ branchId: branchId ?? undefined, status: 'PENDING', limit: 1 })
@@ -91,10 +78,7 @@ export default function DashboardPage() {
       .catch(() => {});
   }, [accessToken, branchId, orders]);
 
-  // ─────────────────────────────────────────────
-  // LOW STOCK ALERTS
-  // ─────────────────────────────────────────────
-
+  // ── Low stock alerts ───────────────────────────────────────────────────────
   const loadAlerts = useCallback(async () => {
     if (!accessToken || !branchId) return;
     setAlertsLoading(true);
@@ -102,13 +86,12 @@ export default function DashboardPage() {
       const result = await fetchLowStockAlerts(branchId);
       setAlerts([...result.branch, ...result.global]);
     } catch {
-      // Non-critical — don't surface error, just show no alerts
+      // Non-critical — don't surface error
     } finally {
       setAlertsLoading(false);
     }
   }, [accessToken, branchId]);
 
-  // Load alerts on mount and refresh every 5 minutes
   useEffect(() => {
     if (!hydrated) return;
     loadAlerts();
@@ -116,20 +99,18 @@ export default function DashboardPage() {
     return () => clearInterval(interval);
   }, [hydrated, loadAlerts]);
 
+  // Updated to use new variantId-based threshold functions.
+  // LowStockAlert now carries variantId and branchId on all alert types.
   async function handleUpdateThreshold(alert: LowStockAlert, newThreshold: number) {
     if (alert.type === 'global') {
-      await updateGlobalThreshold(alert.productId, newThreshold);
+      await updateWarehouseThreshold(alert.variantId, newThreshold);
     } else {
-      await updateBranchThreshold(alert.branchId!, alert.productId, newThreshold);
+      await updateShelfThreshold(alert.branchId, alert.variantId, newThreshold);
     }
-    // Refresh alerts after threshold change
     await loadAlerts();
   }
 
-  // ─────────────────────────────────────────────
-  // ADMIN SOCKET
-  // ─────────────────────────────────────────────
-
+  // ── Admin socket ───────────────────────────────────────────────────────────
   const { pushKioskMode } = useAdminSocket({
     onOrderCreated: (order) => {
       const normalizedOrder = {
@@ -142,7 +123,6 @@ export default function DashboardPage() {
       });
       setPendingCount((n) => n + 1);
     },
-
     onOrderUpdated: (order) => {
       const normalizedOrder = {
         ...order,
@@ -152,18 +132,13 @@ export default function DashboardPage() {
         prev.map((o) => (o.id === normalizedOrder.id ? normalizedOrder : o)),
       );
     },
-
     onInventoryUpdated: () => {
       inventoryRef.current?.refreshGlobal();
-      // Also refresh alerts when inventory changes
       loadAlerts();
     },
   });
 
-  // ─────────────────────────────────────────────
-  // ORDER ACTIONS
-  // ─────────────────────────────────────────────
-
+  // ── Order actions ──────────────────────────────────────────────────────────
   async function handleAction(
     orderId: string,
     status: 'APPROVED' | 'REJECTED' | 'ON_HOLD',
@@ -172,18 +147,13 @@ export default function DashboardPage() {
     try {
       const updated = await updateOrderStatus(orderId, { status, reason });
       setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
-      if (status !== 'ON_HOLD') {
-        setPendingCount((n) => Math.max(0, n - 1));
-      }
+      if (status !== 'ON_HOLD') setPendingCount((n) => Math.max(0, n - 1));
     } catch (err: any) {
       alert(err?.response?.data?.message ?? 'Action failed.');
     }
   }
 
-  // ─────────────────────────────────────────────
-  // LOGOUT
-  // ─────────────────────────────────────────────
-
+  // ── Logout ─────────────────────────────────────────────────────────────────
   async function handleLogout() {
     await adminLogout();
     router.push('/login');
@@ -191,15 +161,11 @@ export default function DashboardPage() {
 
   if (!hydrated || !accessToken) return null;
 
-  // ─────────────────────────────────────────────
-  // RENDER
-  // ─────────────────────────────────────────────
-
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className={styles.root}>
       <aside className={styles.sidebar}>
         <div className={styles.sidebarBrand}>Oasis Admin</div>
-
         <nav className={styles.nav}>
           <button
             className={`${styles.navItem} ${tab === 'orders' ? styles.navItemActive : ''}`}
@@ -211,21 +177,18 @@ export default function DashboardPage() {
               <span className={styles.navBadge}>{pendingCount}</span>
             )}
           </button>
-
           <button
             className={`${styles.navItem} ${tab === 'inventory' ? styles.navItemActive : ''}`}
             onClick={() => setTab('inventory')}
           >
             <span className={styles.navIcon}>⊞</span>
             Inventory
-            {/* Show alert count badge on inventory nav item */}
             {alerts.length > 0 && (
               <span className={`${styles.navBadge} ${styles.navBadgeWarn}`}>
                 {alerts.length}
               </span>
             )}
           </button>
-
           <button
             className={`${styles.navItem} ${tab === 'kiosk' ? styles.navItemActive : ''}`}
             onClick={() => setTab('kiosk')}
@@ -234,27 +197,22 @@ export default function DashboardPage() {
             Kiosk control
           </button>
         </nav>
-
         <div className={styles.sidebarFooter}>
           <div className={styles.sessionInfo}>
             <span className={styles.sessionRole}>{role}</span>
             <span className={styles.sessionBranch}>{branchId}</span>
           </div>
-          <button className={styles.logoutBtn} onClick={handleLogout}>
-            Sign out
-          </button>
+          <button className={styles.logoutBtn} onClick={handleLogout}>Sign out</button>
         </div>
       </aside>
 
       <main className={styles.main}>
-        {/* ── Low stock banner — visible on ALL tabs ── */}
         <LowStockBanner
           alerts={alerts}
           loading={alertsLoading}
           onRefresh={loadAlerts}
           onUpdateThreshold={handleUpdateThreshold}
         />
-
         {tab === 'orders' && (
           <OrderQueue
             orders={orders}
@@ -266,9 +224,7 @@ export default function DashboardPage() {
             onRefresh={loadOrders}
           />
         )}
-
         {tab === 'inventory' && <InventoryPanel ref={inventoryRef} />}
-
         {tab === 'kiosk' && <KioskPanel onPushKioskMode={pushKioskMode} />}
       </main>
     </div>

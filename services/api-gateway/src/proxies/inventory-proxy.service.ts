@@ -41,6 +41,10 @@ export class InventoryProxyService extends BaseProxyService {
     return this.patch(`${this.baseUrl}/api/products/${id}`, data);
   }
 
+  async updateVariantPrice(variantId: string, data: any) {
+    return this.patch(`${this.baseUrl}/api/products/variants/${variantId}/price`, data);
+  }
+
   async discontinueProduct(id: string) {
     return this.patch(`${this.baseUrl}/api/products/${id}/discontinue`, {});
   }
@@ -49,7 +53,17 @@ export class InventoryProxyService extends BaseProxyService {
     return this.patch(`${this.baseUrl}/api/products/${id}/reactivate`, {});
   }
 
-  // ── Global Inventory ──────────────────────────────────────────────────────
+  // ── Pairing ───────────────────────────────────────────────────────────────
+
+  async getPairingMap(productId: string) {
+    return this.get(`${this.baseUrl}/api/pairing/map/${productId}`);
+  }
+
+  async validateWholesaleBasket(productId: string, data: any) {
+    return this.post(`${this.baseUrl}/api/pairing/validate/${productId}`, data);
+  }
+
+  // ── Global Inventory (warehouse) ──────────────────────────────────────────
 
   async listGlobalInventory(params: { limit?: number; offset?: number }) {
     const query = new URLSearchParams();
@@ -58,18 +72,31 @@ export class InventoryProxyService extends BaseProxyService {
     return this.get(`${this.baseUrl}/api/global-inventory?${query}`);
   }
 
-  async getGlobalInventory(productId: string) {
-    return this.get(`${this.baseUrl}/api/global-inventory/${productId}`);
+  // Returns warehouse stock for all variants of a product.
+  async getGlobalInventoryByProduct(productId: string) {
+    return this.get(`${this.baseUrl}/api/global-inventory/product/${productId}`);
   }
 
-  async addGlobalStock(productId: string, data: any) {
-    return this.post(`${this.baseUrl}/api/global-inventory/${productId}/add-stock`, data);
+  // Returns warehouse stock for a specific variant (size).
+  async getGlobalInventoryByVariant(variantId: string) {
+    return this.get(`${this.baseUrl}/api/global-inventory/variant/${variantId}`);
   }
 
-  // ── Branch Inventory ──────────────────────────────────────────────────────
+  // variantId replaces productId — stock is per size now.
+  async addGlobalStock(variantId: string, data: any) {
+    return this.post(`${this.baseUrl}/api/global-inventory/${variantId}/add-stock`, data);
+  }
 
-  async getBranchInventory(branchId: string) {
+  // ── Shelf Stock (branch loose pairs) ─────────────────────────────────────
+
+  // Returns shelf stock for a specific branch.
+  async getShelfStock(branchId: string) {
     return this.get(`${this.baseUrl}/api/inventory/${branchId}`);
+  }
+
+  // Returns cross-branch availability for a variant (used by storefront).
+  async getCrossBranchAvailability(variantId: string) {
+    return this.get(`${this.baseUrl}/api/inventory/availability/${variantId}`);
   }
 
   // ── Reservations ──────────────────────────────────────────────────────────
@@ -104,15 +131,18 @@ export class InventoryProxyService extends BaseProxyService {
 
   // ── Threshold Management ──────────────────────────────────────────────────
 
-  async updateBranchThreshold(branchId: string, productId: string, threshold: number) {
-    return this.patch(`${this.baseUrl}/api/inventory/threshold/${branchId}/${productId}`, {
-      threshold,
-    });
+  // variantId replaces productId — thresholds are per size now.
+  async updateShelfThreshold(branchId: string, variantId: string, threshold: number) {
+    return this.patch(
+      `${this.baseUrl}/api/inventory/threshold/${branchId}/${variantId}`,
+      { threshold },
+    );
   }
 
-  async updateGlobalThreshold(productId: string, threshold: number) {
-    return this.patch(`${this.baseUrl}/api/inventory/threshold/global/${productId}`, {
-      threshold,
-    });
+  async updateWarehouseThreshold(variantId: string, threshold: number) {
+    return this.patch(
+      `${this.baseUrl}/api/inventory/threshold/global/${variantId}`,
+      { threshold },
+    );
   }
 }

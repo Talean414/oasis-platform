@@ -62,16 +62,11 @@ export class GatewayController {
 
   // ── Employees ─────────────────────────────────────────────────────────────
 
-  // NOTE: /employees/me must be BEFORE /employees/:id
   @Get('employees/me')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async getMe(@CurrentUser() user: AuthUser) {
-    const employee = await this.employeeProxy.getEmployeeByAuthUserId(
-      user.userId,
-    );
-    if (!employee) {
-      throw new NotFoundException('Employee record not found');
-    }
+    const employee = await this.employeeProxy.getEmployeeByAuthUserId(user.userId);
+    if (!employee) throw new NotFoundException('Employee record not found');
     return employee;
   }
 
@@ -92,10 +87,7 @@ export class GatewayController {
   @Post('assignments')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async createAssignment(@Body() body: any, @CurrentUser() user: AuthUser) {
-    return this.employeeProxy.createAssignment({
-      ...body,
-      assignedBy: user.userId,
-    });
+    return this.employeeProxy.createAssignment({ ...body, assignedBy: user.userId });
   }
 
   @Post('assignments/transfer')
@@ -121,9 +113,7 @@ export class GatewayController {
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
-    const effectiveBranchId =
-      user.role === 'SUPER_ADMIN' ? branchId : user.branchId;
-
+    const effectiveBranchId = user.role === 'SUPER_ADMIN' ? branchId : user.branchId;
     return this.ordersProxy.getOrders({
       branchId: effectiveBranchId,
       status,
@@ -139,8 +129,6 @@ export class GatewayController {
     @CurrentUser() user: AuthUser,
     @Headers('authorization') authorization: string,
   ) {
-    // Do NOT inject userId — the order DTO does not accept it.
-    // employeeId comes from the app payload directly.
     return this.ordersProxy.createOrder(body, { authorization });
   }
 
@@ -175,7 +163,7 @@ export class GatewayController {
     });
   }
 
-  // NOTE: /products/search must be BEFORE /products/:id
+  // NOTE: static routes BEFORE parameterised
   @Get('products/search')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async searchProducts(@Query('query') query: string) {
@@ -200,6 +188,12 @@ export class GatewayController {
     return this.inventoryProxy.updateProduct(id, body);
   }
 
+  @Patch('products/variants/:variantId/price')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async updateVariantPrice(@Param('variantId') variantId: string, @Body() body: any) {
+    return this.inventoryProxy.updateVariantPrice(variantId, body);
+  }
+
   @Patch('products/:id/discontinue')
   @Roles('SUPER_ADMIN')
   async discontinueProduct(@Param('id') id: string) {
@@ -212,7 +206,24 @@ export class GatewayController {
     return this.inventoryProxy.reactivateProduct(id);
   }
 
-  // ── Global Inventory ──────────────────────────────────────────────────────
+  // ── Pairing ───────────────────────────────────────────────────────────────
+
+  @Get('pairing/map/:productId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async getPairingMap(@Param('productId') productId: string) {
+    return this.inventoryProxy.getPairingMap(productId);
+  }
+
+  @Post('pairing/validate/:productId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async validateWholesaleBasket(
+    @Param('productId') productId: string,
+    @Body() body: any,
+  ) {
+    return this.inventoryProxy.validateWholesaleBasket(productId, body);
+  }
+
+  // ── Global Inventory (warehouse) ──────────────────────────────────────────
 
   @Get('global-inventory')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
@@ -226,95 +237,92 @@ export class GatewayController {
     });
   }
 
-  @Get('global-inventory/:productId')
+  // NOTE: static sub-routes BEFORE parameterised
+  @Get('global-inventory/product/:productId')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async getGlobalInventory(@Param('productId') productId: string) {
-    return this.inventoryProxy.getGlobalInventory(productId);
+  async getGlobalInventoryByProduct(@Param('productId') productId: string) {
+    return this.inventoryProxy.getGlobalInventoryByProduct(productId);
   }
 
-  @Post('global-inventory/:productId/add-stock')
+  @Get('global-inventory/variant/:variantId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async getGlobalInventoryByVariant(@Param('variantId') variantId: string) {
+    return this.inventoryProxy.getGlobalInventoryByVariant(variantId);
+  }
+
+  // variantId replaces productId — stock is per size now.
+  @Post('global-inventory/:variantId/add-stock')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
   async addGlobalStock(
-    @Param('productId') productId: string,
+    @Param('variantId') variantId: string,
     @Body() body: { quantity: number; reason?: string },
     @CurrentUser() user: AuthUser,
   ) {
-    return this.inventoryProxy.addGlobalStock(productId, {
+    return this.inventoryProxy.addGlobalStock(variantId, {
       ...body,
       performedBy: user.userId,
     });
   }
 
-  // ── Transfers ─────────────────────────────────────────────────────────────
+  // ── Shelf Stock (branch loose pairs) ─────────────────────────────────────
 
-  @Post('transfers')
+  // Returns shelf stock for the calling user's branch.
+  // Route renamed from /branch-inventory → /inventory/:branchId
+  @Get('inventory/:branchId')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async transferToBranch(@Body() body: any, @CurrentUser() user: AuthUser) {
-    const destinationBranchId =
-      user.role === 'SUPER_ADMIN' ? body.destinationBranchId : user.branchId;
-
-    return this.inventoryProxy.transferToBranch({
-      ...body,
-      destinationBranchId,
-      performedBy: user.userId,
-    });
+  async getShelfStock(
+    @Param('branchId') branchId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    // Non-SUPER_ADMIN can only see their own branch shelf.
+    const effectiveBranchId =
+      user.role === 'SUPER_ADMIN' ? branchId : user.branchId;
+    return this.inventoryProxy.getShelfStock(effectiveBranchId);
   }
 
- // ── Branch Inventory ──────────────────────────────────────────────────────
+  // Cross-branch availability — used by storefront (Phase 6).
+  @Get('inventory/availability/:variantId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async getCrossBranchAvailability(@Param('variantId') variantId: string) {
+    return this.inventoryProxy.getCrossBranchAvailability(variantId);
+  }
 
-@Get('branch-inventory')
-@Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-async getBranchInventory(@CurrentUser() user: AuthUser) {
-  return this.inventoryProxy.getBranchInventory(user.branchId);
-}
+  // ── Low Stock Alerts ──────────────────────────────────────────────────────
 
-// ─────────────────────────────────────────────────────────────
-// LOW STOCK ALERTS
-// ─────────────────────────────────────────────────────────────
+  // NOTE: static route /alerts/global BEFORE parameterised /alerts/:branchId
+  @Get('inventory/alerts/global')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async getGlobalAlerts() {
+    return this.inventoryProxy.getGlobalLowStockAlerts();
+  }
 
-@Get('inventory/alerts/global')
-@Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-async getGlobalAlerts() {
-  return this.inventoryProxy.getGlobalLowStockAlerts();
-}
+  @Get('inventory/alerts/:branchId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async getBranchAlerts(@Param('branchId') branchId: string) {
+    return this.inventoryProxy.getBranchLowStockAlerts(branchId);
+  }
 
-@Get('inventory/alerts/:branchId')
-@Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-async getBranchAlerts(
-  @Param('branchId') branchId: string,
-) {
-  return this.inventoryProxy.getBranchLowStockAlerts(
-    branchId,
-  );
-}
+  // ── Threshold Management ──────────────────────────────────────────────────
 
-@Patch('inventory/threshold/global/:productId')
-@Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-async updateGlobalThreshold(
-  @Param('productId') productId: string,
-  @Body() body: any,
-) {
-  return this.inventoryProxy.updateGlobalThreshold(
-    productId,
-    body.threshold,
-  );
-}
+  // variantId replaces productId — thresholds are per size now.
+  @Patch('inventory/threshold/global/:variantId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async updateWarehouseThreshold(
+    @Param('variantId') variantId: string,
+    @Body() body: any,
+  ) {
+    return this.inventoryProxy.updateWarehouseThreshold(variantId, body.threshold);
+  }
 
-@Patch('inventory/threshold/:branchId/:productId')
-@Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-async updateBranchThreshold(
-  @Param('branchId') branchId: string,
-
-  @Param('productId') productId: string,
-
-  @Body() body: any,
-) {
-  return this.inventoryProxy.updateBranchThreshold(
-    branchId,
-    productId,
-    body.threshold,
-  );
-}
+  @Patch('inventory/threshold/:branchId/:variantId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async updateShelfThreshold(
+    @Param('branchId') branchId: string,
+    @Param('variantId') variantId: string,
+    @Body() body: any,
+  ) {
+    return this.inventoryProxy.updateShelfThreshold(branchId, variantId, body.threshold);
+  }
 
   // ── Reservations ──────────────────────────────────────────────────────────
 
@@ -337,9 +345,7 @@ async updateBranchThreshold(
     @Param('reservationId') reservationId: string,
     @Headers('authorization') authorization: string,
   ) {
-    return this.inventoryProxy.completeReservation(reservationId, {
-      authorization,
-    });
+    return this.inventoryProxy.completeReservation(reservationId, { authorization });
   }
 
   @Patch('reservations/:reservationId/release')
@@ -348,9 +354,7 @@ async updateBranchThreshold(
     @Param('reservationId') reservationId: string,
     @Headers('authorization') authorization: string,
   ) {
-    return this.inventoryProxy.releaseReservation(reservationId, {
-      authorization,
-    });
+    return this.inventoryProxy.releaseReservation(reservationId, { authorization });
   }
 
   // ── Pricing ───────────────────────────────────────────────────────────────
@@ -361,7 +365,6 @@ async updateBranchThreshold(
     return this.pricingProxy.getPrimaryBranch();
   }
 
-  // NOTE: static route must be BEFORE parameterized routes
   @Get('pricing/:branchId/:productId/effective')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async getEffectivePrice(
@@ -397,10 +400,7 @@ async updateBranchThreshold(
     @Body() body: any,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.pricingProxy.updatePrice(priceId, {
-      ...body,
-      changedBy: user.userId,
-    });
+    return this.pricingProxy.updatePrice(priceId, { ...body, changedBy: user.userId });
   }
 
   // ── Recommendations ───────────────────────────────────────────────────────

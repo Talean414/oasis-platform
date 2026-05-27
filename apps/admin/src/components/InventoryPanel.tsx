@@ -13,15 +13,19 @@ import {
   createPrice,
   createProduct,
   discontinueProduct,
-  fetchBranchInventory,
-  fetchEffectivePrice,
   fetchGlobalInventory,
   fetchPrimaryBranch,
   fetchProducts,
+  fetchShelfStock,
   reactivateProduct,
   transferToBranch,
   updatePrice,
   updateProduct,
+  type GlobalInventoryItem,
+  type GlobalInventoryVariant,
+  type PriceData,
+  type Product,
+  type ShelfStockItem
 } from '../services/api';
 
 import { useAdminAuthStore } from '../store/auth.store';
@@ -31,47 +35,9 @@ import styles from './InventoryPanel.module.css';
 
 type InventoryTab = 'global' | 'branch' | 'products';
 
-interface Product {
-  id: string;
-  sku: string;
-  name: string;
-  description?: string;
-  status: 'ACTIVE' | 'DISCONTINUED';
-  globalInventory?: {
-    totalAvailable: number;
-    totalReserved: number;
-    totalDamaged: number;
-  };
-}
-
-interface PriceData {
-  own: { id: string; amount: string } | null;
-  inherited: { id: string; amount: string } | null;
-  effectiveAmount: string | null;
-  isInherited: boolean;
-  primaryBranchId: string;
-}
-
 interface ProductWithPrice extends Product {
   priceData?: PriceData;
   priceLoading?: boolean;
-}
-
-interface GlobalInventoryItem {
-  id: string;
-  productId: string;
-  totalAvailable: number;
-  totalReserved: number;
-  totalDamaged: number;
-  product: { id: string; sku: string; name: string; status: string };
-}
-
-interface BranchInventoryItem {
-  id: string;
-  productId: string;
-  availableQuantity: number;
-  reservedQuantity: number;
-  product: { sku: string; name: string };
 }
 
 export interface InventoryPanelHandle {
@@ -88,57 +54,54 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [primaryBranchId, setPrimaryBranchId] = useState<string>('');
   const isPrimaryBranch = !!branchId && branchId === primaryBranchId;
 
-  // ── Products state ───────────────────────────────────────────────────────────
+  // ── Products state ──────────────────────────────────────────────────────
   const [products, setProducts] = useState<ProductWithPrice[]>([]);
   const [productsTotal, setProductsTotal] = useState(0);
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [productFilter, setProductFilter] = useState<'ACTIVE' | 'DISCONTINUED' | 'ALL'>('ACTIVE');
   const [showAddProduct, setShowAddProduct] = useState(false);
-  const [newProduct, setNewProduct] = useState({ sku: '', name: '', description: '', wholesalePrice: '' });
+  const [newProduct, setNewProduct] = useState({
+    sku: '', name: '', description: '',
+    price: '', sizeRunMin: '', sizeRunMax: '',
+  });
   const [editingProduct, setEditingProduct] = useState<ProductWithPrice | null>(null);
   const [editingPriceFor, setEditingPriceFor] = useState<string | null>(null);
   const [editingPriceVal, setEditingPriceVal] = useState('');
   const [editingPriceReason, setEditingPriceReason] = useState('');
+  const [expandedProduct, setExpandedProduct] = useState<string | null>(null);
 
-  // ── Global inventory state ───────────────────────────────────────────────────
+  // ── Global inventory state ──────────────────────────────────────────────
   const [globalItems, setGlobalItems] = useState<GlobalInventoryItem[]>([]);
   const [globalTotal, setGlobalTotal] = useState(0);
   const [loadingGlobal, setLoadingGlobal] = useState(false);
-  const [addStockFor, setAddStockFor] = useState<GlobalInventoryItem | null>(null);
+  const [addStockFor, setAddStockFor] = useState<GlobalInventoryVariant & { productName: string } | null>(null);
   const [addStockQty, setAddStockQty] = useState('');
   const [addStockReason, setAddStockReason] = useState('');
-  const [transferFor, setTransferFor] = useState<GlobalInventoryItem | null>(null);
+  const [transferFor, setTransferFor] = useState<GlobalInventoryVariant & { productName: string } | null>(null);
   const [transferQty, setTransferQty] = useState('');
   const [transferBranch, setTransferBranch] = useState('');
   const [transferReason, setTransferReason] = useState('');
 
-  // ── Branch inventory state ───────────────────────────────────────────────────
-  const [branchItems, setBranchItems] = useState<BranchInventoryItem[]>([]);
-  const [loadingBranch, setLoadingBranch] = useState(false);
+  // ── Branch shelf state ──────────────────────────────────────────────────
+  const [shelfItems, setShelfItems] = useState<ShelfStockItem[]>([]);
+  const [loadingShelf, setLoadingShelf] = useState(false);
 
-  // ── UI state ─────────────────────────────────────────────────────────────────
+  // ── UI state ────────────────────────────────────────────────────────────
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
   function flash(msg: string, isError = false) {
-    if (isError) {
-      setError(msg);
-      setTimeout(() => setError(''), 4000);
-    } else {
-      setSuccess(msg);
-      setTimeout(() => setSuccess(''), 3000);
-    }
+    if (isError) { setError(msg); setTimeout(() => setError(''), 4000); }
+    else { setSuccess(msg); setTimeout(() => setSuccess(''), 3000); }
   }
 
-  // ── Bootstrap primary branch ──────────────────────────────────────────────────
+  // ── Bootstrap ──────────────────────────────────────────────────────────
   useEffect(() => {
-    fetchPrimaryBranch()
-      .then((r) => setPrimaryBranchId(r.primaryBranchId))
-      .catch(() => {});
+    fetchPrimaryBranch().then((r) => setPrimaryBranchId(r.primaryBranchId)).catch(() => {});
   }, []);
 
-  // ── Loaders ───────────────────────────────────────────────────────────────────
+  // ── Loaders ────────────────────────────────────────────────────────────
 
   const loadProducts = useCallback(async () => {
     if (!branchId) return;
@@ -147,28 +110,30 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
       const result = await fetchProducts({
         status: productFilter === 'ALL' ? undefined : productFilter,
       });
-
-      // Show products immediately with loading price state
-      setProducts(result.products.map((p: Product) => ({ ...p, priceLoading: true })));
+      setProducts(result.products.map((p) => ({ ...p, priceLoading: true })));
       setProductsTotal(result.total);
 
-      // Fetch all effective prices in parallel
+      // Fetch effective prices in parallel (still keyed to productId in pricing-service)
       const priceResults = await Promise.allSettled(
-        result.products.map((p: Product) => fetchEffectivePrice(branchId, p.id)),
+        result.products.map((p) =>
+          // pricing-service uses productId for now — variant-level pricing in a later phase
+          fetch(`/api/pricing/${branchId}/${p.id}/effective`)
+            .then((r) => r.json())
+            .catch(() => null),
+        ),
       );
-
       setProducts(
-        result.products.map((p: Product, i: number) => ({
+        result.products.map((p, i) => ({
           ...p,
           priceLoading: false,
-          priceData: priceResults[i].status === 'fulfilled'
-            ? (priceResults[i] as PromiseFulfilledResult<PriceData>).value
-            : undefined,
+          priceData:
+            priceResults[i].status === 'fulfilled'
+              ? (priceResults[i] as PromiseFulfilledResult<PriceData>).value ?? undefined
+              : undefined,
         })),
       );
     } catch {
       flash('Failed to load products', true);
-      setLoadingProducts(false);
     } finally {
       setLoadingProducts(false);
     }
@@ -187,56 +152,50 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     }
   }, []);
 
-  const loadBranch = useCallback(async () => {
-    setLoadingBranch(true);
+  const loadShelf = useCallback(async () => {
+    if (!branchId) return;
+    setLoadingShelf(true);
     try {
-      const items = await fetchBranchInventory();
-      setBranchItems(items);
+      const items = await fetchShelfStock(branchId);
+      setShelfItems(items);
     } catch {
-      flash('Failed to load branch inventory', true);
+      flash('Failed to load shelf stock', true);
     } finally {
-      setLoadingBranch(false);
+      setLoadingShelf(false);
     }
-  }, []);
+  }, [branchId]);
 
   useImperativeHandle(ref, () => ({ refreshGlobal: loadGlobal }), [loadGlobal]);
 
   useEffect(() => {
     if (tab === 'products') loadProducts();
     if (tab === 'global') loadGlobal();
-    if (tab === 'branch') loadBranch();
-  }, [tab, loadProducts, loadGlobal, loadBranch]);
+    if (tab === 'branch') loadShelf();
+  }, [tab, loadProducts, loadGlobal, loadShelf]);
 
   useEffect(() => {
     if (tab === 'products') loadProducts();
   }, [productFilter]);
 
-  // ── Product actions ────────────────────────────────────────────────────────────
+  // ── Product actions ────────────────────────────────────────────────────
 
   async function handleCreateProduct() {
-    if (!newProduct.sku || !newProduct.name) {
-      flash('SKU and name are required', true);
+    if (!newProduct.sku || !newProduct.name || !newProduct.price) {
+      flash('SKU, name, and price are required', true);
       return;
     }
     setActionLoading(true);
     try {
-      const created = await createProduct({
+      await createProduct({
         sku: newProduct.sku,
         name: newProduct.name,
         description: newProduct.description || undefined,
+        price: parseFloat(newProduct.price),
+        sizeRunMin: newProduct.sizeRunMin ? parseInt(newProduct.sizeRunMin, 10) : undefined,
+        sizeRunMax: newProduct.sizeRunMax ? parseInt(newProduct.sizeRunMax, 10) : undefined,
       });
-
-      if (newProduct.wholesalePrice && parseFloat(newProduct.wholesalePrice) > 0) {
-        await createPrice({
-          productId: created.id,
-          pricingType: 'WHOLESALE',
-          amount: parseFloat(newProduct.wholesalePrice),
-          reason: 'Initial price on product creation',
-        });
-      }
-
       setShowAddProduct(false);
-      setNewProduct({ sku: '', name: '', description: '', wholesalePrice: '' });
+      setNewProduct({ sku: '', name: '', description: '', price: '', sizeRunMin: '', sizeRunMax: '' });
       flash('Product created');
       loadProducts();
       loadGlobal();
@@ -266,7 +225,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   }
 
   async function handleDiscontinue(product: ProductWithPrice) {
-    if (!confirm(`Discontinue "${product.name}"? It will no longer appear in employee search.`)) return;
+    if (!confirm(`Discontinue "${product.name}"?`)) return;
     setActionLoading(true);
     try {
       await discontinueProduct(product.id);
@@ -292,7 +251,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     }
   }
 
-  // ── Price actions ──────────────────────────────────────────────────────────────
+  // ── Price actions ──────────────────────────────────────────────────────
 
   function openPriceEdit(product: ProductWithPrice) {
     setEditingPriceFor(product.id);
@@ -339,7 +298,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     }
   }
 
-  // ── Stock actions ──────────────────────────────────────────────────────────────
+  // ── Stock actions ──────────────────────────────────────────────────────
 
   function resetAddStock() {
     setAddStockFor(null); setAddStockQty(''); setAddStockReason('');
@@ -355,8 +314,11 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     if (!qty || qty < 1) { flash('Enter a valid quantity', true); return; }
     setActionLoading(true);
     try {
-      await addGlobalStock(addStockFor.productId, { quantity: qty, reason: addStockReason || undefined });
-      flash(`Added ${qty} units to global stock`);
+      await addGlobalStock(addStockFor.variantId, {
+        quantity: qty,
+        reason: addStockReason || undefined,
+      });
+      flash(`Added ${qty} pairs to warehouse stock`);
       resetAddStock();
       loadGlobal();
     } catch (e: any) {
@@ -370,19 +332,19 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     if (!transferFor || !transferQty) return;
     const qty = parseInt(transferQty, 10);
     if (!qty || qty < 1) { flash('Enter a valid quantity', true); return; }
-    if (isSuperAdmin && !transferBranch) { flash('Enter destination branch ID', true); return; }
+    if (isSuperAdmin && !transferBranch) { flash('Enter destination branch', true); return; }
     setActionLoading(true);
     try {
       await transferToBranch({
-        productId: transferFor.productId,
+        variantId: transferFor.variantId,
         quantity: qty,
-        destinationBranchId: isSuperAdmin ? transferBranch : undefined,
+        destinationBranchId: isSuperAdmin ? transferBranch : (branchId ?? ''),
         reason: transferReason || undefined,
       });
-      flash(`Transferred ${qty} units to ${isSuperAdmin ? transferBranch : 'your branch'}`);
+      flash(`Transferred ${qty} pairs to ${isSuperAdmin ? transferBranch : 'your branch'}`);
       resetTransfer();
       loadGlobal();
-      loadBranch();
+      loadShelf();
     } catch (e: any) {
       flash(e?.response?.data?.message ?? 'Failed to transfer', true);
     } finally {
@@ -390,25 +352,19 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     }
   }
 
-  // ── Price cell renderer ────────────────────────────────────────────────────────
+  // ── Helpers ────────────────────────────────────────────────────────────
 
   function renderPrice(product: ProductWithPrice) {
-    if (product.priceLoading) {
-      return <span className={styles.priceLoading}>…</span>;
-    }
+    if (product.priceLoading) return <span className={styles.priceLoading}>…</span>;
     const pd = product.priceData;
-    if (!pd || !pd.effectiveAmount) {
-      return <span className={styles.priceUnset}>Not set</span>;
-    }
+    if (!pd || !pd.effectiveAmount) return <span className={styles.priceUnset}>Not set</span>;
     return (
       <span className={styles.priceCell}>
         <span className={styles.priceAmount}>
           KES {Number(pd.effectiveAmount).toLocaleString()}
         </span>
         {pd.isInherited ? (
-          <span className={styles.inheritedBadge} title={`Inherited from ${pd.primaryBranchId}`}>
-            ↑ ref
-          </span>
+          <span className={styles.inheritedBadge} title={`Inherited from ${pd.primaryBranchId}`}>↑ ref</span>
         ) : (
           <span className={styles.ownBadge}>own</span>
         )}
@@ -416,12 +372,19 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     );
   }
 
-  // ─── Render ───────────────────────────────────────────────────────────────────
+  // Total available pairs across all variants for a product (for the products tab stock column).
+  function productTotalAvailable(product: Product): number {
+    // This is a display approximation — real stock lives in ShelfStock per variant.
+    // We show the count from the variants array price data if available.
+    return 0; // placeholder — will be wired to cross-branch availability in Phase 6
+  }
+
+  // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
     <div className={styles.root}>
 
-      {/* ── Header ── */}
+      {/* Header */}
       <div className={styles.header}>
         <div>
           <h1 className={styles.title}>Inventory</h1>
@@ -433,7 +396,6 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
               : `Branch: ${branchId}`}
           </p>
         </div>
-
         <div className={styles.tabs}>
           {(['global', 'branch', 'products'] as const).map((t) => (
             <button
@@ -441,20 +403,16 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
               className={`${styles.tab} ${tab === t ? styles.tabActive : ''}`}
               onClick={() => setTab(t)}
             >
-              {t === 'global' ? 'Global stock' : t === 'branch' ? 'My branch' : 'Products & prices'}
+              {t === 'global' ? 'Warehouse' : t === 'branch' ? 'My shelf' : 'Products & prices'}
             </button>
           ))}
         </div>
       </div>
 
-      {/* ── Flash messages ── */}
       {error && <div className={styles.flashError}>{error}</div>}
       {success && <div className={styles.flashSuccess}>{success}</div>}
 
-      {/* ─────────────────────────────────────────── */}
-      {/* GLOBAL STOCK TAB                            */}
-      {/* ─────────────────────────────────────────── */}
-
+      {/* ── WAREHOUSE / GLOBAL TAB ── */}
       {tab === 'global' && (
         <div className={styles.section}>
           <div className={styles.sectionHeader}>
@@ -465,91 +423,104 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
           {loadingGlobal ? (
             <div className={styles.empty}>Loading…</div>
           ) : globalItems.length === 0 ? (
-            <div className={styles.empty}>No global inventory yet. Add products first.</div>
+            <div className={styles.empty}>No warehouse stock yet. Add products and receive stock.</div>
           ) : (
             <div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead>
                   <tr>
                     <th>Product</th>
+                    <th>Size</th>
                     <th>SKU</th>
                     <th className={styles.right}>Available</th>
                     <th className={styles.right}>Reserved</th>
-                    <th className={styles.right}>Damaged</th>
                     <th className={styles.right}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {globalItems.map((item) => (
-                    <React.Fragment key={item.id}>
-                      <tr className={addStockFor?.id === item.id || transferFor?.id === item.id ? styles.rowHighlight : ''}>
-                        <td className={styles.productName}>{item.product.name}</td>
-                        <td className={styles.sku}>{item.product.sku}</td>
-                        <td className={`${styles.right} ${item.totalAvailable < 10 ? styles.lowStock : ''}`}>
-                          {item.totalAvailable.toLocaleString()}
-                        </td>
-                        <td className={styles.right}>{item.totalReserved.toLocaleString()}</td>
-                        <td className={styles.right}>{item.totalDamaged.toLocaleString()}</td>
-                        <td className={styles.right}>
-                          <div className={styles.rowActions}>
-                            <button
-                              className={`${styles.addStockBtn} ${addStockFor?.id === item.id ? styles.btnActive : ''}`}
-                              onClick={() => { resetTransfer(); setAddStockFor(addStockFor?.id === item.id ? null : item); }}
-                            >
-                              + Stock
-                            </button>
-                            <button
-                              className={`${styles.transferBtn} ${transferFor?.id === item.id ? styles.btnActive : ''}`}
-                              onClick={() => { resetAddStock(); setTransferFor(transferFor?.id === item.id ? null : item); }}
-                            >
-                              Transfer
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-
-                      {addStockFor?.id === item.id && (
-                        <tr className={styles.inlineRow}>
-                          <td colSpan={6}>
-                            <div className={styles.inlinePanel}>
-                              <p className={styles.inlinePanelTitle}>
-                                Add stock — <strong>{item.product.name}</strong>
-                              </p>
-                              <div className={styles.inlineRow2}>
-                                <input className={styles.inlineInput} type="number" placeholder="Quantity" min={1} value={addStockQty} onChange={(e) => setAddStockQty(e.target.value)} autoFocus />
-                                <input className={styles.inlineInput} placeholder="Reason (optional)" value={addStockReason} onChange={(e) => setAddStockReason(e.target.value)} />
-                                <button className={styles.inlineConfirmBtn} onClick={handleAddStock} disabled={actionLoading || !addStockQty}>{actionLoading ? '…' : 'Confirm'}</button>
-                                <button className={styles.inlineCancelBtn} onClick={resetAddStock}>Cancel</button>
+                  {globalItems.map((item) =>
+                    item.variants.map((v) => {
+                      const key = `${item.productId}-${v.variantId}`;
+                      const isAddStock = addStockFor?.variantId === v.variantId;
+                      const isTransfer = transferFor?.variantId === v.variantId;
+                      return (
+                        <React.Fragment key={key}>
+                          <tr className={isAddStock || isTransfer ? styles.rowHighlight : ''}>
+                            <td className={styles.productName}>{item.productName}</td>
+                            <td className={styles.sku}>{v.size}</td>
+                            <td className={styles.sku}>{v.sku}</td>
+                            <td className={`${styles.right} ${v.availablePairs < 5 ? styles.lowStock : ''}`}>
+                              {v.availablePairs.toLocaleString()}
+                            </td>
+                            <td className={styles.right}>{v.reservedPairs.toLocaleString()}</td>
+                            <td className={styles.right}>
+                              <div className={styles.rowActions}>
+                                <button
+                                  className={`${styles.addStockBtn} ${isAddStock ? styles.btnActive : ''}`}
+                                  onClick={() => {
+                                    resetTransfer();
+                                    setAddStockFor(isAddStock ? null : { ...v, productName: item.productName });
+                                  }}
+                                >
+                                  + Stock
+                                </button>
+                                <button
+                                  className={`${styles.transferBtn} ${isTransfer ? styles.btnActive : ''}`}
+                                  onClick={() => {
+                                    resetAddStock();
+                                    setTransferFor(isTransfer ? null : { ...v, productName: item.productName });
+                                  }}
+                                >
+                                  Transfer
+                                </button>
                               </div>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
+                            </td>
+                          </tr>
 
-                      {transferFor?.id === item.id && (
-                        <tr className={styles.inlineRow}>
-                          <td colSpan={6}>
-                            <div className={styles.inlinePanel}>
-                              <p className={styles.inlinePanelTitle}>
-                                Transfer — <strong>{item.product.name}</strong>{' '}
-                                <span className={styles.availableHint}>({item.totalAvailable} available)</span>
-                              </p>
-                              <div className={styles.inlineRow2}>
-                                <input className={styles.inlineInput} type="number" placeholder="Quantity" min={1} value={transferQty} onChange={(e) => setTransferQty(e.target.value)} autoFocus />
-                                {isSuperAdmin && (
-                                  <input className={styles.inlineInput} placeholder="Destination branch ID" value={transferBranch} onChange={(e) => setTransferBranch(e.target.value)} />
-                                )}
-                                <input className={styles.inlineInput} placeholder="Reason (optional)" value={transferReason} onChange={(e) => setTransferReason(e.target.value)} />
-                                <button className={styles.inlineConfirmBtn} onClick={handleTransfer} disabled={actionLoading || !transferQty || (isSuperAdmin && !transferBranch)}>{actionLoading ? '…' : 'Transfer'}</button>
-                                <button className={styles.inlineCancelBtn} onClick={resetTransfer}>Cancel</button>
-                              </div>
-                              {!isSuperAdmin && <p className={styles.inlineHint}>Stock will be transferred to your branch ({branchId})</p>}
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  ))}
+                          {isAddStock && (
+                            <tr className={styles.inlineRow}>
+                              <td colSpan={6}>
+                                <div className={styles.inlinePanel}>
+                                  <p className={styles.inlinePanelTitle}>
+                                    Add warehouse stock — <strong>{item.productName}</strong> size {v.size}
+                                  </p>
+                                  <div className={styles.inlineRow2}>
+                                    <input className={styles.inlineInput} type="number" placeholder="Pairs" min={1} value={addStockQty} onChange={(e) => setAddStockQty(e.target.value)} autoFocus />
+                                    <input className={styles.inlineInput} placeholder="Reason (optional)" value={addStockReason} onChange={(e) => setAddStockReason(e.target.value)} />
+                                    <button className={styles.inlineConfirmBtn} onClick={handleAddStock} disabled={actionLoading || !addStockQty}>{actionLoading ? '…' : 'Confirm'}</button>
+                                    <button className={styles.inlineCancelBtn} onClick={resetAddStock}>Cancel</button>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+
+                          {isTransfer && (
+                            <tr className={styles.inlineRow}>
+                              <td colSpan={6}>
+                                <div className={styles.inlinePanel}>
+                                  <p className={styles.inlinePanelTitle}>
+                                    Transfer to branch — <strong>{item.productName}</strong> size {v.size}
+                                    <span className={styles.availableHint}> ({v.availablePairs} pairs available)</span>
+                                  </p>
+                                  <div className={styles.inlineRow2}>
+                                    <input className={styles.inlineInput} type="number" placeholder="Pairs" min={1} value={transferQty} onChange={(e) => setTransferQty(e.target.value)} autoFocus />
+                                    {isSuperAdmin && (
+                                      <input className={styles.inlineInput} placeholder="Destination branch e.g. kisii" value={transferBranch} onChange={(e) => setTransferBranch(e.target.value)} />
+                                    )}
+                                    <input className={styles.inlineInput} placeholder="Reason (optional)" value={transferReason} onChange={(e) => setTransferReason(e.target.value)} />
+                                    <button className={styles.inlineConfirmBtn} onClick={handleTransfer} disabled={actionLoading || !transferQty || (isSuperAdmin && !transferBranch)}>{actionLoading ? '…' : 'Transfer'}</button>
+                                    <button className={styles.inlineCancelBtn} onClick={resetTransfer}>Cancel</button>
+                                  </div>
+                                  {!isSuperAdmin && <p className={styles.inlineHint}>Will transfer to your branch ({branchId})</p>}
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -557,43 +528,44 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
         </div>
       )}
 
-      {/* ─────────────────────────────────────────── */}
-      {/* BRANCH STOCK TAB                            */}
-      {/* ─────────────────────────────────────────── */}
-
+      {/* ── BRANCH SHELF TAB ── */}
       {tab === 'branch' && (
         <div className={styles.section}>
           <div className={styles.sectionHeader}>
-            <span className={styles.sectionCount}>Stock at {branchId}</span>
-            <button className={styles.refreshBtn} onClick={loadBranch}>↻ Refresh</button>
+            <span className={styles.sectionCount}>Shelf stock at {branchId}</span>
+            <button className={styles.refreshBtn} onClick={loadShelf}>↻ Refresh</button>
           </div>
 
-          {loadingBranch ? (
+          {loadingShelf ? (
             <div className={styles.empty}>Loading…</div>
-          ) : branchItems.length === 0 ? (
-            <div className={styles.empty}>No stock at this branch yet. Request a transfer from global stock.</div>
+          ) : shelfItems.length === 0 ? (
+            <div className={styles.empty}>No shelf stock yet. Transfer from the warehouse.</div>
           ) : (
             <div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead>
                   <tr>
                     <th>Product</th>
+                    <th>Size</th>
                     <th>SKU</th>
-                    <th className={styles.right}>Available</th>
+                    <th className={styles.right}>Pairs</th>
                     <th className={styles.right}>Reserved</th>
                     <th className={styles.right}>Free</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {branchItems.map((item) => {
-                    const free = item.availableQuantity - item.reservedQuantity;
+                  {shelfItems.map((item) => {
+                    const free = item.pairCount - item.reservedPairs;
                     return (
                       <tr key={item.id}>
-                        <td className={styles.productName}>{item.product?.name ?? item.productId}</td>
-                        <td className={styles.sku}>{item.product?.sku ?? '—'}</td>
-                        <td className={styles.right}>{item.availableQuantity.toLocaleString()}</td>
-                        <td className={styles.right}>{item.reservedQuantity.toLocaleString()}</td>
-                        <td className={`${styles.right} ${free < 5 ? styles.lowStock : ''}`}>{free.toLocaleString()}</td>
+                        <td className={styles.productName}>{item.variant.product.name}</td>
+                        <td className={styles.sku}>{item.variant.size}</td>
+                        <td className={styles.sku}>{item.variant.sku}</td>
+                        <td className={styles.right}>{item.pairCount.toLocaleString()}</td>
+                        <td className={styles.right}>{item.reservedPairs.toLocaleString()}</td>
+                        <td className={`${styles.right} ${free < item.lowStockThreshold ? styles.lowStock : ''}`}>
+                          {free.toLocaleString()}
+                        </td>
                       </tr>
                     );
                   })}
@@ -604,10 +576,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
         </div>
       )}
 
-      {/* ─────────────────────────────────────────── */}
-      {/* PRODUCTS & PRICES TAB                       */}
-      {/* ─────────────────────────────────────────── */}
-
+      {/* ── PRODUCTS & PRICES TAB ── */}
       {tab === 'products' && (
         <div className={styles.section}>
           <div className={styles.sectionHeader}>
@@ -633,25 +602,17 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
             </div>
           </div>
 
-          {/* ── Price legend ── */}
+          {/* Price legend */}
           <div className={styles.priceLegend}>
-            <span className={styles.legendItem}>
-              <span className={styles.ownBadge}>own</span> Your branch price
-            </span>
-            <span className={styles.legendItem}>
-              <span className={styles.inheritedBadge}>↑ ref</span> From {primaryBranchId || 'primary branch'}
-            </span>
-            <span className={styles.legendItem}>
-              <span className={styles.priceUnset}>Not set</span> No price yet
-            </span>
+            <span className={styles.legendItem}><span className={styles.ownBadge}>own</span> Your branch price</span>
+            <span className={styles.legendItem}><span className={styles.inheritedBadge}>↑ ref</span> From {primaryBranchId || 'primary branch'}</span>
+            <span className={styles.legendItem}><span className={styles.priceUnset}>Not set</span> No price yet</span>
             {isPrimaryBranch && (
-              <span className={styles.legendPrimary}>
-                ★ You are the reference branch — your prices are the default for all other branches
-              </span>
+              <span className={styles.legendPrimary}>★ You are the reference branch</span>
             )}
           </div>
 
-          {/* ── Add product form ── */}
+          {/* Add product form */}
           {showAddProduct && isSuperAdmin && (
             <div className={styles.addProductForm}>
               <p className={styles.inlinePanelTitle}>New product</p>
@@ -678,10 +639,26 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                 <input
                   className={`${styles.inlineInput} ${styles.inlineInputPrice}`}
                   type="number"
-                  placeholder="Wholesale KES"
+                  placeholder="Price KES"
                   min={0}
-                  value={newProduct.wholesalePrice}
-                  onChange={(e) => setNewProduct((p) => ({ ...p, wholesalePrice: e.target.value }))}
+                  value={newProduct.price}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, price: e.target.value }))}
+                />
+                <input
+                  className={styles.inlineInput}
+                  type="number"
+                  placeholder="Size run from e.g. 36"
+                  min={1}
+                  value={newProduct.sizeRunMin}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, sizeRunMin: e.target.value }))}
+                />
+                <input
+                  className={styles.inlineInput}
+                  type="number"
+                  placeholder="Size run to e.g. 45"
+                  min={1}
+                  value={newProduct.sizeRunMax}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, sizeRunMax: e.target.value }))}
                 />
                 <button className={styles.inlineConfirmBtn} onClick={handleCreateProduct} disabled={actionLoading}>
                   {actionLoading ? '…' : 'Create'}
@@ -691,8 +668,8 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                 </button>
               </div>
               <p className={styles.inlineHint}>
-                Price will be set for <strong>{branchId}</strong>.
-                {isPrimaryBranch && ' As the reference branch, this price becomes the default for all branches.'}
+                Providing a size run generates variants automatically (e.g. 36–45 → 10 sizes).
+                Leave blank to create a single DEFAULT variant and configure sizes later.
               </p>
             </div>
           )}
@@ -706,10 +683,9 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
               <table className={styles.table}>
                 <thead>
                   <tr>
-                    <th>SKU</th>
                     <th>Name</th>
-                    <th className={styles.right}>Wholesale price</th>
-                    <th className={styles.right}>In stock</th>
+                    <th>Sizes</th>
+                    <th className={styles.right}>Price</th>
                     <th>Status</th>
                     <th className={styles.right}>Actions</th>
                   </tr>
@@ -718,9 +694,6 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                   {products.map((product) => (
                     <React.Fragment key={product.id}>
                       <tr className={editingPriceFor === product.id ? styles.rowHighlight : ''}>
-
-                        {/* SKU */}
-                        <td className={styles.sku}>{product.sku}</td>
 
                         {/* Name */}
                         <td className={styles.productName}>
@@ -731,16 +704,27 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                               onChange={(e) => setEditingProduct((p) => p ? { ...p, name: e.target.value } : p)}
                               autoFocus
                             />
-                          ) : product.name}
+                          ) : (
+                            <button
+                              className={styles.expandBtn}
+                              onClick={() => setExpandedProduct(expandedProduct === product.id ? null : product.id)}
+                            >
+                              {expandedProduct === product.id ? '▾' : '▸'} {product.name}
+                            </button>
+                          )}
                         </td>
 
-                        {/* Wholesale price with badge */}
+                        {/* Size run summary */}
+                        <td className={styles.sku}>
+                          {product.sizeRunMin && product.sizeRunMax
+                            ? `${product.sizeRunMin}–${product.sizeRunMax} (${product.variants.length} sizes)`
+                            : product.variants.length === 1 && product.variants[0].size === 'DEFAULT'
+                            ? <span className={styles.priceUnset}>No sizes yet</span>
+                            : `${product.variants.length} sizes`}
+                        </td>
+
+                        {/* Price */}
                         <td className={styles.right}>{renderPrice(product)}</td>
-
-                        {/* Stock */}
-                        <td className={`${styles.right} ${(product.globalInventory?.totalAvailable ?? 0) < 10 ? styles.lowStock : ''}`}>
-                          {product.globalInventory?.totalAvailable.toLocaleString() ?? '—'}
-                        </td>
 
                         {/* Status */}
                         <td>
@@ -757,37 +741,26 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                 <button className={styles.saveBtn} onClick={handleUpdateProduct} disabled={actionLoading}>
                                   {actionLoading ? '…' : 'Save'}
                                 </button>
-                                <button className={styles.inlineCancelBtn} onClick={() => setEditingProduct(null)}>
-                                  Cancel
-                                </button>
+                                <button className={styles.inlineCancelBtn} onClick={() => setEditingProduct(null)}>Cancel</button>
                               </>
                             ) : (
                               <>
-                                {/* Set / update price — available to all branch admins */}
                                 <button
                                   className={`${styles.priceBtn} ${editingPriceFor === product.id ? styles.btnActive : ''}`}
                                   onClick={() => editingPriceFor === product.id ? closePriceEdit() : openPriceEdit(product)}
                                 >
                                   {product.priceData?.own ? '✎ Price' : '+ Price'}
                                 </button>
-
-                                {/* Edit name/description — SUPER_ADMIN only */}
                                 {isSuperAdmin && (
                                   <button className={styles.editBtn} onClick={() => { setEditingProduct(product); closePriceEdit(); }}>
                                     Edit
                                   </button>
                                 )}
-
-                                {/* Discontinue / Reactivate — SUPER_ADMIN only */}
                                 {isSuperAdmin && (
                                   product.status === 'ACTIVE' ? (
-                                    <button className={styles.discontinueBtn} onClick={() => handleDiscontinue(product)} disabled={actionLoading}>
-                                      Discontinue
-                                    </button>
+                                    <button className={styles.discontinueBtn} onClick={() => handleDiscontinue(product)} disabled={actionLoading}>Discontinue</button>
                                   ) : (
-                                    <button className={styles.reactivateBtn} onClick={() => handleReactivate(product)} disabled={actionLoading}>
-                                      Reactivate
-                                    </button>
+                                    <button className={styles.reactivateBtn} onClick={() => handleReactivate(product)} disabled={actionLoading}>Reactivate</button>
                                   )
                                 )}
                               </>
@@ -796,18 +769,50 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                         </td>
                       </tr>
 
-                      {/* ── Inline price editor ── */}
-                      {editingPriceFor === product.id && (
+                      {/* Expanded variant list */}
+                      {expandedProduct === product.id && (
                         <tr className={styles.inlineRow}>
-                          <td colSpan={6}>
+                          <td colSpan={5}>
                             <div className={styles.inlinePanel}>
                               <p className={styles.inlinePanelTitle}>
-                                {product.priceData?.own
-                                  ? <><strong>Update</strong> wholesale price — {product.name}</>
-                                  : <><strong>Set</strong> wholesale price — {product.name}</>}
+                                Variants — {product.name}
+                                {product.pairingRuleApplies && (
+                                  <span className={styles.inheritedBadge} style={{ marginLeft: 8 }}>pairing rule on</span>
+                                )}
+                              </p>
+                              <table className={styles.table}>
+                                <thead>
+                                  <tr>
+                                    <th>Size</th>
+                                    <th>SKU</th>
+                                    <th className={styles.right}>Price (KES)</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {product.variants.map((v) => (
+                                    <tr key={v.id}>
+                                      <td>{v.size}</td>
+                                      <td className={styles.sku}>{v.sku}</td>
+                                      <td className={styles.right}>{Number(v.price).toLocaleString()}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+
+                      {/* Inline price editor */}
+                      {editingPriceFor === product.id && (
+                        <tr className={styles.inlineRow}>
+                          <td colSpan={5}>
+                            <div className={styles.inlinePanel}>
+                              <p className={styles.inlinePanelTitle}>
+                                {product.priceData?.own ? <><strong>Update</strong> price</> : <><strong>Set</strong> price</>} — {product.name}
                                 {product.priceData?.isInherited && (
                                   <span className={styles.inheritedNote}>
-                                    {' '}· currently inherited from {product.priceData.primaryBranchId} at KES {Number(product.priceData.effectiveAmount).toLocaleString()}
+                                    {' '}· inherited from {product.priceData.primaryBranchId} at KES {Number(product.priceData.effectiveAmount).toLocaleString()}
                                   </span>
                                 )}
                               </p>
@@ -834,15 +839,11 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                 >
                                   {actionLoading ? '…' : 'Save price'}
                                 </button>
-                                <button className={styles.inlineCancelBtn} onClick={closePriceEdit}>
-                                  Cancel
-                                </button>
+                                <button className={styles.inlineCancelBtn} onClick={closePriceEdit}>Cancel</button>
                               </div>
                               <p className={styles.inlineHint}>
-                                Sets the <strong>wholesale price</strong> for <strong>{branchId}</strong> only.
-                                {isPrimaryBranch
-                                  ? ' As the reference branch, branches without their own price will use this.'
-                                  : ` Other branches are unaffected.`}
+                                Sets price for <strong>{branchId}</strong>.
+                                {isPrimaryBranch ? ' As reference branch, this becomes the default.' : ' Other branches unaffected.'}
                               </p>
                             </div>
                           </td>

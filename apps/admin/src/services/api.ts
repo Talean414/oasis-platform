@@ -16,9 +16,7 @@ const BASE_URL =
 export const api = axios.create({
   baseURL: BASE_URL,
   timeout: 10_000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -28,18 +26,8 @@ export const api = axios.create({
 let isRefreshing = false;
 let failedQueue: any[] = [];
 
-const processQueue = (
-  error: any,
-  token: string | null = null,
-) => {
-  failedQueue.forEach((promise) => {
-    if (error) {
-      promise.reject(error);
-    } else {
-      promise.resolve(token);
-    }
-  });
-
+const processQueue = (error: any, token: string | null = null) => {
+  failedQueue.forEach((p) => (error ? p.reject(error) : p.resolve(token)));
   failedQueue = [];
 };
 
@@ -49,49 +37,15 @@ const processQueue = (
 
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    console.group('🚀 [PROCESS]: OUTGOING REQUEST');
-
     const token =
       useAdminAuthStore.getState().accessToken ??
       localStorage.getItem('admin_accessToken');
-
-    const fullUrl = `${config.baseURL || ''}${config.url || ''}`;
-
-    console.log('📡 Method:', config.method?.toUpperCase());
-    console.log('🌍 URL:', fullUrl);
-
-    if (config.data) {
-      try {
-        console.log(
-          '📦 Payload:',
-          typeof config.data === 'string'
-            ? JSON.parse(config.data)
-            : config.data,
-        );
-      } catch (e) {
-        console.log('📦 Payload (Raw):', config.data);
-      }
-    }
-
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
-      console.log('🔑 Auth: Token attached to headers');
-    } else {
-      console.log('🔑 Auth: No token found in store');
     }
-
-    console.groupEnd();
-
     return config;
   },
-  (error) => {
-    console.error(
-      '❌ [INTERCEPTOR ERROR]: Request failed to initialize',
-      error,
-    );
-
-    return Promise.reject(error);
-  },
+  (error) => Promise.reject(error),
 );
 
 // ─────────────────────────────────────────────────────────────
@@ -99,45 +53,12 @@ api.interceptors.request.use(
 // ─────────────────────────────────────────────────────────────
 
 api.interceptors.response.use(
-  (response) => {
-    console.warn(
-      `✅ [SUCCESS]: ${response.status} from ${response.config.url}`,
-    );
-
-    return response;
-  },
+  (response) => response,
   async (error: AxiosError<any>) => {
-    console.group('🛑 [API FAILURE REPORT]');
+    const originalRequest = error.config as InternalAxiosRequestConfig & {
+      _retry?: boolean;
+    };
 
-    if (error.response) {
-      console.error(
-        '📍 FAILURE: Server responded with an error status',
-      );
-      console.error('📊 Status:', error.response.status);
-      console.error('📦 Data:', error.response.data);
-    } else if (error.request) {
-      console.error(
-        '📍 FAILURE: No response from server (Network/CORS/Offline)',
-      );
-      console.error('📡 Request Info:', error.request);
-    } else {
-      console.error('📍 FAILURE: Axios initialization error');
-      console.error('💬 Message:', error.message);
-    }
-
-    console.error(
-      '🛣️ URL:',
-      `${error.config?.baseURL || ''}${error.config?.url || ''}`,
-    );
-
-    console.groupEnd();
-
-    const originalRequest =
-      error.config as InternalAxiosRequestConfig & {
-        _retry?: boolean;
-      };
-
-    // 401 Unauthorized Logic
     if (
       error.response?.status === 401 &&
       !originalRequest?._retry
@@ -157,7 +78,6 @@ api.interceptors.response.use(
             if (originalRequest.headers) {
               originalRequest.headers.Authorization = `Bearer ${token}`;
             }
-
             return api(originalRequest);
           })
           .catch((err) => Promise.reject(err));
@@ -167,51 +87,26 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const {
-          refreshToken,
-          setTokens,
-          clear,
-        } = useAdminAuthStore.getState();
-
+        const { refreshToken, setTokens, clear } = useAdminAuthStore.getState();
         if (!refreshToken) {
           clear();
-
-          if (typeof window !== 'undefined') {
-            window.location.href = '/login';
-          }
-
+          if (typeof window !== 'undefined') window.location.href = '/login';
           return Promise.reject(error);
         }
 
-        const { data } = await axios.post(
-          `${BASE_URL}/auth/refresh`,
-          {
-            refreshToken,
-          },
-        );
-
-        setTokens(
-          data.accessToken,
-          data.refreshToken,
-          data.sessionId,
-        );
-
+        const { data } = await axios.post(`${BASE_URL}/auth/refresh`, {
+          refreshToken,
+        });
+        setTokens(data.accessToken, data.refreshToken, data.sessionId);
         processQueue(null, data.accessToken);
-
         if (originalRequest.headers) {
           originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
         }
-
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-
         useAdminAuthStore.getState().clear();
-
-        if (typeof window !== 'undefined') {
-          window.location.href = '/login';
-        }
-
+        if (typeof window !== 'undefined') window.location.href = '/login';
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
@@ -223,7 +118,87 @@ api.interceptors.response.use(
 );
 
 // ─────────────────────────────────────────────────────────────
-// AUTH ACTIONS
+// TYPES
+// ─────────────────────────────────────────────────────────────
+
+export interface ProductVariant {
+  id: string;
+  sku: string;
+  size: string;
+  price: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  description?: string;
+  status: 'ACTIVE' | 'DISCONTINUED';
+  category: string;
+  sizeRunMin: number | null;
+  sizeRunMax: number | null;
+  pairingRuleApplies: boolean;
+  pairingLeniencyEnabled: boolean;
+  variants: ProductVariant[];
+}
+
+// Warehouse global inventory — grouped by product, per-variant counts.
+export interface GlobalInventoryVariant {
+  variantId: string;
+  sku: string;
+  size: string;
+  pairCount: number;
+  reservedPairs: number;
+  availablePairs: number;
+}
+
+export interface GlobalInventoryItem {
+  productId: string;
+  productName: string;
+  variants: GlobalInventoryVariant[];
+}
+
+// Branch shelf stock — per-variant loose pair counts.
+export interface ShelfStockItem {
+  id: string;
+  variantId: string;
+  pairCount: number;
+  reservedPairs: number;
+  lowStockThreshold: number;
+  variant: { sku: string; size: string; product: { name: string } };
+}
+
+export interface PriceData {
+  own: { id: string; amount: string } | null;
+  inherited: { id: string; amount: string } | null;
+  effectiveAmount: string | null;
+  isInherited: boolean;
+  primaryBranchId: string;
+}
+
+export interface LowStockAlert {
+  type: 'branch' | 'global';
+  branchId: string;
+  locationId: string;
+  variantId: string;
+  productId: string;
+  productName: string;
+  variantSku: string;
+  size: string;
+  pairCount: number;
+  reservedPairs: number;
+  availablePairs: number;
+  threshold: number;
+  deficit: number;
+}
+
+export interface MirrorInfo {
+  size: number;
+  mirrorSize: number | null;
+  isFree: boolean;
+}
+
+// ─────────────────────────────────────────────────────────────
+// AUTH
 // ─────────────────────────────────────────────────────────────
 
 export async function adminLogin(params: {
@@ -233,71 +208,19 @@ export async function adminLogin(params: {
   deviceFingerprint: string;
   platform: string;
 }) {
-  console.warn('🧱 [STEP 1]: Starting Admin Login...');
-
-  try {
-    const response = await api.post('/auth/login', params);
-
-    console.warn(
-      '🧱 [STEP 2]: Response received. Extracting tokens...',
-    );
-
-    const {
-      accessToken,
-      refreshToken,
-      sessionId,
-    } = response.data;
-
-    console.warn(
-      '🧱 [STEP 3]: Updating local storage/store...',
-    );
-
-    useAdminAuthStore.getState().setTokens(
-      accessToken,
-      refreshToken,
-      sessionId,
-    );
-
-    console.warn('🏁 [FINISH]: Login Successful.');
-
-    return response.data;
-  } catch (error: any) {
-    console.group('🔥 [LOGIN CRITICAL ERROR]');
-
-    if (error.response?.status === 401) {
-      console.error(
-        '❌ REASON: Invalid credentials provided.',
-      );
-    } else if (error.code === 'ECONNABORTED') {
-      console.error(
-        '❌ REASON: Request timeout. Server is slow or unreachable.',
-      );
-    } else {
-      console.error('❌ REASON:', error.message);
-    }
-
-    console.groupEnd();
-
-    throw error;
-  }
+  const response = await api.post('/auth/login', params);
+  const { accessToken, refreshToken, sessionId } = response.data;
+  useAdminAuthStore.getState().setTokens(accessToken, refreshToken, sessionId);
+  return response.data;
 }
 
 export async function adminLogout() {
-  const {
-    sessionId,
-    accessToken,
-    clear,
-  } = useAdminAuthStore.getState();
-
+  const { sessionId, accessToken, clear } = useAdminAuthStore.getState();
   try {
     await api.post(
       '/auth/logout',
       { sessionId },
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      },
+      { headers: { Authorization: `Bearer ${accessToken}` } },
     );
   } finally {
     clear();
@@ -314,28 +237,15 @@ export async function fetchOrders(params?: {
   limit?: number;
   offset?: number;
 }) {
-  const { data } = await api.get('/orders', {
-    params,
-  });
-
-  return data as {
-    orders: any[];
-    total: number;
-  };
+  const { data } = await api.get('/orders', { params });
+  return data as { orders: any[]; total: number };
 }
 
 export async function updateOrderStatus(
   orderId: string,
-  payload: {
-    status: string;
-    reason?: string;
-  },
+  payload: { status: string; reason?: string },
 ) {
-  const { data } = await api.patch(
-    `/orders/${orderId}/approve`,
-    payload,
-  );
-
+  const { data } = await api.patch(`/orders/${orderId}/approve`, payload);
   return data;
 }
 
@@ -348,27 +258,20 @@ export async function fetchProducts(params?: {
   limit?: number;
   offset?: number;
 }) {
-  const { data } = await api.get('/products', {
-    params,
-  });
-
-  return data as {
-    products: any[];
-    total: number;
-  };
+  const { data } = await api.get('/products', { params });
+  return data as { products: Product[]; total: number };
 }
 
 export async function createProduct(payload: {
   sku: string;
   name: string;
   description?: string;
+  price: number;
+  sizeRunMin?: number;
+  sizeRunMax?: number;
 }) {
-  const { data } = await api.post(
-    '/products',
-    payload,
-  );
-
-  return data;
+  const { data } = await api.post('/products', payload);
+  return data as Product;
 }
 
 export async function updateProduct(
@@ -376,63 +279,60 @@ export async function updateProduct(
   payload: {
     name?: string;
     description?: string;
+    sizeRunMin?: number;
+    sizeRunMax?: number;
+    pairingRuleApplies?: boolean;
+    pairingLeniencyEnabled?: boolean;
   },
 ) {
-  const { data } = await api.patch(
-    `/products/${id}`,
-    payload,
-  );
+  const { data } = await api.patch(`/products/${id}`, payload);
+  return data as Product;
+}
 
+export async function updateVariantPrice(variantId: string, price: number) {
+  const { data } = await api.patch(`/products/variants/${variantId}/price`, {
+    price,
+  });
   return data;
 }
 
 export async function discontinueProduct(id: string) {
-  const { data } = await api.patch(
-    `/products/${id}/discontinue`,
-  );
-
+  const { data } = await api.patch(`/products/${id}/discontinue`);
   return data;
 }
 
 export async function reactivateProduct(id: string) {
-  const { data } = await api.patch(
-    `/products/${id}/reactivate`,
-  );
-
+  const { data } = await api.patch(`/products/${id}/reactivate`);
   return data;
 }
 
+export async function fetchPairingMap(productId: string) {
+  const { data } = await api.get(`/pairing/map/${productId}`);
+  return data as MirrorInfo[];
+}
+
 // ─────────────────────────────────────────────────────────────
-// GLOBAL INVENTORY
+// GLOBAL INVENTORY (warehouse)
 // ─────────────────────────────────────────────────────────────
 
 export async function fetchGlobalInventory(params?: {
   limit?: number;
   offset?: number;
 }) {
-  const { data } = await api.get(
-    '/global-inventory',
-    { params },
-  );
-
-  return data as {
-    items: any[];
-    total: number;
-  };
+  const { data } = await api.get('/global-inventory', { params });
+  return data as { items: GlobalInventoryItem[]; total: number };
 }
 
+// Add warehouse stock for a specific variant (size).
+// variantId replaces the old productId — stock is per size now.
 export async function addGlobalStock(
-  productId: string,
-  payload: {
-    quantity: number;
-    reason?: string;
-  },
+  variantId: string,
+  payload: { quantity: number; reason?: string },
 ) {
   const { data } = await api.post(
-    `/global-inventory/${productId}/add-stock`,
+    `/global-inventory/${variantId}/add-stock`,
     payload,
   );
-
   return data;
 }
 
@@ -440,30 +340,27 @@ export async function addGlobalStock(
 // TRANSFERS
 // ─────────────────────────────────────────────────────────────
 
+// Transfer pairs from warehouse (or a branch) to a destination branch shelf.
+// variantId replaces productId — transfers are per size.
 export async function transferToBranch(payload: {
-  productId: string;
-  destinationBranchId?: string;
+  variantId: string;
+  destinationBranchId: string;
+  sourceBranchId?: string;
   quantity: number;
   reason?: string;
 }) {
-  const { data } = await api.post(
-    '/transfers',
-    payload,
-  );
-
+  const { data } = await api.post('/transfers', payload);
   return data;
 }
 
 // ─────────────────────────────────────────────────────────────
-// BRANCH INVENTORY
+// BRANCH / SHELF INVENTORY
 // ─────────────────────────────────────────────────────────────
 
-export async function fetchBranchInventory() {
-  const { data } = await api.get(
-    '/branch-inventory',
-  );
-
-  return data as any[];
+// Returns loose shelf stock (pairs) for a branch, per variant.
+export async function fetchShelfStock(branchId: string) {
+  const { data } = await api.get(`/inventory/${branchId}`);
+  return data as ShelfStockItem[];
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -473,28 +370,18 @@ export async function fetchBranchInventory() {
 export async function fetchPrimaryBranch(): Promise<{
   primaryBranchId: string;
 }> {
-  const { data } = await api.get(
-    '/pricing/config/primary-branch',
-  );
-
+  const { data } = await api.get('/pricing/config/primary-branch');
   return data;
 }
 
-export async function fetchEffectivePrice(
-  branchId: string,
-  productId: string,
-) {
+// Pricing is still keyed to productId in the pricing-service.
+// This will be updated in a later phase when pricing-service is
+// migrated to variant-level pricing.
+export async function fetchEffectivePrice(branchId: string, productId: string) {
   const { data } = await api.get(
     `/pricing/${branchId}/${productId}/effective`,
   );
-
-  return data as {
-    own: any;
-    inherited: any;
-    effectiveAmount: string | null;
-    isInherited: boolean;
-    primaryBranchId: string;
-  };
+  return data as PriceData;
 }
 
 export async function createPrice(payload: {
@@ -504,26 +391,15 @@ export async function createPrice(payload: {
   branchId?: string;
   reason?: string;
 }) {
-  const { data } = await api.post(
-    '/pricing',
-    payload,
-  );
-
+  const { data } = await api.post('/pricing', payload);
   return data;
 }
 
 export async function updatePrice(
   priceId: string,
-  payload: {
-    amount: number;
-    reason?: string;
-  },
+  payload: { amount: number; reason?: string },
 ) {
-  const { data } = await api.patch(
-    `/pricing/${priceId}`,
-    payload,
-  );
-
+  const { data } = await api.patch(`/pricing/${priceId}`, payload);
   return data;
 }
 
@@ -531,65 +407,41 @@ export async function updatePrice(
 // LOW STOCK ALERTS
 // ─────────────────────────────────────────────────────────────
 
-export interface LowStockAlert {
-  type: 'branch' | 'global';
-  branchId?: string;
-  productId: string;
-  productName: string;
-  productSku: string;
-  availableQuantity: number;
-  reservedQuantity: number;
-  freeQuantity: number;
-  threshold: number;
-  deficit: number;
-}
-
-export async function fetchLowStockAlerts(
-  branchId: string,
-): Promise<{
+export async function fetchLowStockAlerts(branchId: string): Promise<{
   branch: LowStockAlert[];
   global: LowStockAlert[];
 }> {
-  const [branchRes, globalRes] =
-    await Promise.allSettled([
-      api.get(`/inventory/alerts/${branchId}`),
-      api.get('/inventory/alerts/global'),
-    ]);
+  const [branchRes, globalRes] = await Promise.allSettled([
+    api.get(`/inventory/alerts/${branchId}`),
+    api.get('/inventory/alerts/global'),
+  ]);
 
   return {
-    branch:
-      branchRes.status === 'fulfilled'
-        ? branchRes.value.data
-        : [],
-
-    global:
-      globalRes.status === 'fulfilled'
-        ? globalRes.value.data
-        : [],
+    branch: branchRes.status === 'fulfilled' ? branchRes.value.data : [],
+    global: globalRes.status === 'fulfilled' ? globalRes.value.data : [],
   };
 }
 
-export async function updateBranchThreshold(
+// Thresholds are now per-variant, not per-product.
+export async function updateShelfThreshold(
   branchId: string,
-  productId: string,
+  variantId: string,
   threshold: number,
 ) {
   const { data } = await api.patch(
-    `/inventory/threshold/${branchId}/${productId}`,
+    `/inventory/threshold/${branchId}/${variantId}`,
     { threshold },
   );
-
   return data;
 }
 
-export async function updateGlobalThreshold(
-  productId: string,
+export async function updateWarehouseThreshold(
+  variantId: string,
   threshold: number,
 ) {
   const { data } = await api.patch(
-    `/inventory/threshold/global/${productId}`,
+    `/inventory/threshold/global/${variantId}`,
     { threshold },
   );
-
   return data;
 }
