@@ -18,20 +18,34 @@ export class GlobalInventoryController {
     });
   }
 
-  @Get(':productId')
-  async getGlobalInventory(@Param('productId') productId: string) {
+  // Returns warehouse stock for all variants of a product.
+  @Get('product/:productId')
+  async getByProduct(@Param('productId') productId: string) {
     return this.globalInventoryService.findByProductId(productId);
   }
 
-  // Add warehouse stock to a product globally
-  @Post(':productId/add-stock')
+  // Returns warehouse stock for a specific variant (size).
+  @Get('variant/:variantId')
+  async getByVariant(@Param('variantId') variantId: string) {
+    return this.globalInventoryService.findByVariantId(variantId);
+  }
+
+  // Add warehouse stock for a specific variant.
+  // Route changed: :productId → :variantId — stock is per size, not per product.
+  @Post(':variantId/add-stock')
   async addStock(
-    @Param('productId') productId: string,
+    @Param('variantId') variantId: string,
     @Body() body: { quantity: number; performedBy: string; reason?: string },
   ) {
     return this.globalInventoryService.addGlobalStock({
-      productId,
+      variantId,
       ...body,
     });
+  }
+
+  // Low stock alerts for the warehouse.
+  @Get('alerts')
+  async getWarehouseAlerts() {
+    return this.globalInventoryService.getWarehouseLowStockAlerts();
   }
 }

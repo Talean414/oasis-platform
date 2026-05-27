@@ -5,16 +5,16 @@ import { InventoryService } from '../services/inventory.service';
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 
+  // Returns all shelf stock for a branch (loose pairs per variant).
   @Get(':branchId')
-  async getBranchInventory(@Param('branchId') branchId: string) {
-    return this.inventoryService.getAllBranchInventory(branchId);
+  async getBranchShelfStock(@Param('branchId') branchId: string) {
+    return this.inventoryService.getAllShelfStock(branchId);
   }
 
-  // ── Low Stock Alerts ──────────────────────────────────────────────────────
-
-  // NOTE: static routes MUST be declared before parameterized ones.
+  // ── Low stock alerts ──────────────────────────────────────────────────────
+  // NOTE: static routes MUST be declared before parameterised ones.
   // /inventory/alerts/global must come before /inventory/:branchId
-  // or Express matches 'alerts' as branchId and 'global' as productId.
+  // or Express matches 'alerts' as branchId.
 
   @Get('alerts/global')
   async getGlobalAlerts() {
@@ -26,22 +26,31 @@ export class InventoryController {
     return this.inventoryService.getBranchLowStockAlerts(branchId);
   }
 
-  // ── Threshold Management ──────────────────────────────────────────────────
+  // ── Threshold management ──────────────────────────────────────────────────
+  // Thresholds are now per-variant, not per-product.
+  // Route params updated: productId → variantId.
 
-  @Patch('threshold/global/:productId')
-  async updateGlobalThreshold(
-    @Param('productId') productId: string,
+  @Patch('threshold/global/:variantId')
+  async updateWarehouseThreshold(
+    @Param('variantId') variantId: string,
     @Body() body: { threshold: number },
   ) {
-    return this.inventoryService.updateGlobalThreshold(productId, body.threshold);
+    return this.inventoryService.updateWarehouseThreshold(variantId, body.threshold);
   }
 
-  @Patch('threshold/:branchId/:productId')
+  @Patch('threshold/:branchId/:variantId')
   async updateBranchThreshold(
     @Param('branchId') branchId: string,
-    @Param('productId') productId: string,
+    @Param('variantId') variantId: string,
     @Body() body: { threshold: number },
   ) {
-    return this.inventoryService.updateBranchThreshold(branchId, productId, body.threshold);
+    return this.inventoryService.updateShelfThreshold(branchId, variantId, body.threshold);
+  }
+
+  // ── Cross-branch availability (storefront use) ────────────────────────────
+
+  @Get('availability/:variantId')
+  async getCrossBranchAvailability(@Param('variantId') variantId: string) {
+    return this.inventoryService.getCrossBranchAvailability(variantId);
   }
 }
