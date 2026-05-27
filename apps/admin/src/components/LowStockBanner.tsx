@@ -26,7 +26,6 @@ export function LowStockBanner({
   const [editingVal, setEditingVal] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
 
-  // Re-show banner when new alerts come in after dismissal
   useEffect(() => {
     if (alerts.length > 0) setDismissed(false);
   }, [alerts.length]);
@@ -36,8 +35,9 @@ export function LowStockBanner({
   const branchAlerts = alerts.filter((a) => a.type === 'branch');
   const globalAlerts = alerts.filter((a) => a.type === 'global');
 
+  // Key is now variantId-based — each size at each location is distinct.
   function alertKey(alert: LowStockAlert) {
-    return `${alert.type}-${alert.productId}-${alert.branchId ?? 'global'}`;
+    return `${alert.type}-${alert.variantId}-${alert.branchId}`;
   }
 
   async function handleSaveThreshold(alert: LowStockAlert) {
@@ -57,7 +57,7 @@ export function LowStockBanner({
 
   return (
     <div className={styles.banner}>
-      {/* ── Summary row ── */}
+      {/* Summary row */}
       <div className={styles.summary}>
         <div className={styles.summaryLeft}>
           <span className={styles.icon}>⚠</span>
@@ -65,63 +65,46 @@ export function LowStockBanner({
             <strong>{alerts.length}</strong> low stock alert{alerts.length !== 1 ? 's' : ''}
             {branchAlerts.length > 0 && globalAlerts.length > 0 && (
               <span className={styles.breakdown}>
-                {' '}·{' '}
-                {branchAlerts.length} branch, {globalAlerts.length} global
+                {' '}· {branchAlerts.length} branch, {globalAlerts.length} warehouse
               </span>
             )}
           </span>
         </div>
-
         <div className={styles.summaryRight}>
           <button className={styles.toggleBtn} onClick={() => setExpanded((v) => !v)}>
             {expanded ? 'Hide details ▲' : 'Show details ▼'}
           </button>
-          <button className={styles.refreshBtn} onClick={onRefresh} title="Refresh alerts">
-            ↻
-          </button>
-          <button
-            className={styles.dismissBtn}
-            onClick={() => setDismissed(true)}
-            title="Dismiss"
-          >
-            ✕
-          </button>
+          <button className={styles.refreshBtn} onClick={onRefresh} title="Refresh alerts">↻</button>
+          <button className={styles.dismissBtn} onClick={() => setDismissed(true)} title="Dismiss">✕</button>
         </div>
       </div>
 
-      {/* ── Expanded alert list ── */}
+      {/* Expanded alert list */}
       {expanded && (
         <div className={styles.alertList}>
-          {/* Branch alerts */}
+
+          {/* Branch shelf alerts */}
           {branchAlerts.length > 0 && (
             <div className={styles.alertGroup}>
-              <div className={styles.groupLabel}>Branch stock</div>
+              <div className={styles.groupLabel}>Branch shelf</div>
               {branchAlerts.map((alert) => {
                 const key = alertKey(alert);
                 const isEditing = editingId === key;
                 const isSaving = savingId === key;
-
                 return (
                   <div key={key} className={styles.alertRow}>
                     <div className={styles.alertInfo}>
-                      <span className={styles.alertSku}>{alert.productSku}</span>
+                      <span className={styles.alertSku}>{alert.variantSku}</span>
                       <span className={styles.alertName}>{alert.productName}</span>
+                      <span className={styles.alertSku}>size {alert.size}</span>
                       <span className={styles.alertBranch}>{alert.branchId}</span>
                     </div>
-
                     <div className={styles.alertStats}>
-                      <span className={styles.alertFree}>
-                        {alert.freeQuantity} free
-                      </span>
+                      <span className={styles.alertFree}>{alert.availablePairs} pairs free</span>
                       <span className={styles.alertSep}>·</span>
-                      <span className={styles.alertThreshold}>
-                        threshold: {alert.threshold}
-                      </span>
-                      <span className={styles.alertDeficit}>
-                        −{alert.deficit} below
-                      </span>
+                      <span className={styles.alertThreshold}>threshold: {alert.threshold}</span>
+                      <span className={styles.alertDeficit}>−{alert.deficit} below</span>
                     </div>
-
                     <div className={styles.alertActions}>
                       {isEditing ? (
                         <>
@@ -151,10 +134,7 @@ export function LowStockBanner({
                       ) : (
                         <button
                           className={styles.editThresholdBtn}
-                          onClick={() => {
-                            setEditingId(key);
-                            setEditingVal(String(alert.threshold));
-                          }}
+                          onClick={() => { setEditingId(key); setEditingVal(String(alert.threshold)); }}
                         >
                           ✎ Threshold
                         </button>
@@ -166,7 +146,7 @@ export function LowStockBanner({
             </div>
           )}
 
-          {/* Global alerts */}
+          {/* Warehouse alerts */}
           {globalAlerts.length > 0 && (
             <div className={styles.alertGroup}>
               <div className={styles.groupLabel}>Global warehouse</div>
@@ -174,28 +154,20 @@ export function LowStockBanner({
                 const key = alertKey(alert);
                 const isEditing = editingId === key;
                 const isSaving = savingId === key;
-
                 return (
                   <div key={key} className={styles.alertRow}>
                     <div className={styles.alertInfo}>
-                      <span className={styles.alertSku}>{alert.productSku}</span>
+                      <span className={styles.alertSku}>{alert.variantSku}</span>
                       <span className={styles.alertName}>{alert.productName}</span>
-                      <span className={styles.alertGlobalBadge}>global</span>
+                      <span className={styles.alertSku}>size {alert.size}</span>
+                      <span className={styles.alertGlobalBadge}>warehouse</span>
                     </div>
-
                     <div className={styles.alertStats}>
-                      <span className={styles.alertFree}>
-                        {alert.availableQuantity} total
-                      </span>
+                      <span className={styles.alertFree}>{alert.availablePairs} pairs</span>
                       <span className={styles.alertSep}>·</span>
-                      <span className={styles.alertThreshold}>
-                        threshold: {alert.threshold}
-                      </span>
-                      <span className={styles.alertDeficit}>
-                        −{alert.deficit} below
-                      </span>
+                      <span className={styles.alertThreshold}>threshold: {alert.threshold}</span>
+                      <span className={styles.alertDeficit}>−{alert.deficit} below</span>
                     </div>
-
                     <div className={styles.alertActions}>
                       {isEditing ? (
                         <>
@@ -225,10 +197,7 @@ export function LowStockBanner({
                       ) : (
                         <button
                           className={styles.editThresholdBtn}
-                          onClick={() => {
-                            setEditingId(key);
-                            setEditingVal(String(alert.threshold));
-                          }}
+                          onClick={() => { setEditingId(key); setEditingVal(String(alert.threshold)); }}
                         >
                           ✎ Threshold
                         </button>
