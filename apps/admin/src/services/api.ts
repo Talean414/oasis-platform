@@ -128,6 +128,20 @@ export interface ProductVariant {
   price: string;
 }
 
+
+export interface ProductSizeGroup {
+  id: string;
+  productId: string;
+  name: string;
+  sizeRunMin: number;
+  sizeRunMax: number;
+  pairingRuleApplies: boolean;
+  pairingLeniencyEnabled: boolean;
+  leniencyScope: 'PER_MIRROR_PAIR' | 'WHOLE_RUN';
+  variants: ProductVariant[];
+  sizeGroups: ProductSizeGroup[];
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -401,6 +415,44 @@ export async function updatePrice(
 ) {
   const { data } = await api.patch(`/pricing/${priceId}`, payload);
   return data;
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// SIZE GROUPS
+// ─────────────────────────────────────────────────────────────
+
+export async function createSizeGroup(
+  productId: string,
+  payload: {
+    name: string;
+    sizeRunMin: number;
+    sizeRunMax: number;
+    price: number;
+    pairingRuleApplies?: boolean;
+    pairingLeniencyEnabled?: boolean;
+    leniencyScope?: 'PER_MIRROR_PAIR' | 'WHOLE_RUN';
+  },
+) {
+  const { data } = await api.post(`/products/${productId}/size-groups`, payload);
+  return data as ProductSizeGroup;
+}
+
+export async function listSizeGroups(productId: string) {
+  const { data } = await api.get(`/products/${productId}/size-groups`);
+  return data as ProductSizeGroup[];
+}
+
+export async function updateSizeGroup(
+  groupId: string,
+  payload: {
+    pairingRuleApplies?: boolean;
+    pairingLeniencyEnabled?: boolean;
+    leniencyScope?: 'PER_MIRROR_PAIR' | 'WHOLE_RUN';
+  },
+) {
+  const { data } = await api.patch(`/products/size-groups/${groupId}`, payload);
+  return data as ProductSizeGroup;
 }
 
 // ─────────────────────────────────────────────────────────────

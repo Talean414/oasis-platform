@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -14,6 +15,8 @@ import { ProductsService } from '../services/products.service';
 @Controller('products')
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
+
+  // ─── Products ─────────────────────────────────────────────────────────────
 
   @Post()
   async createProduct(@Body() dto: CreateProductDto) {
@@ -46,7 +49,15 @@ export class ProductsController {
   @Patch(':id')
   async updateProduct(
     @Param('id') id: string,
-    @Body() dto: { name?: string; description?: string },
+    @Body()
+    dto: {
+      name?: string;
+      description?: string;
+      sizeRunMin?: number;
+      sizeRunMax?: number;
+      pairingRuleApplies?: boolean;
+      pairingLeniencyEnabled?: boolean;
+    },
   ) {
     return this.productsService.updateProduct(id, dto);
   }
@@ -59,5 +70,47 @@ export class ProductsController {
   @Patch(':id/reactivate')
   async reactivateProduct(@Param('id') id: string) {
     return this.productsService.reactivateProduct(id);
+  }
+
+  // ─── Size groups ──────────────────────────────────────────────────────────
+
+  @Post(':id/size-groups')
+  async createSizeGroup(
+    @Param('id') productId: string,
+    @Body()
+    dto: {
+      name: string;
+      sizeRunMin: number;
+      sizeRunMax: number;
+      price: number;
+      pairingRuleApplies?: boolean;
+      pairingLeniencyEnabled?: boolean;
+      leniencyScope?: 'PER_MIRROR_PAIR' | 'WHOLE_RUN';
+    },
+  ) {
+    return this.productsService.createSizeGroup(productId, dto);
+  }
+
+  @Get(':id/size-groups')
+  async listSizeGroups(@Param('id') productId: string) {
+    return this.productsService.listSizeGroups(productId);
+  }
+
+  @Patch('size-groups/:groupId')
+  async updateSizeGroup(
+    @Param('groupId') groupId: string,
+    @Body()
+    dto: {
+      pairingRuleApplies?: boolean;
+      pairingLeniencyEnabled?: boolean;
+      leniencyScope?: 'PER_MIRROR_PAIR' | 'WHOLE_RUN';
+    },
+  ) {
+    return this.productsService.updateSizeGroup(groupId, dto);
+  }
+
+  @Delete('size-groups/:groupId')
+  async deleteSizeGroup(@Param('groupId') groupId: string) {
+    return this.productsService.deleteSizeGroup(groupId);
   }
 }

@@ -634,48 +634,85 @@ export function CalculatorScreen() {
               </Pressable>
             </View>
 
-            {/* Size selector */}
-            {staged.product.variants.length > 0 && (
-              <View>
-                <Text style={styles.sizeSelectorLabel}>Size</Text>
-                <View style={styles.sizeGrid}>
-                  {staged.product.variants
-                    .filter((v) => v.size !== 'DEFAULT')
-                    .sort((a, b) => parseFloat(a.size) - parseFloat(b.size))
-                    .map((v) => (
-                      <TouchableOpacity
-                        key={v.id}
-                        style={[
-                          styles.sizeChip,
-                          staged.selectedVariant?.id === v.id && styles.sizeChipSelected,
-                        ]}
-                        onPress={() => handleSelectVariant(v)}
-                      >
-                        <Text style={[
-                          styles.sizeChipText,
-                          staged.selectedVariant?.id === v.id && styles.sizeChipTextSelected,
-                        ]}>
-                          {v.size}
-                        </Text>
-                      </TouchableOpacity>
+            {/* Size selector — grouped by size group */}
+            {staged.product.variants.length > 0 && (() => {
+              const hasRealSizes = staged.product.variants.some((v) => v.size !== 'DEFAULT');
+              const sizeGroups = staged.product.sizeGroups ?? [];
+
+              if (!hasRealSizes) {
+                // No size groups configured yet — show nothing, force selection
+                return (
+                  <View>
+                    <Text style={[styles.sizeSelectorLabel, { color: C.amber }]}>
+                      No sizes configured — contact admin
+                    </Text>
+                  </View>
+                );
+              }
+
+              if (sizeGroups.length > 0) {
+                // Show variants grouped by size group
+                return (
+                  <View style={{ gap: 12 }}>
+                    {sizeGroups.map((group) => (
+                      <View key={group.id}>
+                        <Text style={styles.sizeSelectorLabel}>{group.name}</Text>
+                        <View style={styles.sizeGrid}>
+                          {group.variants
+                            .sort((a, b) => parseFloat(a.size) - parseFloat(b.size))
+                            .map((v) => (
+                              <TouchableOpacity
+                                key={v.id}
+                                style={[
+                                  styles.sizeChip,
+                                  staged.selectedVariant?.id === v.id && styles.sizeChipSelected,
+                                ]}
+                                onPress={() => handleSelectVariant(v)}
+                              >
+                                <Text style={[
+                                  styles.sizeChipText,
+                                  staged.selectedVariant?.id === v.id && styles.sizeChipTextSelected,
+                                ]}>
+                                  {v.size}
+                                </Text>
+                              </TouchableOpacity>
+                            ))}
+                        </View>
+                      </View>
                     ))}
-                  {/* If only DEFAULT variant exists */}
-                  {staged.product.variants.every((v) => v.size === 'DEFAULT') && (
-                    staged.product.variants.map((v) => (
-                      <TouchableOpacity
-                        key={v.id}
-                        style={[styles.sizeChip, staged.selectedVariant?.id === v.id && styles.sizeChipSelected]}
-                        onPress={() => handleSelectVariant(v)}
-                      >
-                        <Text style={[styles.sizeChipText, staged.selectedVariant?.id === v.id && styles.sizeChipTextSelected]}>
-                          Default
-                        </Text>
-                      </TouchableOpacity>
-                    ))
-                  )}
+                  </View>
+                );
+              }
+
+              // Fallback: flat list of non-DEFAULT variants
+              return (
+                <View>
+                  <Text style={styles.sizeSelectorLabel}>Size</Text>
+                  <View style={styles.sizeGrid}>
+                    {staged.product.variants
+                      .filter((v) => v.size !== 'DEFAULT')
+                      .sort((a, b) => parseFloat(a.size) - parseFloat(b.size))
+                      .map((v) => (
+                        <TouchableOpacity
+                          key={v.id}
+                          style={[
+                            styles.sizeChip,
+                            staged.selectedVariant?.id === v.id && styles.sizeChipSelected,
+                          ]}
+                          onPress={() => handleSelectVariant(v)}
+                        >
+                          <Text style={[
+                            styles.sizeChipText,
+                            staged.selectedVariant?.id === v.id && styles.sizeChipTextSelected,
+                          ]}>
+                            {v.size}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                  </View>
                 </View>
-              </View>
-            )}
+              );
+            })()}
 
             <View style={styles.stagedPriceRow}>
               <Text style={styles.stagedPriceLabel}>Wholesale</Text>

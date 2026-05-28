@@ -1,6 +1,6 @@
 import {
-    Injectable,
-    NotFoundException
+  Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { LeniencyScope } from '@oasis/prisma-inventory';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -10,7 +10,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 export interface SizeEntry {
   variantId: string;
   size: number;
-  availablePairs: number; // pairCount - reservedPairs at the selling shelf
+  availablePairs: number;
 }
 
 export interface BasketItem {
@@ -26,7 +26,7 @@ export interface PairingValidationResult {
 
 export interface MirrorInfo {
   size: number;
-  mirrorSize: number | null; // null = this size is free (no mirror obligation)
+  mirrorSize: number | null;
   isFree: boolean;
 }
 
@@ -38,23 +38,12 @@ export class PairingService {
 
   // ─── Mirror computation ───────────────────────────────────────────────────
 
-  // Returns the mirror size for a given size in a run, or null if free.
-  //
-  // Algorithm: pair ends inward.
-  //   Run [36,37,38,39,40,41] → pairs: 36↔41, 37↔40, free: 38, 39
-  //   Run [22,23,24,25,26]    → pairs: 22↔26, 23↔25, free: 24
-  //
-  // "Free" = the exact middle of an odd-length run. Even-length runs have
-  // no middle — every size has a mirror (confirmed: 38 and 39 are each
-  // individually free in a 36–41 run, meaning they are NOT paired with
-  // each other — they are each self-free).
+  // Pairs ends inward. Free = middle of odd-length run, or both middle
+  // sizes in an even-length run (confirmed: 38 and 39 are each free in 36–41).
   getMirrorSize(size: number, runMin: number, runMax: number): MirrorInfo {
     const runLength = runMax - runMin + 1;
-    const position = size - runMin; // 0-indexed position in the run
-
-    // For even-length runs: every position has a mirror.
-    // For odd-length runs: the exact middle position is free.
-    const middlePosition = (runLength - 1) / 2; // e.g. run of 6 → 2.5 (no exact middle)
+    const position = size - runMin;
+    const middlePosition = (runLength - 1) / 2;
 
     const isExactMiddle =
       runLength % 2 === 1 && position === Math.floor(middlePosition);
@@ -63,54 +52,27 @@ export class PairingService {
       return { size, mirrorSize: null, isFree: true };
     }
 
-    // Mirror = the size at the symmetric position from the other end.
     const mirrorPosition = runLength - 1 - position;
-    const mirrorSize = runMin + mirrorPosition;
-
-    // A size is "free" if its mirror position is itself (can't happen in
-    // even runs, only in the exact middle of odd runs — already handled).
-    // For even-length runs with two middle sizes (e.g. 38 and 39 in 36–41):
-    // each mirrors the OTHER end, not each other. 38 is at position 2,
-    // mirror is position 3 = 39... wait — let's recheck with the confirmed rule.
-    //
-    // Confirmed by owner: in run 36–41 (positions 0–5):
-    //   pos 0 (36) ↔ pos 5 (41)
-    //   pos 1 (37) ↔ pos 4 (40)
-    //   pos 2 (38) → FREE individually
-    //   pos 3 (39) → FREE individually
-    //
-    // This means in a 6-size even run, the two middle positions (2 and 3)
-    // are BOTH free — they do not pair with each other.
-    // Middle zone = positions where the mirror would be the other middle.
-    // Detect: if mirrorPosition is also a "middle" position.
     const lowerMiddle = Math.floor((runLength - 1) / 2);
     const upperMiddle = Math.ceil((runLength - 1) / 2);
-    const isInMiddleZone =
-      position >= lowerMiddle && position <= upperMiddle;
+    const isInMiddleZone = position >= lowerMiddle && position <= upperMiddle;
     const mirrorIsInMiddleZone =
       mirrorPosition >= lowerMiddle && mirrorPosition <= upperMiddle;
 
     if (isInMiddleZone && mirrorIsInMiddleZone && position !== mirrorPosition) {
-      // Both this size and its geometric mirror are in the middle zone —
-      // treat both as free (confirmed behaviour for 38 and 39 in 36–41).
       return { size, mirrorSize: null, isFree: true };
     }
 
+    const mirrorSize = runMin + mirrorPosition;
     return { size, mirrorSize, isFree: false };
   }
 
   // ─── Leniency check ───────────────────────────────────────────────────────
 
-  // Determines whether a size may sell solo under the leniency clause.
-  // Leniency applies when pairingLeniencyEnabled = true and the size is on
-  // the ABUNDANT side of its mirror pair in the current shelf counts.
-  //
-  // leniencyScope = PER_MIRROR_PAIR (default): compare this pair only.
-  // leniencyScope = WHOLE_RUN: compare totals across the entire run.
   canSellSolo(params: {
     size: number;
     mirrorSize: number;
-    shelfCounts: Map<number, number>; // size → available pairs
+    shelfCounts: Map<number, number>;
     leniencyScope: LeniencyScope;
     runMin: number;
     runMax: number;
@@ -121,39 +83,128 @@ export class PairingService {
     if (leniencyScope === LeniencyScope.PER_MIRROR_PAIR) {
       const thisCount = shelfCounts.get(size) ?? 0;
       const mirrorCount = shelfCounts.get(mirrorSize) ?? 0;
-      // Abundant side: this size has strictly more pairs than its mirror.
       return thisCount > mirrorCount;
     }
 
-    // WHOLE_RUN: sum all sizes on each "side" of the run centre.
-    const runLength = runMax - runMin + 1;
     const centre = (runMin + runMax) / 2;
-
     let lowerTotal = 0;
     let upperTotal = 0;
-
     for (let s = runMin; s <= runMax; s++) {
       const count = shelfCounts.get(s) ?? 0;
       if (s < centre) lowerTotal += count;
       else if (s > centre) upperTotal += count;
-      // Exact centre (odd-length run middle) is free — not counted either side.
     }
-
     const sizeIsLowerHalf = size < centre;
     return sizeIsLowerHalf
-      ? lowerTotal > upperTotal   // lower half abundant → lower may sell solo
-      : upperTotal > lowerTotal;  // upper half abundant → upper may sell solo
+      ? lowerTotal > upperTotal
+      : upperTotal > lowerTotal;
+  }
+
+  // ─── Validate one size group's basket slice ───────────────────────────────
+
+  private async validateGroupSlice(params: {
+    groupId: string;
+    locationId: string;
+    basketBySize: Map<number, number>;
+    sizeRunMin: number;
+    sizeRunMax: number;
+    pairingRuleApplies: boolean;
+    pairingLeniencyEnabled: boolean;
+    leniencyScope: LeniencyScope;
+    groupName: string;
+    productId: string;
+  }): Promise<{ errors: string[]; warnings: string[] }> {
+    const {
+      locationId,
+      basketBySize,
+      sizeRunMin,
+      sizeRunMax,
+      pairingRuleApplies,
+      pairingLeniencyEnabled,
+      leniencyScope,
+      groupName,
+      groupId,
+    } = params;
+
+    const errors: string[] = [];
+    const warnings: string[] = [];
+
+    if (!pairingRuleApplies) return { errors, warnings };
+
+    // Load shelf stock counts for this size group's variants at this location
+    const shelfRows = await this.prisma.shelfStock.findMany({
+      where: {
+        locationId,
+        variant: { sizeGroupId: groupId },
+      },
+      include: { variant: true },
+    });
+
+    const shelfCounts = new Map<number, number>();
+    for (const row of shelfRows) {
+      const size = parseInt(row.variant.size, 10);
+      if (!isNaN(size)) {
+        shelfCounts.set(size, row.pairCount - row.reservedPairs);
+      }
+    }
+
+    for (const [size, qty] of basketBySize) {
+      const { mirrorSize, isFree } = this.getMirrorSize(
+        size,
+        sizeRunMin,
+        sizeRunMax,
+      );
+
+      if (isFree) continue;
+
+      const mirrorQty = mirrorSize !== null
+        ? (basketBySize.get(mirrorSize) ?? 0)
+        : 0;
+
+      if (mirrorQty >= qty) continue;
+
+      if (pairingLeniencyEnabled && mirrorSize !== null) {
+        const soloAllowed = this.canSellSolo({
+          size,
+          mirrorSize,
+          shelfCounts,
+          leniencyScope,
+          runMin: sizeRunMin,
+          runMax: sizeRunMax,
+        });
+        if (soloAllowed) {
+          warnings.push(
+            `[${groupName}] Size ${size} selling solo under leniency — ` +
+              `abundant side of ${size}↔${mirrorSize} mirror pair.`,
+          );
+          continue;
+        }
+      }
+
+      const needed = qty - mirrorQty;
+      errors.push(
+        mirrorSize !== null
+          ? `[${groupName}] Size ${size} requires mirror size ${mirrorSize}. ` +
+            `Add ${needed} more pair(s) of size ${mirrorSize}, ` +
+            `or remove ${needed} pair(s) of size ${size}.`
+          : `[${groupName}] Size ${size} has no mirror — contact support.`,
+      );
+    }
+
+    return { errors, warnings };
   }
 
   // ─── Validate a wholesale basket ─────────────────────────────────────────
+  //
+  // Basket items are grouped by sizeGroupId.
+  // Each group is validated independently — no cross-group pairing.
+  // Items with no sizeGroupId (DEFAULT variants) skip pairing validation.
+  //
+  // Example: TN 190 order with sizes from both 36-41 and 40-45 groups:
+  //   Group "36-41": {36:1, 41:1} → valid (paired)
+  //   Group "40-45": {40:1, 45:1} → valid (paired)
+  //   Size 40 from group "36-41" does NOT pair with size 40 from group "40-45"
 
-  // Core public method — called by the sale flow before any stock is touched.
-  //
-  // basket: the sizes and quantities the wholesale customer wants to buy.
-  // locationId: the shelf they are buying from (for live stock counts).
-  //
-  // Returns { valid, errors, warnings }.
-  // If valid = false, the sale must be blocked.
   async validateWholesaleBasket(params: {
     productId: string;
     locationId: string;
@@ -163,139 +214,95 @@ export class PairingService {
     const errors: string[] = [];
     const warnings: string[] = [];
 
-    // Load product pairing config.
-    const product = await this.prisma.product.findUnique({
-      where: { id: productId },
-      include: { variants: true },
+    // Load all variants for the basket items
+    const variantIds = basket.map((b) => b.variantId);
+    const variants = await this.prisma.productVariant.findMany({
+      where: { id: { in: variantIds } },
+      include: { sizeGroup: true },
     });
 
-    if (!product) {
-      throw new NotFoundException(`Product ${productId} not found`);
-    }
-
-    // Pairing rule not applicable to this product — always valid.
-    if (!product.pairingRuleApplies) {
+    if (variants.length === 0) {
       return { valid: true, errors: [], warnings: [] };
     }
 
-    // Product has no size run configured — cannot validate pairing.
-    if (product.sizeRunMin === null || product.sizeRunMax === null) {
-      warnings.push(
-        'Product has no size run configured — pairing rule skipped. ' +
-          'Configure sizeRunMin/sizeRunMax via the admin panel.',
-      );
-      return { valid: true, errors: [], warnings };
+    // Verify all variants belong to the correct product
+    const wrongProduct = variants.filter((v) => v.productId !== productId);
+    if (wrongProduct.length > 0) {
+      return {
+        valid: false,
+        errors: [
+          `Variants ${wrongProduct.map((v) => v.id).join(', ')} do not belong to product ${productId}`,
+        ],
+        warnings: [],
+      };
     }
 
-    const { sizeRunMin, sizeRunMax } = product;
+    // Build variantId → variant map
+    const variantMap = new Map(variants.map((v) => [v.id, v]));
 
-    // Build a map of variantId → size (number) for basket validation.
-    const variantToSize = new Map<string, number>();
-    for (const v of product.variants) {
-      const parsed = parseInt(v.size, 10);
-      if (!isNaN(parsed)) variantToSize.set(v.id, parsed);
-    }
+    // Group basket items by sizeGroupId
+    // Items with no sizeGroupId (DEFAULT) skip pairing
+    const groupedBasket = new Map<
+      string,
+      { items: Map<number, number>; groupName: string; sizeRunMin: number; sizeRunMax: number; pairingRuleApplies: boolean; pairingLeniencyEnabled: boolean; leniencyScope: LeniencyScope }
+    >();
 
-    // Build basket as size → quantity.
-    const basketBySize = new Map<number, number>();
     for (const item of basket) {
-      const size = variantToSize.get(item.variantId);
-      if (size === undefined) {
-        errors.push(
-          `Variant ${item.variantId} does not belong to product ${productId} or has no numeric size`,
-        );
+      const variant = variantMap.get(item.variantId);
+      if (!variant) {
+        errors.push(`Variant ${item.variantId} not found`);
         continue;
       }
-      basketBySize.set(size, (basketBySize.get(size) ?? 0) + item.quantity);
+
+      // DEFAULT variants (no sizeGroupId) skip pairing validation
+      if (!variant.sizeGroupId || !variant.sizeGroup) continue;
+
+      const group = variant.sizeGroup;
+      const size = parseInt(variant.size, 10);
+      if (isNaN(size)) continue;
+
+      if (!groupedBasket.has(group.id)) {
+        groupedBasket.set(group.id, {
+          items: new Map(),
+          groupName: group.name,
+          sizeRunMin: group.sizeRunMin,
+          sizeRunMax: group.sizeRunMax,
+          pairingRuleApplies: group.pairingRuleApplies,
+          pairingLeniencyEnabled: group.pairingLeniencyEnabled,
+          leniencyScope: group.leniencyScope as LeniencyScope,
+        });
+      }
+
+      const entry = groupedBasket.get(group.id)!;
+      entry.items.set(size, (entry.items.get(size) ?? 0) + item.quantity);
     }
 
     if (errors.length > 0) return { valid: false, errors, warnings };
 
-    // Load current shelf stock counts for leniency checks.
-    const shelfRows = await this.prisma.shelfStock.findMany({
-      where: {
+    // Validate each group independently
+    for (const [groupId, entry] of groupedBasket) {
+      const result = await this.validateGroupSlice({
+        groupId,
         locationId,
-        variant: { productId },
-      },
-      include: { variant: true },
-    });
-
-    // Build a map of size → available pairs on the shelf.
-    const shelfCounts = new Map<number, number>();
-    for (const row of shelfRows) {
-      const size = parseInt(row.variant.size, 10);
-      if (!isNaN(size)) {
-        shelfCounts.set(size, row.pairCount - row.reservedPairs);
-      }
+        basketBySize: entry.items,
+        sizeRunMin: entry.sizeRunMin,
+        sizeRunMax: entry.sizeRunMax,
+        pairingRuleApplies: entry.pairingRuleApplies,
+        pairingLeniencyEnabled: entry.pairingLeniencyEnabled,
+        leniencyScope: entry.leniencyScope,
+        groupName: entry.groupName,
+        productId,
+      });
+      errors.push(...result.errors);
+      warnings.push(...result.warnings);
     }
 
-    // Validate each size in the basket against the pairing rule.
-    for (const [size, qty] of basketBySize) {
-      const { mirrorSize, isFree } = this.getMirrorSize(
-        size,
-        sizeRunMin,
-        sizeRunMax,
-      );
-
-      // Free size — no pairing obligation, always valid.
-      if (isFree) continue;
-
-      // Size has a mirror — check if the mirror is also in the basket.
-      const mirrorQty = mirrorSize !== null
-        ? (basketBySize.get(mirrorSize) ?? 0)
-        : 0;
-
-      if (mirrorQty >= qty) {
-        // Mirror is present in equal or greater quantity — rule satisfied.
-        continue;
-      }
-
-      // Mirror is absent or insufficient. Check leniency.
-      if (product.pairingLeniencyEnabled && mirrorSize !== null) {
-        const soloAllowed = this.canSellSolo({
-          size,
-          mirrorSize,
-          shelfCounts,
-          leniencyScope: product.leniencyScope,
-          runMin: sizeRunMin,
-          runMax: sizeRunMax,
-        });
-
-        if (soloAllowed) {
-          warnings.push(
-            `Size ${size} selling solo under leniency — ` +
-              `it is on the abundant side of the ${size}↔${mirrorSize} mirror pair.`,
-          );
-          continue;
-        }
-      }
-
-      // Rule violated.
-      const needed = qty - mirrorQty;
-      errors.push(
-        mirrorSize !== null
-          ? `Size ${size} requires its mirror size ${mirrorSize}. ` +
-            `Add ${needed} more pair(s) of size ${mirrorSize} to this order, ` +
-            `or remove ${needed} pair(s) of size ${size}.`
-          : `Size ${size} has no mirror in the current run — contact support.`,
-      );
-    }
-
-    return {
-      valid: errors.length === 0,
-      errors,
-      warnings,
-    };
+    return { valid: errors.length === 0, errors, warnings };
   }
 
-  // ─── Size run helpers (used by admin panel) ───────────────────────────────
+  // ─── Pairing map helpers ─────────────────────────────────────────────────
 
-  // Returns the full pairing map for a product's size run.
-  // Useful for the admin panel to display which sizes pair with which.
-  getPairingMap(
-    runMin: number,
-    runMax: number,
-  ): MirrorInfo[] {
+  getPairingMap(runMin: number, runMax: number): MirrorInfo[] {
     const result: MirrorInfo[] = [];
     for (let size = runMin; size <= runMax; size++) {
       result.push(this.getMirrorSize(size, runMin, runMax));
@@ -303,13 +310,20 @@ export class PairingService {
     return result;
   }
 
-  // Returns the pairing map for a product by ID.
-  async getProductPairingMap(productId: string): Promise<MirrorInfo[]> {
+  // Returns pairing map per size group for a product.
+  async getProductPairingMap(
+    productId: string,
+  ): Promise<{ groupId: string; groupName: string; map: MirrorInfo[] }[]> {
     const product = await this.prisma.product.findUnique({
       where: { id: productId },
+      include: { sizeGroups: { orderBy: { sizeRunMin: 'asc' } } },
     });
     if (!product) throw new NotFoundException(`Product ${productId} not found`);
-    if (product.sizeRunMin === null || product.sizeRunMax === null) return [];
-    return this.getPairingMap(product.sizeRunMin, product.sizeRunMax);
+
+    return product.sizeGroups.map((group) => ({
+      groupId: group.id,
+      groupName: group.name,
+      map: this.getPairingMap(group.sizeRunMin, group.sizeRunMax),
+    }));
   }
 }

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -16,10 +17,9 @@ export class ProductsService {
     private readonly prisma: PrismaService,
   ) {}
 
-  // ─── Create ───────────────────────────────────────────────────────────────
+  // ─── Create product ───────────────────────────────────────────────────────
 
   async createProduct(dto: CreateProductDto) {
-    // SKU uniqueness is now enforced on product_variants, not products.
     const existingVariant = await this.prisma.productVariant.findUnique({
       where: { sku: dto.sku },
     });
@@ -30,7 +30,6 @@ export class ProductsService {
     }
 
     const product = await this.prisma.$transaction(async (tx) => {
-      // 1. Create the catalog product.
       const created = await tx.product.create({
         data: {
           name: dto.name,
@@ -41,38 +40,16 @@ export class ProductsService {
         },
       });
 
-      // 2. Create variants from the size run if provided,
-      //    otherwise create a single DEFAULT variant.
-      if (
-        dto.sizeRunMin !== undefined &&
-        dto.sizeRunMax !== undefined &&
-        dto.sizeRunMax >= dto.sizeRunMin
-      ) {
-        // Generate one variant per size in the run.
-        // SKU format: {base_sku}-{size} e.g. TN-190-42
-        const sizes = Array.from(
-          { length: dto.sizeRunMax - dto.sizeRunMin + 1 },
-          (_, i) => dto.sizeRunMin! + i,
-        );
-        await tx.productVariant.createMany({
-          data: sizes.map((size) => ({
-            productId: created.id,
-            sku: `${dto.sku}-${size}`,
-            size: String(size),
-            price: dto.price,
-          })),
-        });
-      } else {
-        // Transitional DEFAULT variant — replace after configuring size run.
-        await tx.productVariant.create({
-          data: {
-            productId: created.id,
-            sku: dto.sku,
-            size: 'DEFAULT',
-            price: dto.price,
-          },
-        });
-      }
+      // Create a DEFAULT variant as a placeholder until size groups
+      // are configured via the admin panel.
+      await tx.productVariant.create({
+        data: {
+          productId: created.id,
+          sku: dto.sku,
+          size: 'DEFAULT',
+          price: dto.price,
+        },
+      });
 
       return created;
     });
@@ -86,9 +63,183 @@ export class ProductsService {
     return this.findById(product.id);
   }
 
-  // ─── Lookups ──────────────────────────────────────────────────────────────
+  // ─── Create size group ────────────────────────────────────────────────────
+  // Creates a ProductSizeGroup and generates one variant per size in the run.
+  // Each variant gets its own SKU: {baseSku}-{size} e.g. TN-190-40.
+  // The base SKU is derived from the product's DEFAULT variant SKU.
 
-  // SKU now lives on ProductVariant — look up via variant then return product.
+  async createSizeGroup(
+    productId: string,
+    dto: {
+      name: string;
+      sizeRunMin: number;
+      sizeRunMax: number;
+      price: number;
+      pairingRuleApplies?: boolean;
+      pairingLeniencyEnabled?: boolean;
+      leniencyScope?: 'PER_MIRROR_PAIR' | 'WHOLE_RUN';
+    },
+  ) {
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+      include: { variants: true, sizeGroups: true },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+
+    if (dto.sizeRunMax < dto.sizeRunMin) {
+      throw new BadRequestException(
+        `sizeRunMax (${dto.sizeRunMax}) must be >= sizeRunMin (${dto.sizeRunMin})`,
+      );
+    }
+
+    const existingGroup = product.sizeGroups.find((g) => g.name === dto.name);
+    if (existingGroup) {
+      throw new ConflictException(
+        `Size group "${dto.name}" already exists for this product`,
+      );
+    }
+
+    // Derive base SKU from the DEFAULT variant
+    const defaultVariant = product.variants.find((v) => v.size === 'DEFAULT');
+    const baseSku =
+      defaultVariant?.sku ??
+      product.variants[0]?.sku ??
+      product.name.replace(/\s+/g, '-').toUpperCase();
+
+    const sizes = Array.from(
+      { length: dto.sizeRunMax - dto.sizeRunMin + 1 },
+      (_, i) => dto.sizeRunMin + i,
+    );
+
+    // Check for SKU conflicts before creating anything
+    const skusToCreate = sizes.map((size) => `${baseSku}-${size}`);
+    const conflicts = await this.prisma.productVariant.findMany({
+      where: { sku: { in: skusToCreate } },
+      select: { sku: true },
+    });
+    if (conflicts.length > 0) {
+      throw new ConflictException(
+        `SKU conflicts detected: ${conflicts.map((c) => c.sku).join(', ')}`,
+      );
+    }
+
+    const sizeGroup = await this.prisma.$transaction(async (tx) => {
+      // 1. Create the size group
+      const group = await tx.productSizeGroup.create({
+        data: {
+          productId,
+          name: dto.name,
+          sizeRunMin: dto.sizeRunMin,
+          sizeRunMax: dto.sizeRunMax,
+          pairingRuleApplies: dto.pairingRuleApplies ?? false,
+          pairingLeniencyEnabled: dto.pairingLeniencyEnabled ?? false,
+          leniencyScope: dto.leniencyScope ?? 'PER_MIRROR_PAIR',
+        },
+      });
+
+      // 2. Generate one variant per size
+      await tx.productVariant.createMany({
+        data: sizes.map((size) => ({
+          productId,
+          sizeGroupId: group.id,
+          sku: `${baseSku}-${size}`,
+          size: String(size),
+          price: dto.price,
+        })),
+      });
+
+      // 3. Update product display hint to reflect full range across all groups
+      const allGroups = await tx.productSizeGroup.findMany({
+        where: { productId },
+        select: { sizeRunMin: true, sizeRunMax: true },
+      });
+      const globalMin = Math.min(...allGroups.map((g) => g.sizeRunMin));
+      const globalMax = Math.max(...allGroups.map((g) => g.sizeRunMax));
+      await tx.product.update({
+        where: { id: productId },
+        data: { sizeRunMin: globalMin, sizeRunMax: globalMax },
+      });
+
+      return group;
+    });
+
+    this.logger.info({
+      event: 'product.size_group.created',
+      productId,
+      sizeGroupId: sizeGroup.id,
+      name: dto.name,
+      sizeRunMin: dto.sizeRunMin,
+      sizeRunMax: dto.sizeRunMax,
+      variantsCreated: sizes.length,
+    });
+
+    return this.findSizeGroupById(sizeGroup.id);
+  }
+
+  // ─── Size group lookups ───────────────────────────────────────────────────
+
+  async findSizeGroupById(id: string) {
+    return this.prisma.productSizeGroup.findUnique({
+      where: { id },
+      include: { variants: true },
+    });
+  }
+
+  async listSizeGroups(productId: string) {
+    return this.prisma.productSizeGroup.findMany({
+      where: { productId },
+      include: { variants: true },
+      orderBy: { sizeRunMin: 'asc' },
+    });
+  }
+
+  async updateSizeGroup(
+    id: string,
+    dto: {
+      pairingRuleApplies?: boolean;
+      pairingLeniencyEnabled?: boolean;
+      leniencyScope?: 'PER_MIRROR_PAIR' | 'WHOLE_RUN';
+    },
+  ) {
+    const group = await this.prisma.productSizeGroup.findUnique({ where: { id } });
+    if (!group) throw new NotFoundException('Size group not found');
+    return this.prisma.productSizeGroup.update({ where: { id }, data: dto });
+  }
+
+  async deleteSizeGroup(id: string) {
+    const group = await this.prisma.productSizeGroup.findUnique({
+      where: { id },
+      include: { variants: true },
+    });
+    if (!group) throw new NotFoundException('Size group not found');
+
+    const variantIds = group.variants.map((v) => v.id);
+    const [stockCount, reservationCount] = await Promise.all([
+      this.prisma.shelfStock.count({
+        where: { variantId: { in: variantIds }, pairCount: { gt: 0 } },
+      }),
+      this.prisma.inventoryReservation.count({
+        where: { variantId: { in: variantIds }, status: 'ACTIVE' },
+      }),
+    ]);
+
+    if (stockCount > 0 || reservationCount > 0) {
+      throw new BadRequestException(
+        'Cannot delete size group with active stock or reservations',
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.productVariant.deleteMany({ where: { sizeGroupId: id } });
+      await tx.productSizeGroup.delete({ where: { id } });
+    });
+
+    this.logger.info({ event: 'product.size_group.deleted', sizeGroupId: id });
+    return { deleted: true };
+  }
+
+  // ─── Product lookups ──────────────────────────────────────────────────────
+
   async findBySku(sku: string) {
     const variant = await this.prisma.productVariant.findUnique({
       where: { sku },
@@ -100,14 +251,20 @@ export class ProductsService {
   async findById(id: string) {
     return this.prisma.product.findUnique({
       where: { id },
-      include: { variants: true },
+      include: {
+        variants: true,
+        sizeGroups: {
+          include: { variants: true },
+          orderBy: { sizeRunMin: 'asc' },
+        },
+      },
     });
   }
 
   async findVariantById(variantId: string) {
     return this.prisma.productVariant.findUnique({
       where: { id: variantId },
-      include: { product: true },
+      include: { product: true, sizeGroup: true },
     });
   }
 
@@ -128,7 +285,13 @@ export class ProductsService {
     const [products, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
-        include: { variants: true },
+        include: {
+          variants: true,
+          sizeGroups: {
+            include: { variants: true },
+            orderBy: { sizeRunMin: 'asc' },
+          },
+        },
         orderBy: { createdAt: 'desc' },
         take: limit,
         skip: offset,
@@ -139,7 +302,6 @@ export class ProductsService {
     return { products, total };
   }
 
-  // Search by product name or variant SKU.
   async searchProducts(query: string) {
     return this.prisma.product.findMany({
       where: {
@@ -152,7 +314,13 @@ export class ProductsService {
           },
         ],
       },
-      include: { variants: true },
+      include: {
+        variants: true,
+        sizeGroups: {
+          include: { variants: true },
+          orderBy: { sizeRunMin: 'asc' },
+        },
+      },
       take: 20,
     });
   }

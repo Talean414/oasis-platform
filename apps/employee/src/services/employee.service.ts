@@ -35,6 +35,17 @@ export interface ProductVariant {
   price: string; // decimal as string from the API
 }
 
+export interface ProductSizeGroupInfo {
+  id: string;
+  name: string;
+  sizeRunMin: number;
+  sizeRunMax: number;
+  pairingRuleApplies: boolean;
+  pairingLeniencyEnabled: boolean;
+  leniencyScope: string;
+  variants: ProductVariant[];
+}
+
 export interface ProductResult {
   id: string;
   name: string;
@@ -45,6 +56,7 @@ export interface ProductResult {
   pairingRuleApplies: boolean;
   pairingLeniencyEnabled: boolean;
   variants: ProductVariant[];
+  sizeGroups: ProductSizeGroupInfo[];
 }
 
 // Returns at most 20 products matching the query.

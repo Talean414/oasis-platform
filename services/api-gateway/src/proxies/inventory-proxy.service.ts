@@ -145,4 +145,16 @@ export class InventoryProxyService extends BaseProxyService {
       { threshold },
     );
   }
+  async createSizeGroup(productId: string, data: any) {
+    return this.post(`${this.baseUrl}/api/products/${productId}/size-groups`, data);
+  }
+
+  async listSizeGroups(productId: string) {
+    return this.get(`${this.baseUrl}/api/products/${productId}/size-groups`);
+  }
+
+  async updateSizeGroup(groupId: string, data: any) {
+    return this.patch(`${this.baseUrl}/api/products/size-groups/${groupId}`, data);
+  }
+
 }

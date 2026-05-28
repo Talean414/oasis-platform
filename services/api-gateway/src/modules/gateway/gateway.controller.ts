@@ -269,7 +269,7 @@ export class GatewayController {
   // Returns shelf stock for the calling user's branch.
   // Route renamed from /branch-inventory → /inventory/:branchId
   @Get('inventory/:branchId')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async getShelfStock(
     @Param('branchId') branchId: string,
     @CurrentUser() user: AuthUser,
@@ -413,4 +413,24 @@ export class GatewayController {
   ) {
     return this.pricingProxy.getRecommendation(branchId, productId);
   }
+  // ── Size groups ─────────────────────────────────────────────────────────
+
+  @Post('products/:id/size-groups')
+  @Roles('SUPER_ADMIN')
+  async createSizeGroup(@Param('id') productId: string, @Body() body: any) {
+    return this.inventoryProxy.createSizeGroup(productId, body);
+  }
+
+  @Get('products/:id/size-groups')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async listSizeGroups(@Param('id') productId: string) {
+    return this.inventoryProxy.listSizeGroups(productId);
+  }
+
+  @Patch('products/size-groups/:groupId')
+  @Roles('SUPER_ADMIN')
+  async updateSizeGroup(@Param('groupId') groupId: string, @Body() body: any) {
+    return this.inventoryProxy.updateSizeGroup(groupId, body);
+  }
+
 }
