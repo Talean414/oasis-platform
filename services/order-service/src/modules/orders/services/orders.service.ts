@@ -24,14 +24,11 @@ export class OrdersService {
     }
 
     // 2. Reserve inventory for each item — with rollback on partial failure.
-    // If item 3 of 5 fails, items 1 and 2 are released before throwing.
     const reservationIds: string[] = [];
     try {
       for (const item of dto.items) {
         const reservation = await this.inventoryClientService.reserveInventory({
           branchId: dto.branchId,
-          // Use variantId if present, fall back to productId for any
-          // queued orders submitted before the migration.
           productId: item.variantId ?? item.productId,
           quantity: item.quantity,
           referenceId: `pending:${dto.branchId}:${Date.now()}`,
@@ -75,17 +72,15 @@ export class OrdersService {
           items: {
             create: dto.items.map((item) => ({
               productId: item.productId,
-              // variantId and variantSku are the size-specific fields.
-              // productSku falls back to variantSku for backward compat
-              // with any queued orders from before this migration.
-              variantId: item.variantId,
-              variantSku: item.variantSku,
-              size: item.size,
-              productSku: item.productSku ?? item.variantSku,
+              // ?? null converts undefined → null for Prisma nullable fields.
+              variantId:  item.variantId  ?? null,
+              variantSku: item.variantSku ?? null,
+              size:       item.size       ?? null,
+              productSku: item.productSku ?? item.variantSku ?? '',
               productName: item.productName,
               quantity: item.quantity,
               wholesalePrice: item.wholesalePrice,
-              retailPrice: item.retailPrice,
+              retailPrice: item.retailPrice ?? null,
               selectedPrice: item.selectedPrice,
               total: item.selectedPrice * item.quantity,
             })),
@@ -119,7 +114,7 @@ export class OrdersService {
       itemCount: dto.items.length,
     });
 
-    // 4. Emit realtime event — fire-and-forget, non-critical
+    // 4. Emit realtime event — fire-and-forget
     this.realtimeClientService
       .emitOrderCreated(dto.branchId, order)
       .catch((e) =>

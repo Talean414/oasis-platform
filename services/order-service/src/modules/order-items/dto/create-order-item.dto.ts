@@ -10,22 +10,23 @@ export class CreateOrderItemDto {
   @IsString()
   productId!: string;
 
-  // variantId identifies the specific size sold.
-  // Required going forward; order-service uses this for stock operations.
+  // Variant fields — optional for backward compatibility with queued orders
+  // that were created before the Phase 5 migration. All new orders from
+  // Phase 5 onwards populate these fields.
+  @IsOptional()
   @IsString()
-  variantId!: string;
+  variantId?: string;
 
-  // variantSku is the size-specific SKU e.g. "TN-190-42".
+  @IsOptional()
   @IsString()
-  variantSku!: string;
+  variantSku?: string;
 
-  // size for display and audit trail e.g. "42".
+  @IsOptional()
   @IsString()
-  size!: string;
+  size?: string;
 
-  // productSku kept as optional for backward compatibility with
-  // any existing queued orders that were built before this migration.
-  // Will be removed in a future cleanup pass.
+  // productSku kept as optional — old queued orders may have it, new orders
+  // fall back to variantSku in orders.service.ts
   @IsOptional()
   @IsString()
   productSku?: string;
