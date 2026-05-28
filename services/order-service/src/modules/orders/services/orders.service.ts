@@ -25,17 +25,15 @@ export class OrdersService {
 
     // 2. Reserve inventory for each item — with rollback on partial failure.
     // If item 3 of 5 fails, items 1 and 2 are released before throwing.
-    // Without this, failed orders leave stock permanently locked.
     const reservationIds: string[] = [];
     try {
       for (const item of dto.items) {
         const reservation = await this.inventoryClientService.reserveInventory({
           branchId: dto.branchId,
-          productId: item.productId,
+          // Use variantId if present, fall back to productId for any
+          // queued orders submitted before the migration.
+          productId: item.variantId ?? item.productId,
           quantity: item.quantity,
-          // referenceId filled in after order creation — use a temp marker
-          // that is traceable (includes branchId + timestamp) rather than
-          // a hardcoded 'temporary-order' string
           referenceId: `pending:${dto.branchId}:${Date.now()}`,
           createdBy: dto.employeeId,
           expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
@@ -43,7 +41,6 @@ export class OrdersService {
         reservationIds.push(reservation.id);
       }
     } catch (err) {
-      // Roll back any reservations already made before the failure
       if (reservationIds.length > 0) {
         this.logger.warn(
           {
@@ -59,7 +56,7 @@ export class OrdersService {
           ),
         );
       }
-      throw err; // re-throw so the controller returns a proper error
+      throw err;
     }
 
     // 3. Create order in DB
@@ -78,7 +75,13 @@ export class OrdersService {
           items: {
             create: dto.items.map((item) => ({
               productId: item.productId,
-              productSku: item.productSku,
+              // variantId and variantSku are the size-specific fields.
+              // productSku falls back to variantSku for backward compat
+              // with any queued orders from before this migration.
+              variantId: item.variantId,
+              variantSku: item.variantSku,
+              size: item.size,
+              productSku: item.productSku ?? item.variantSku,
               productName: item.productName,
               quantity: item.quantity,
               wholesalePrice: item.wholesalePrice,
@@ -91,7 +94,6 @@ export class OrdersService {
         include: { items: true },
       });
     } catch (err) {
-      // DB failed after reservations succeeded — release all reservations
       this.logger.error(
         {
           event: 'order.create.db_failure_rollback',
@@ -118,7 +120,6 @@ export class OrdersService {
     });
 
     // 4. Emit realtime event — fire-and-forget, non-critical
-    // A realtime failure must never roll back a successfully created order
     this.realtimeClientService
       .emitOrderCreated(dto.branchId, order)
       .catch((e) =>
