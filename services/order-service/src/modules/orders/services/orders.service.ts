@@ -17,19 +17,21 @@ export class OrdersService {
   ) {}
 
   async createOrder(dto: CreateOrderDto) {
-    // 1. Calculate subtotal up front
+    // 1. Calculate subtotal
     let subtotal = 0;
     for (const item of dto.items) {
       subtotal += item.selectedPrice * item.quantity;
     }
 
-    // 2. Reserve inventory for each item — with rollback on partial failure.
+    // 2. Reserve inventory for each item — rollback on partial failure.
     const reservationIds: string[] = [];
     try {
       for (const item of dto.items) {
         const reservation = await this.inventoryClientService.reserveInventory({
           branchId: dto.branchId,
-          productId: item.variantId ?? item.productId,
+          // ReservationsService now expects variantId (not productId).
+          // Fall back to productId for any orders submitted before Phase 5.
+          variantId: item.variantId ?? item.productId,
           quantity: item.quantity,
           referenceId: `pending:${dto.branchId}:${Date.now()}`,
           createdBy: dto.employeeId,
@@ -72,7 +74,6 @@ export class OrdersService {
           items: {
             create: dto.items.map((item) => ({
               productId: item.productId,
-              // ?? null converts undefined → null for Prisma nullable fields.
               variantId:  item.variantId  ?? null,
               variantSku: item.variantSku ?? null,
               size:       item.size       ?? null,
