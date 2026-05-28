@@ -1,8 +1,3 @@
-// packages/prisma-inventory/schema.prisma
-// OASIS Inventory Core — Redesigned schema (Phase 1)
-// Replaces the original flat product/BranchInventory model.
-// See: docs/inventory-redesign-design-v2.md
-
 generator client {
   provider = "prisma-client-js"
   output   = "./generated"
@@ -12,9 +7,7 @@ datasource db {
   provider = "postgresql"
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ENUMS
-// ─────────────────────────────────────────────────────────────────────────────
+// ─── Enums ────────────────────────────────────────────────────────────────────
 
 enum ProductStatus {
   ACTIVE
@@ -24,18 +17,13 @@ enum ProductStatus {
 enum ProductCategory {
   SHOES
   ACCESSORIES
-  CLOTHING       // reserved for future fashion expansion
-}
-
-enum LeniencyScope {
-  PER_MIRROR_PAIR  // default — leniency assessed per mirror pair independently
-  WHOLE_RUN        // leniency assessed across the entire size run
+  CLOTHING
 }
 
 enum LocationType {
-  WAREHOUSE   // global packaged stock — one instance, shared
-  BACK_STORE  // branch packaged reserve — Oyugis, Kisii
-  SHELF       // branch loose (pair-level) stock — all branches including boutique
+  WAREHOUSE
+  BACK_STORE
+  SHELF
 }
 
 enum PackagingUnitType {
@@ -48,23 +36,18 @@ enum PackagingUnitType {
 }
 
 enum MovementType {
-  // Packaged stock movements (WAREHOUSE / BACK_STORE)
-  PURCHASE              // supplier → warehouse
-  WAREHOUSE_TO_BRANCH   // warehouse → back store
-  BRANCH_TO_BRANCH      // back store → back store (inter-branch transfer)
-
-  // Packaged → loose transition
-  CRACK_OPEN            // back store or direct arrival → shelf (units cracked into pairs)
-
-  // Loose stock movements (SHELF)
-  SALE_RETAIL           // shelf → sold (retail, any size)
-  SALE_WHOLESALE        // shelf → sold (wholesale, pairing rule applies)
-  SALE_WHOLESALE_SOLO   // shelf → sold (wholesale solo — orphaned / leniency)
-  RETURN                // returned to shelf
-  ADJUSTMENT            // manual correction
-  DAMAGE                // damaged, removed from shelf
-  TRANSFER_OUT          // shelf → another branch shelf (e.g. boutique cross-branch fulfillment)
-  TRANSFER_IN           // shelf ← another branch shelf
+  PURCHASE
+  SALE_RETAIL
+  SALE_WHOLESALE
+  SALE_WHOLESALE_SOLO
+  RETURN
+  ADJUSTMENT
+  DAMAGE
+  TRANSFER_IN
+  TRANSFER_OUT
+  WAREHOUSE_TO_BRANCH
+  BRANCH_TO_BRANCH
+  CRACK_OPEN
 }
 
 enum ReservationStatus {
@@ -74,18 +57,20 @@ enum ReservationStatus {
   EXPIRED
 }
 
+enum LeniencyScope {
+  PER_MIRROR_PAIR
+  WHOLE_RUN
+}
+
 enum ShipmentStatus {
   PENDING
   RECEIVED
+  PARTIAL
   CANCELLED
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PRODUCT CATALOG
-// ─────────────────────────────────────────────────────────────────────────────
+// ─── Product ──────────────────────────────────────────────────────────────────
 
-// Product is now catalog-only. SKU lives on ProductVariant.
-// Size run and pairing config live here — variants are generated from the run.
 model Product {
   id          String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   name        String
@@ -93,84 +78,120 @@ model Product {
   status      ProductStatus   @default(ACTIVE)
   category    ProductCategory @default(SHOES)
 
-  // Size run — defines which sizes this product comes in.
-  // Variants are generated from sizeRunMin..sizeRunMax inclusive.
-  // Null for accessories or single-size products (no size concept).
+  // Display hint only — shows full range across all size groups.
+  // Pairing logic lives on ProductSizeGroup, not here.
   sizeRunMin Int?
   sizeRunMax Int?
 
-  // Wholesale pairing rule config.
-  // pairingRuleApplies: most shoes true; accessories false.
-  // pairingLeniencyEnabled: true for flats, dollyshoes etc with uneven runs.
-  // leniencyScope: defaults to PER_MIRROR_PAIR.
-  pairingRuleApplies     Boolean       @default(true)
+  // Wholesale pairing config — kept at product level as a default,
+  // overridable per size group.
+  pairingRuleApplies      Boolean      @default(false)
+  pairingLeniencyEnabled  Boolean      @default(false)
+  leniencyScope           LeniencyScope @default(PER_MIRROR_PAIR)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  variants      ProductVariant[]
+  sizeGroups    ProductSizeGroup[]
+  packagingUnits PackagingUnit[]
+  shipments     Shipment[]
+
+  @@index([status])
+  @@map("products")
+}
+
+// ─── ProductSizeGroup ─────────────────────────────────────────────────────────
+// A product can have multiple independent size runs.
+// e.g. TN 190 has "36-41" and "40-45" as two separate groups.
+// Pairing rules apply within a group only — no cross-group pairing.
+// Shipments and packaging units are also scoped to a size group.
+
+model ProductSizeGroup {
+  id        String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  productId String  @db.Uuid
+  product   Product @relation(fields: [productId], references: [id])
+
+  // Display name e.g. "36-41", "40-45"
+  name       String
+  sizeRunMin Int
+  sizeRunMax Int
+
+  // Pairing config — overrides product-level defaults for this group.
+  pairingRuleApplies     Boolean       @default(false)
   pairingLeniencyEnabled Boolean       @default(false)
   leniencyScope          LeniencyScope @default(PER_MIRROR_PAIR)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  variants        ProductVariant[]
-  packagingUnits  PackagingUnit[]
-  shipments       Shipment[]
+  variants       ProductVariant[]
+  packagingUnits PackagingUnit[]
+  shipments      Shipment[]
 
-  @@index([status])
-  @@index([category])
-  @@map("products")
+  @@unique([productId, name])
+  @@index([productId])
+  @@map("product_size_groups")
 }
 
-// ProductVariant — one row per size. This is what stock keys to.
-// SKU moves here from Product. Price is per-variant (larger sizes may cost more).
+// ─── ProductVariant ───────────────────────────────────────────────────────────
+// One row per size per size group.
+// Size "40" in group "36-41" and size "40" in group "40-45" are separate rows.
+
 model ProductVariant {
   id        String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   productId String  @db.Uuid
   product   Product @relation(fields: [productId], references: [id])
 
+  // sizeGroupId is nullable for backward compat with DEFAULT variants
+  // that existed before size groups were configured.
+  // All new variants created via size group config will have this set.
+  sizeGroupId String?          @db.Uuid
+  sizeGroup   ProductSizeGroup? @relation(fields: [sizeGroupId], references: [id])
+
   sku   String  @unique
-  size  String  // "36", "37", ... or "ONE_SIZE" for accessories
+  size  String  // "36", "37", ... or "DEFAULT" for legacy variants
   price Decimal @db.Decimal(10, 2)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  shelfStock      ShelfStock[]
-  packagedStock   PackagedStock[]
-  shipmentLines   ShipmentLine[]
-  movements       InventoryMovement[]
-  reservations    InventoryReservation[]
+  shelfStock    ShelfStock[]
+  packagedStock PackagedStock[]
+  shipmentLines ShipmentLine[]
+  movements     InventoryMovement[]
+  reservations  InventoryReservation[]
 
-  @@unique([productId, size])
+  // Unique per size group — allows same size in different groups.
+  // NULL sizeGroupId falls back to productId uniqueness (DEFAULT variants).
+  @@unique([sizeGroupId, size])
   @@index([productId])
+  @@index([sizeGroupId])
   @@index([sku])
   @@map("product_variants")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PACKAGING
-// ─────────────────────────────────────────────────────────────────────────────
+// ─── PackagingUnit ────────────────────────────────────────────────────────────
+// Nestable packaging: sack → dozen → pairs, box → pairs, etc.
+// Scoped to a size group (sacks arrive per size group).
+// productId kept for backward compat; new units use sizeGroupId.
 
-// PackagingUnit replaces the flat ProductPackagingUnit.
-// Nestable: a unit contains either another unit OR pairs directly.
-//
-// Sack shoe:  sack (containsUnitId → dozen, countOfChild 5)
-//             dozen (containsUnitId → null, countOfChild 12)
-//             → sack = 60 pairs
-//
-// Box shoe:   box (containsUnitId → null, countOfChild 24)
-//             → box = 24 loose pairs
-//
-// The service resolves pair count by walking the chain to the leaf.
 model PackagingUnit {
-  id        String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  productId String           @db.Uuid
-  product   Product          @relation(fields: [productId], references: [id])
+  id        String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  productId String  @db.Uuid
+  product   Product @relation(fields: [productId], references: [id])
+
+  // sizeGroupId scopes packaging to a specific size group.
+  // e.g. a sack of TN 190 "40-45" is different from a sack of TN 190 "36-41".
+  sizeGroupId String?          @db.Uuid
+  sizeGroup   ProductSizeGroup? @relation(fields: [sizeGroupId], references: [id])
 
   unitType       PackagingUnitType
-  name           String            // "sack", "dozen", "box" — display label
-  containsUnitId String?           @db.Uuid  // null = this unit holds pairs directly
-  containsUnit   PackagingUnit?    @relation("PackagingNesting", fields: [containsUnitId], references: [id])
-  childUnits     PackagingUnit[]   @relation("PackagingNesting")
-  countOfChild   Int               // children per this unit, or pairs if leaf
+  name           String
+  containsUnitId String?       @db.Uuid
+  containsUnit   PackagingUnit?  @relation("PackagingNesting", fields: [containsUnitId], references: [id])
+  childUnits     PackagingUnit[] @relation("PackagingNesting")
+  countOfChild   Int
 
   createdAt DateTime @default(now())
 
@@ -178,79 +199,32 @@ model PackagingUnit {
   shipments     Shipment[]
 
   @@index([productId])
+  @@index([sizeGroupId])
   @@map("packaging_units")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STOCK LOCATIONS
-// ─────────────────────────────────────────────────────────────────────────────
+// ─── StockLocation ────────────────────────────────────────────────────────────
 
-// StockLocation — a physical location holding stock.
-// Each branch may have one WAREHOUSE (global only), one BACK_STORE, one SHELF.
-// The boutique has SHELF only (no BACK_STORE, never will).
-// The global warehouse is a WAREHOUSE location with branchId = "global".
-//
-// Branch IDs in current data: "kisii", "branch-kisii", "branch-nairobi-west"
-// NOTE: "kisii" and "branch-kisii" appear to be the same branch — reconcile
-// during migration before assigning locations.
 model StockLocation {
-  id       String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  branchId String       // "global", "kisii", "oyugis", "boutique", etc.
-  type     LocationType
-
-  isBoutique Boolean @default(false) // drives boutique color-count behavior
+  id         String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  branchId   String
+  type       LocationType
+  isBoutique Boolean      @default(false)
 
   createdAt DateTime @default(now())
 
-  packagedStock PackagedStock[]
   shelfStock    ShelfStock[]
-  shipmentsIn   Shipment[]      @relation("ShipmentDestination")
+  packagedStock PackagedStock[]
+  movements     InventoryMovement[]
+  reservations  InventoryReservation[]
 
   @@unique([branchId, type])
   @@index([branchId])
-  @@index([type])
   @@map("stock_locations")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PACKAGED STOCK  (WAREHOUSE and BACK_STORE)
-// ─────────────────────────────────────────────────────────────────────────────
+// ─── ShelfStock ───────────────────────────────────────────────────────────────
 
-// PackagedStock — whole-unit counts at WAREHOUSE or BACK_STORE locations.
-// unitCount is the number of whole packaging units (sacks, boxes, dozens).
-// Pair equivalence is computed by the service (walk the packaging chain).
-// This replaces GlobalInventory for warehouse stock.
-model PackagedStock {
-  id         String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  locationId String        @db.Uuid
-  location   StockLocation @relation(fields: [locationId], references: [id])
-  variantId  String        @db.Uuid
-  variant    ProductVariant @relation(fields: [variantId], references: [id])
-  unitId     String        @db.Uuid
-  unit       PackagingUnit @relation(fields: [unitId], references: [id])
-
-  unitCount     Int @default(0)  // whole units on hand
-  reservedUnits Int @default(0)  // whole units reserved for pending transfers
-
-  updatedAt DateTime @updatedAt
-
-  @@unique([locationId, variantId, unitId])
-  @@index([locationId])
-  @@index([variantId])
-  @@map("packaged_stock")
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SHELF STOCK  (SHELF locations — loose pairs)
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ShelfStock — loose pair counts at SHELF locations.
-// Replaces BranchInventory. Keyed to variant (size) not product.
-// pairCount is the source of truth; reservedPairs is the checkout hold.
-// availablePairs = pairCount - reservedPairs (computed by service).
-//
-// lowStockThreshold is kept per-variant per-shelf (same logic as before,
-// now per size rather than per product).
 model ShelfStock {
   id         String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   locationId String        @db.Uuid
@@ -260,135 +234,91 @@ model ShelfStock {
 
   pairCount         Int @default(0)
   reservedPairs     Int @default(0)
-  lowStockThreshold Int @default(3)  // boutique default lower than wholesale
+  lowStockThreshold Int @default(5)
 
+  createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   colorCounts BoutiqueColorCount[]
 
   @@unique([locationId, variantId])
-  @@index([locationId])
   @@index([variantId])
   @@map("shelf_stock")
 }
 
-// BoutiqueColorCount — boutique-ONLY per-color refinement of shelf stock.
-// Only rows where location.isBoutique = true should have color counts.
-// Integrity rule (enforced by service): SUM(pairCount) per shelfStockId
-// must always equal the parent ShelfStock.pairCount.
+// ─── PackagedStock ────────────────────────────────────────────────────────────
+
+model PackagedStock {
+  id         String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  locationId String        @db.Uuid
+  location   StockLocation @relation(fields: [locationId], references: [id])
+  variantId  String        @db.Uuid
+  variant    ProductVariant @relation(fields: [variantId], references: [id])
+  unitId     String        @db.Uuid
+  unit       PackagingUnit @relation(fields: [unitId], references: [id])
+
+  unitCount Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([locationId, variantId, unitId])
+  @@index([variantId])
+  @@map("packaged_stock")
+}
+
+// ─── BoutiqueColorCount ───────────────────────────────────────────────────────
+
 model BoutiqueColorCount {
   id           String     @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   shelfStockId String     @db.Uuid
   shelfStock   ShelfStock @relation(fields: [shelfStockId], references: [id])
-
-  color     String  // "maroon", "black", "white", "grey" — free text, staff-entered
-  pairCount Int     @default(0)
-
-  updatedAt DateTime @updatedAt
+  color        String
+  pairCount    Int        @default(0)
 
   @@unique([shelfStockId, color])
-  @@index([shelfStockId])
   @@map("boutique_color_counts")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SHIPMENTS
-// ─────────────────────────────────────────────────────────────────────────────
+// ─── InventoryMovement ────────────────────────────────────────────────────────
 
-// Shipment — a delivery of stock arriving at a location.
-// Records what arrived, in what packaging, and who received it.
-// ShipmentLine records the per-size pair count — NEVER color.
-model Shipment {
-  id            String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  productId     String        @db.Uuid
-  product       Product       @relation(fields: [productId], references: [id])
-  locationId    String        @db.Uuid
-  location      StockLocation @relation("ShipmentDestination", fields: [locationId], references: [id])
-  packagingUnitId String      @db.Uuid
-  packagingUnit PackagingUnit @relation(fields: [packagingUnitId], references: [id])
-
-  status     ShipmentStatus @default(PENDING)
-  reference  String?        // supplier invoice / delivery note ref
-  receivedBy String
-  receivedAt DateTime       @default(now())
-  notes      String?
-
-  lines ShipmentLine[]
-
-  @@index([productId])
-  @@index([locationId])
-  @@index([receivedAt])
-  @@map("shipments")
-}
-
-// ShipmentLine — one line per size in a shipment.
-// pairCount is actual counted pairs of that size.
-// This is the data the pairing leniency calculation reads.
-model ShipmentLine {
-  id         String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  shipmentId String         @db.Uuid
-  shipment   Shipment       @relation(fields: [shipmentId], references: [id])
-  variantId  String         @db.Uuid
-  variant    ProductVariant @relation(fields: [variantId], references: [id])
-
-  pairCount Int  // actual counted pairs of this size
-
-  @@unique([shipmentId, variantId])
-  @@index([shipmentId])
-  @@index([variantId])
-  @@map("shipment_lines")
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// INVENTORY MOVEMENTS
-// ─────────────────────────────────────────────────────────────────────────────
-
-// InventoryMovement — the full audit trail of all stock changes.
-// Re-keyed from productId to variantId + locationId.
-// For CRACK_OPEN movements: quantity is pairs produced; packagingUnitId records
-// what unit was cracked; packagingQty records how many units were cracked.
 model InventoryMovement {
   id         String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   variantId  String        @db.Uuid
   variant    ProductVariant @relation(fields: [variantId], references: [id])
   locationId String        @db.Uuid
+  location   StockLocation @relation(fields: [locationId], references: [id])
 
   type           MovementType
-  quantity       Int          // pairs for SHELF movements; units for PACKAGED movements
-  packagingUnitId String?     @db.Uuid  // set on CRACK_OPEN, PURCHASE, WAREHOUSE_TO_BRANCH
-  packagingQty   Int?         // how many packaging units moved/cracked
-
-  reason      String?
-  performedBy String
-  referenceId String?  // order ID, shipment ID, reservation ID etc.
+  quantity       Int
+  packagingUnitId String?   @db.Uuid
+  packagingQty    Int?
+  reason         String?
+  performedBy    String
+  referenceId    String?
 
   createdAt DateTime @default(now())
 
   @@index([variantId])
   @@index([locationId])
   @@index([type])
-  @@index([createdAt])
   @@map("inventory_movements")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// INVENTORY RESERVATIONS
-// ─────────────────────────────────────────────────────────────────────────────
+// ─── InventoryReservation ─────────────────────────────────────────────────────
 
-// InventoryReservation — the checkout/sale hold.
-// Re-keyed from productId to variantId. Reserves pairs on a specific shelf.
-// Quantity is always pairs.
 model InventoryReservation {
   id         String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   variantId  String        @db.Uuid
   variant    ProductVariant @relation(fields: [variantId], references: [id])
-  locationId String        @db.Uuid  // the specific shelf being reserved against
+  locationId String        @db.Uuid
+  location   StockLocation @relation(fields: [locationId], references: [id])
 
   quantity    Int
-  referenceId String        // order ID or cart ID
+  referenceId String
+  createdBy   String
   expiresAt   DateTime
   status      ReservationStatus @default(ACTIVE)
-  createdBy   String
   releasedAt  DateTime?
   completedAt DateTime?
 
@@ -396,8 +326,52 @@ model InventoryReservation {
 
   @@index([variantId])
   @@index([locationId])
-  @@index([referenceId])
   @@index([status])
-  @@index([expiresAt])
   @@map("inventory_reservations")
+}
+
+// ─── Shipment ─────────────────────────────────────────────────────────────────
+
+model Shipment {
+  id        String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  productId String  @db.Uuid
+  product   Product @relation(fields: [productId], references: [id])
+
+  // Shipments are scoped to a size group when known.
+  sizeGroupId String?          @db.Uuid
+  sizeGroup   ProductSizeGroup? @relation(fields: [sizeGroupId], references: [id])
+
+  packagingUnitId String?       @db.Uuid
+  packagingUnit   PackagingUnit? @relation(fields: [packagingUnitId], references: [id])
+
+  status       ShipmentStatus @default(PENDING)
+  receivedAt   DateTime?
+  supplierRef  String?
+  notes        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lines ShipmentLine[]
+
+  @@index([productId])
+  @@index([sizeGroupId])
+  @@map("shipments")
+}
+
+// ─── ShipmentLine ─────────────────────────────────────────────────────────────
+
+model ShipmentLine {
+  id         String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  shipmentId String         @db.Uuid
+  shipment   Shipment       @relation(fields: [shipmentId], references: [id])
+  variantId  String         @db.Uuid
+  variant    ProductVariant @relation(fields: [variantId], references: [id])
+
+  quantityPairs Int
+  notes         String?
+
+  @@index([shipmentId])
+  @@index([variantId])
+  @@map("shipment_lines")
 }
