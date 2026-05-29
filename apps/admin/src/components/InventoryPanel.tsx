@@ -756,10 +756,8 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                 </span>
                               ))}
                             </span>
-                          ) : product.variants.some((v) => v.size === 'DEFAULT') ? (
-                            <span className={styles.priceUnset}>No sizes yet</span>
                           ) : (
-                            <span>{product.variants.length} sizes</span>
+                            <span className={styles.priceUnset}>No sizes yet</span>
                           )}
                         </td>
 
@@ -961,12 +959,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                 </p>
                               )}
 
-                              {/* Legacy DEFAULT variants if any */}
-                              {product.variants.some((v) => v.size === 'DEFAULT') && (
-                                <p className={styles.inlineHint} style={{ marginTop: 8, color: 'var(--text-dim)' }}>
-                                  ⚠ This product has a DEFAULT variant — configure a size group to replace it.
-                                </p>
-                              )}
+                
                             </div>
                           </td>
                         </tr>

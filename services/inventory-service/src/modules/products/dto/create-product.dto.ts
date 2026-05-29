@@ -20,9 +20,7 @@ export class CreateProductDto {
   @IsEnum(ProductCategory)
   category?: ProductCategory;
 
-  // Initial SKU and price — used to create the first DEFAULT variant.
-  // Once staff configure a real size run via the admin panel, proper
-  // size variants replace this DEFAULT variant.
+  // Base SKU — used as prefix for size variant SKUs e.g. TN190 → TN190-36-41-36
   @IsString()
   sku!: string;
 
@@ -31,7 +29,6 @@ export class CreateProductDto {
   price!: number;
 
   // Optional size run — if provided, size variants are generated immediately.
-  // If omitted, a single DEFAULT variant is created (transitional state).
   @IsOptional()
   @IsInt()
   @Min(1)

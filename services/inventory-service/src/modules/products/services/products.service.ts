@@ -40,17 +40,6 @@ export class ProductsService {
         },
       });
 
-      // Create a DEFAULT variant as a placeholder until size groups
-      // are configured via the admin panel.
-      await tx.productVariant.create({
-        data: {
-          productId: created.id,
-          sku: dto.sku,
-          size: 'DEFAULT',
-          price: dto.price,
-        },
-      });
-
       return created;
     });
 
@@ -99,10 +88,8 @@ export class ProductsService {
       );
     }
 
-    // Derive base SKU from the DEFAULT variant
-    const defaultVariant = product.variants.find((v) => v.size === 'DEFAULT');
+    // Derive base SKU from product name or first existing variant
     const rawBase =
-      defaultVariant?.sku ??
       product.variants[0]?.sku ??
       product.name.replace(/\s+/g, '-').toUpperCase();
     // Scope SKU to size group so overlapping sizes across groups do not conflict.
