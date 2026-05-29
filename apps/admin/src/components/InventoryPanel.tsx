@@ -96,6 +96,9 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [loadingPackaged, setLoadingPackaged] = useState(false);
   const [receivingFor, setReceivingFor] = useState<{ productId: string; groupId: string; groupName: string; productName: string } | null>(null);
   const [receiveForm, setReceiveForm] = useState({ packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
+  const [showReceiveNew, setShowReceiveNew] = useState(false);
+  const [receiveNewForm, setReceiveNewForm] = useState({ productId: '', sizeGroupId: '', packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
+  const [receiveNewPackaging, setReceiveNewPackaging] = useState<PackagingUnit[]>([]);
   const [addStockFor, setAddStockFor] = useState<GlobalInventoryVariant & { productName: string } | null>(null);
   const [addStockQty, setAddStockQty] = useState('');
   const [addStockReason, setAddStockReason] = useState('');
@@ -459,6 +462,28 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     }
   }
 
+  async function handleReceiveNew() {
+    const { productId, sizeGroupId, packagingUnitId, unitCount, supplierRef, notes } = receiveNewForm;
+    if (!productId || !sizeGroupId || !packagingUnitId || !unitCount) {
+      flash('All fields required', true); return;
+    }
+    const qty = parseInt(unitCount, 10);
+    if (!qty || qty < 1) { flash('Enter a valid quantity', true); return; }
+    setActionLoading(true);
+    try {
+      await receiveWarehouseStock({ productId, sizeGroupId, packagingUnitId, unitCount: qty, supplierRef: supplierRef || undefined, notes: notes || undefined });
+      flash(`Stock received successfully`);
+      setShowReceiveNew(false);
+      setReceiveNewForm({ productId: '', sizeGroupId: '', packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
+      setReceiveNewPackaging([]);
+      loadPackaged();
+    } catch (e: any) {
+      flash(e?.response?.data?.message ?? 'Failed to receive stock', true);
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
   async function handleTransfer() {
     if (!transferFor || !transferQty) return;
     const qty = parseInt(transferQty, 10);
@@ -527,13 +552,99 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
         <div className={styles.section}>
           <div className={styles.sectionHeader}>
             <span className={styles.sectionCount}>Warehouse stock</span>
-            <button className={styles.refreshBtn} onClick={() => { loadGlobal(); loadPackaged(); }}>↻ Refresh</button>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {isSuperAdmin && (
+                <button className={styles.addProductBtn} onClick={() => setShowReceiveNew((v) => !v)}>
+                  + Receive stock
+                </button>
+              )}
+              <button className={styles.refreshBtn} onClick={() => { loadGlobal(); loadPackaged(); }}>↻ Refresh</button>
+            </div>
           </div>
+
+          {/* Receive new stock form */}
+          {isSuperAdmin && showReceiveNew && (
+            <div className={styles.inlinePanel} style={{ marginBottom: 16 }}>
+              <p className={styles.inlinePanelTitle}>Receive stock from supplier</p>
+              <div className={styles.inlineRow2}>
+                <select
+                  className={styles.inlineInput}
+                  value={receiveNewForm.productId}
+                  onChange={async (e) => {
+                    const pid = e.target.value;
+                    setReceiveNewForm((p) => ({ ...p, productId: pid, sizeGroupId: '', packagingUnitId: '' }));
+                    setReceiveNewPackaging([]);
+                  }}
+                >
+                  <option value="">Select product</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+                <select
+                  className={styles.inlineInput}
+                  value={receiveNewForm.sizeGroupId}
+                  onChange={async (e) => {
+                    const gid = e.target.value;
+                    setReceiveNewForm((p) => ({ ...p, sizeGroupId: gid, packagingUnitId: '' }));
+                    if (gid && receiveNewForm.productId) {
+                      const units = await fetchPackagingUnits(receiveNewForm.productId, gid);
+                      setReceiveNewPackaging(units);
+                    }
+                  }}
+                  disabled={!receiveNewForm.productId}
+                >
+                  <option value="">Select size group</option>
+                  {products.find((p) => p.id === receiveNewForm.productId)?.sizeGroups.map((g) => (
+                    <option key={g.id} value={g.id}>{g.name}</option>
+                  ))}
+                </select>
+                <select
+                  className={styles.inlineInput}
+                  value={receiveNewForm.packagingUnitId}
+                  onChange={(e) => setReceiveNewForm((p) => ({ ...p, packagingUnitId: e.target.value }))}
+                  disabled={!receiveNewForm.sizeGroupId}
+                >
+                  <option value="">Select unit type</option>
+                  {receiveNewPackaging.map((u) => (
+                    <option key={u.id} value={u.id}>{u.name} ({u.unitType})</option>
+                  ))}
+                </select>
+                <input
+                  className={styles.inlineInput}
+                  type="number"
+                  placeholder="Quantity e.g. 50"
+                  min={1}
+                  value={receiveNewForm.unitCount}
+                  onChange={(e) => setReceiveNewForm((p) => ({ ...p, unitCount: e.target.value }))}
+                />
+                <input
+                  className={styles.inlineInput}
+                  placeholder="Supplier ref (optional)"
+                  value={receiveNewForm.supplierRef}
+                  onChange={(e) => setReceiveNewForm((p) => ({ ...p, supplierRef: e.target.value }))}
+                />
+                <button
+                  className={styles.inlineConfirmBtn}
+                  onClick={handleReceiveNew}
+                  disabled={actionLoading || !receiveNewForm.productId || !receiveNewForm.sizeGroupId || !receiveNewForm.packagingUnitId || !receiveNewForm.unitCount}
+                >
+                  {actionLoading ? '…' : 'Confirm'}
+                </button>
+                <button className={styles.inlineCancelBtn} onClick={() => { setShowReceiveNew(false); setReceiveNewForm({ productId: '', sizeGroupId: '', packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' }); setReceiveNewPackaging([]); }}>
+                  Cancel
+                </button>
+              </div>
+              <p className={styles.inlineHint}>
+                Configure packaging units in Products & prices first (e.g. sack × 5 dozens, dozen × 12 pairs).
+              </p>
+            </div>
+          )}
 
           {loadingPackaged ? (
             <div className={styles.empty}>Loading…</div>
-          ) : warehousePackaged.length === 0 ? (
-            <div className={styles.empty}>No warehouse stock yet. Receive stock from a supplier below.</div>
+          ) : warehousePackaged.length === 0 && !showReceiveNew ? (
+            <div className={styles.empty}>No warehouse stock yet. Click "Receive stock" to record a delivery.</div>
           ) : (
             <div className={styles.tableWrap}>
               {warehousePackaged.map((prod) => (
