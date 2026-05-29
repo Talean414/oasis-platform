@@ -23,8 +23,9 @@ export class CreateTransferDto {
   @Min(1)
   quantity!: number;
 
+  @IsOptional()
   @IsString()
-  performedBy!: string;
+  performedBy?: string;
 
   @IsOptional()
   @IsString()

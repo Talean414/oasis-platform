@@ -20,6 +20,8 @@ export class TransfersService {
   ) {}
 
   async transferInventory(dto: CreateTransferDto) {
+    // Default performedBy to system if not provided by caller.
+    dto.performedBy = dto.performedBy ?? 'system';
     // ── Same-branch guard ──────────────────────────────────────────────────
     if (
       dto.sourceBranchId &&
