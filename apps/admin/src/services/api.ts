@@ -178,7 +178,29 @@ export interface ShelfStockItem {
   pairCount: number;
   reservedPairs: number;
   lowStockThreshold: number;
-  variant: { sku: string; size: string; product: { name: string } };
+  variant: {
+    sku: string;
+    size: string;
+    price: string;
+    sizeGroupId: string | null;
+    sizeGroup: { id: string; name: string } | null;
+    product: { id: string; name: string };
+  };
+}
+
+// Shelf stock grouped by product then size group — for display.
+export interface ShelfStockGroup {
+  productId: string;
+  productName: string;
+  totalPairs: number;
+  totalReserved: number;
+  sizeGroups: {
+    groupId: string | null;
+    groupName: string;
+    variants: ShelfStockItem[];
+    totalPairs: number;
+    totalReserved: number;
+  }[];
 }
 
 // PriceData removed — pricing now uses ProductVariant.price (per size group)

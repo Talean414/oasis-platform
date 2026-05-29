@@ -24,7 +24,8 @@ import {
   type GlobalInventoryVariant,
   type Product,
   type ProductSizeGroup,
-  type ShelfStockItem
+  type ShelfStockItem,
+  type ShelfStockGroup
 } from '../services/api';
 
 import { useAdminAuthStore } from '../store/auth.store';
@@ -143,6 +144,38 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   }, [branchId]);
 
   useImperativeHandle(ref, () => ({ refreshGlobal: loadGlobal }), [loadGlobal]);
+
+  // Group flat shelf stock items by product → size group for display.
+  function groupShelfStock(items: ShelfStockItem[]): ShelfStockGroup[] {
+    const byProduct = new Map<string, ShelfStockGroup>();
+    for (const item of items) {
+      const pid = item.variant.product.id;
+      if (!byProduct.has(pid)) {
+        byProduct.set(pid, {
+          productId: pid,
+          productName: item.variant.product.name,
+          totalPairs: 0,
+          totalReserved: 0,
+          sizeGroups: [],
+        });
+      }
+      const prod = byProduct.get(pid)!;
+      prod.totalPairs += item.pairCount;
+      prod.totalReserved += item.reservedPairs;
+
+      const gid = item.variant.sizeGroupId ?? 'default';
+      const gname = item.variant.sizeGroup?.name ?? 'Default';
+      let group = prod.sizeGroups.find((g) => g.groupId === gid);
+      if (!group) {
+        group = { groupId: gid, groupName: gname, variants: [], totalPairs: 0, totalReserved: 0 };
+        prod.sizeGroups.push(group);
+      }
+      group.variants.push(item);
+      group.totalPairs += item.pairCount;
+      group.totalReserved += item.reservedPairs;
+    }
+    return Array.from(byProduct.values());
+  }
 
   useEffect(() => {
     if (tab === 'products') loadProducts();
@@ -508,35 +541,71 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
             <div className={styles.empty}>No shelf stock yet. Transfer from the warehouse.</div>
           ) : (
             <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Product</th>
-                    <th>Size</th>
-                    <th>SKU</th>
-                    <th className={styles.right}>Pairs</th>
-                    <th className={styles.right}>Reserved</th>
-                    <th className={styles.right}>Free</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shelfItems.map((item) => {
-                    const free = item.pairCount - item.reservedPairs;
-                    return (
-                      <tr key={item.id}>
-                        <td className={styles.productName}>{item.variant.product.name}</td>
-                        <td className={styles.sku}>{item.variant.size}</td>
-                        <td className={styles.sku}>{item.variant.sku}</td>
-                        <td className={styles.right}>{item.pairCount.toLocaleString()}</td>
-                        <td className={styles.right}>{item.reservedPairs.toLocaleString()}</td>
-                        <td className={`${styles.right} ${free < item.lowStockThreshold ? styles.lowStock : ''}`}>
-                          {free.toLocaleString()}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              {groupShelfStock(shelfItems).map((prod) => (
+                <div key={prod.productId} style={{ marginBottom: 16 }}>
+                  {/* Product header */}
+                  <div
+                    style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 4px', borderBottom: '1px solid var(--border)' }}
+                  >
+                    <button
+                      className={styles.expandBtn}
+                      onClick={() => setExpandedProduct(expandedProduct === prod.productId ? null : prod.productId)}
+                    >
+                      {expandedProduct === prod.productId ? '▾' : '▸'} {prod.productName}
+                    </button>
+                    <span style={{ color: 'var(--text-dim)', fontSize: 12 }}>
+                      {prod.sizeGroups.length} group{prod.sizeGroups.length !== 1 ? 's' : ''}
+                    </span>
+                    <span style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--text-mid)' }}>
+                      {(prod.totalPairs - prod.totalReserved).toLocaleString()} free
+                      <span style={{ color: 'var(--text-dim)', marginLeft: 6 }}>
+                        / {prod.totalPairs.toLocaleString()} total
+                      </span>
+                    </span>
+                  </div>
+
+                  {/* Expanded size groups */}
+                  {expandedProduct === prod.productId && prod.sizeGroups.map((group) => (
+                    <div key={group.groupId} style={{ marginTop: 8, marginLeft: 16 }}>
+                      <p className={styles.inlinePanelTitle} style={{ marginBottom: 6 }}>
+                        {group.groupName}
+                        <span style={{ marginLeft: 8, color: 'var(--text-dim)', fontSize: 11 }}>
+                          {(group.totalPairs - group.totalReserved).toLocaleString()} free / {group.totalPairs.toLocaleString()} total
+                        </span>
+                      </p>
+                      <table className={styles.table}>
+                        <thead>
+                          <tr>
+                            <th>Size</th>
+                            <th>SKU</th>
+                            <th className={styles.right}>Pairs</th>
+                            <th className={styles.right}>Reserved</th>
+                            <th className={styles.right}>Free</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {group.variants
+                            .filter((v) => v.variant.size !== 'DEFAULT')
+                            .map((item) => {
+                              const free = item.pairCount - item.reservedPairs;
+                              return (
+                                <tr key={item.id}>
+                                  <td>{item.variant.size}</td>
+                                  <td className={styles.sku}>{item.variant.sku}</td>
+                                  <td className={styles.right}>{item.pairCount.toLocaleString()}</td>
+                                  <td className={styles.right}>{item.reservedPairs.toLocaleString()}</td>
+                                  <td className={`${styles.right} ${free < item.lowStockThreshold ? styles.lowStock : ''}`}>
+                                    {free.toLocaleString()}
+                                  </td>
+                                </tr>
+                              );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
           )}
         </div>

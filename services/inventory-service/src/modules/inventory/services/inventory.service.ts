@@ -86,7 +86,12 @@ export class InventoryService {
     return this.prisma.shelfStock.findMany({
       where: { locationId },
       include: {
-        variant: { include: { product: true } },
+        variant: {
+          include: {
+            product: true,
+            sizeGroup: { select: { id: true, name: true } },
+          },
+        },
         colorCounts: true,
       },
       orderBy: { variant: { product: { name: 'asc' } } },
