@@ -359,8 +359,6 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
           <p className={styles.subtitle}>
             {isSuperAdmin
               ? 'Global warehouse · All branches'
-              : isPrimaryBranch
-              ? `${branchId} · Reference branch`
               : `Branch: ${branchId}`}
           </p>
         </div>
