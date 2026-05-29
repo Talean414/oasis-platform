@@ -10,6 +10,7 @@ import { HealthModule } from './modules/health/health.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { MovementsModule } from './modules/movements/movements.module';
 import { PackagingModule } from './modules/packaging/packaging.module';
+import { PairingModule } from './modules/pairing/pairing.module';
 import { ProductsModule } from './modules/products/products.module';
 import { ReservationsModule } from './modules/reservations/reservations.module';
 import { TransfersModule } from './modules/transfers/transfer.module';
@@ -45,6 +46,7 @@ import { PrismaModule } from './prisma/prisma.module';
     MovementsModule,
     PackagingModule,
     ProductsModule,
+    PairingModule,
     ReservationsModule,
     TransfersModule,
     MetricsModule,
