@@ -22,6 +22,7 @@ import {
   transferToBranch,
   updatePrice,
   updateProduct,
+  fetchEffectivePrice,
   type GlobalInventoryItem,
   type GlobalInventoryVariant,
   type PriceData,
