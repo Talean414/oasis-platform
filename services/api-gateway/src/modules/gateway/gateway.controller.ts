@@ -177,13 +177,13 @@ export class GatewayController {
   }
 
   @Post('products')
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async createProduct(@Body() body: any) {
     return this.inventoryProxy.createProduct(body);
   }
 
   @Patch('products/:id')
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async updateProduct(@Param('id') id: string, @Body() body: any) {
     return this.inventoryProxy.updateProduct(id, body);
   }
@@ -195,13 +195,13 @@ export class GatewayController {
   }
 
   @Patch('products/:id/discontinue')
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async discontinueProduct(@Param('id') id: string) {
     return this.inventoryProxy.discontinueProduct(id);
   }
 
   @Patch('products/:id/reactivate')
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async reactivateProduct(@Param('id') id: string) {
     return this.inventoryProxy.reactivateProduct(id);
   }
@@ -416,7 +416,7 @@ export class GatewayController {
   // ── Size groups ─────────────────────────────────────────────────────────
 
   @Post('products/:id/size-groups')
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async createSizeGroup(@Param('id') productId: string, @Body() body: any) {
     return this.inventoryProxy.createSizeGroup(productId, body);
   }
@@ -428,7 +428,7 @@ export class GatewayController {
   }
 
   @Patch('products/size-groups/:groupId')
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async updateSizeGroup(@Param('groupId') groupId: string, @Body() body: any) {
     return this.inventoryProxy.updateSizeGroup(groupId, body);
   }
