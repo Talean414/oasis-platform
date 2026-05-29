@@ -270,9 +270,9 @@ export default function DashboardPage() {
                       order.status === 'APPROVED' ? styles.orderPillApproved :
                       styles.orderPillRejected
                     }`}>{order.status.toLowerCase()}</span>
-                    <span className={styles.orderProduct}>{orderSummary(order)} · {order.type?.toLowerCase()}</span>
+                    <span className={styles.orderProduct}>{orderSummary(order)} · {order.orderType?.toLowerCase()}</span>
                     <span className={styles.orderMeta}>{order.items?.length ?? 0} items</span>
-                    <span className={styles.orderAmount}>KES {Number(order.totalAmount ?? 0).toLocaleString()}</span>
+                    <span className={styles.orderAmount}>KES {Number(order.total ?? 0).toLocaleString()}</span>
                     <span className={styles.orderTime}>{formatDistanceToNow(new Date(order.createdAt), { addSuffix: false })} ago</span>
                   </div>
                 ))}
