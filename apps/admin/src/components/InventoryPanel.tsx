@@ -1043,7 +1043,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                           {(packagingByGroup[group.id] ?? []).map((unit) => (
                                             <div key={unit.id} style={{ background: 'var(--surface-high)', border: '1px solid var(--border)', borderRadius: 6, padding: '4px 10px', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
                                               <span>{unit.name}</span>
-                                              <span style={{ color: 'var(--text-dim)' }}>× {unit.countOfChild}{unit.containsUnit ? \` ${unit.containsUnit.name}\` : ' pairs'}</span>
+                                              <span style={{ color: 'var(--text-dim)' }}>{'\u00d7 ' + unit.countOfChild + (unit.containsUnit ? ' ' + unit.containsUnit.name : ' pairs')}</span>
                                               {isSuperAdmin && (
                                                 <button style={{ background: 'none', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', fontSize: 12 }} onClick={() => handleDeletePackagingUnit(product.id, group.id, unit.id)}>✕</button>
                                               )}
