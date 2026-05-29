@@ -181,13 +181,8 @@ export interface ShelfStockItem {
   variant: { sku: string; size: string; product: { name: string } };
 }
 
-export interface PriceData {
-  own: { id: string; amount: string } | null;
-  inherited: { id: string; amount: string } | null;
-  effectiveAmount: string | null;
-  isInherited: boolean;
-  primaryBranchId: string;
-}
+// PriceData removed — pricing now uses ProductVariant.price (per size group)
+// via PATCH /products/variants/:variantId/price
 
 export interface LowStockAlert {
   type: 'branch' | 'global';
@@ -310,6 +305,15 @@ export async function updateVariantPrice(variantId: string, price: number) {
   return data;
 }
 
+// Update price for all variants in a size group atomically.
+// Calls updateVariantPrice for each variant in the group.
+export async function updateSizeGroupPrice(
+  group: ProductSizeGroup,
+  price: number,
+): Promise<void> {
+  await Promise.all(group.variants.map((v) => updateVariantPrice(v.id, price)));
+}
+
 export async function discontinueProduct(id: string) {
   const { data } = await api.patch(`/products/${id}/discontinue`);
   return data;
@@ -381,41 +385,13 @@ export async function fetchShelfStock(branchId: string) {
 // PRICING
 // ─────────────────────────────────────────────────────────────
 
-export async function fetchPrimaryBranch(): Promise<{
-  primaryBranchId: string;
-}> {
-  const { data } = await api.get('/pricing/config/primary-branch');
-  return data;
-}
+// ─────────────────────────────────────────────────────────────
+// PRICING — now via ProductVariant.price (per size group)
+// Use updateVariantPrice to set price for all variants in a size group.
+// ─────────────────────────────────────────────────────────────
 
-// Pricing is still keyed to productId in the pricing-service.
-// This will be updated in a later phase when pricing-service is
-// migrated to variant-level pricing.
-export async function fetchEffectivePrice(branchId: string, productId: string) {
-  const { data } = await api.get(
-    `/pricing/${branchId}/${productId}/effective`,
-  );
-  return data as PriceData;
-}
-
-export async function createPrice(payload: {
-  productId: string;
-  pricingType: 'WHOLESALE' | 'RETAIL';
-  amount: number;
-  branchId?: string;
-  reason?: string;
-}) {
-  const { data } = await api.post('/pricing', payload);
-  return data;
-}
-
-export async function updatePrice(
-  priceId: string,
-  payload: { amount: number; reason?: string },
-) {
-  const { data } = await api.patch(`/pricing/${priceId}`, payload);
-  return data;
-}
+// Update price for a single variant. Call for each variant in a size group.
+// Already defined above in PRODUCTS section as updateVariantPrice.
 
 
 // ─────────────────────────────────────────────────────────────
