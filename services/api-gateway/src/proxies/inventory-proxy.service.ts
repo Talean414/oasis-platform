@@ -123,6 +123,14 @@ export class InventoryProxyService extends BaseProxyService {
   }
 
 
+  // ── Back store ───────────────────────────────────────────────────────────
+  async getBackStoreStock(branchId: string) {
+    return this.get(`${this.baseUrl}/api/inventory/back-store/${branchId}`);
+  }
+  async crackOpenUnits(branchId: string, data: any) {
+    return this.post(`${this.baseUrl}/api/inventory/back-store/${branchId}/crack-open`, data);
+  }
+
   // ── Low Stock Alerts ──────────────────────────────────────────────────────
 
   async getGlobalLowStockAlerts() {

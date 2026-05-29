@@ -393,6 +393,22 @@ export class GatewayController {
     return this.inventoryProxy.deletePackagingUnit(unitId);
   }
 
+  // ── Back store ───────────────────────────────────────────────────────────────────
+  @Get('inventory/back-store/:branchId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async getBackStoreStock(@Param('branchId') branchId: string) {
+    return this.inventoryProxy.getBackStoreStock(branchId);
+  }
+
+  @Post('inventory/back-store/:branchId/crack-open')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async crackOpenUnits(
+    @Param('branchId') branchId: string,
+    @Body() body: any,
+  ) {
+    return this.inventoryProxy.crackOpenUnits(branchId, body);
+  }
+
   // ── Transfers ───────────────────────────────────────────────────────────────────────────
   @Post('transfers')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')

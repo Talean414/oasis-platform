@@ -290,6 +290,185 @@ export class InventoryService {
     });
   }
 
+  // ─── Back store stock ────────────────────────────────────────────────────
+
+  async getBackStorePackagedStock(branchId: string) {
+    const locationId = await this.getLocationId(branchId, 'BACK_STORE');
+
+    const rows = await this.prisma.packagedStock.findMany({
+      where: { locationId },
+      include: {
+        variant: {
+          include: {
+            product: true,
+            sizeGroup: { select: { id: true, name: true, sizeRunMin: true, sizeRunMax: true } },
+          },
+        },
+        unit: {
+          include: { containsUnit: true },
+        },
+      },
+      orderBy: { variant: { product: { name: 'asc' } } },
+    });
+
+    // Group by product → size group
+    const byProduct = new Map<string, {
+      productId: string;
+      productName: string;
+      sizeGroups: {
+        groupId: string;
+        groupName: string;
+        sizeRunMin: number;
+        sizeRunMax: number;
+        units: {
+          stockId: string;
+          unitId: string;
+          unitName: string;
+          unitType: string;
+          unitCount: number;
+          pairsPerUnit: number;
+          containsUnit: { name: string } | null;
+        }[];
+      }[];
+    }>();
+
+    for (const row of rows) {
+      if (row.unitCount === 0) continue;
+      const pid = row.variant.product.id;
+      const pname = row.variant.product.name;
+      const gid = row.variant.sizeGroup?.id ?? 'unknown';
+      const gname = row.variant.sizeGroup?.name ?? 'Unknown';
+      const sizeRunMin = row.variant.sizeGroup?.sizeRunMin ?? 0;
+      const sizeRunMax = row.variant.sizeGroup?.sizeRunMax ?? 0;
+
+      if (!byProduct.has(pid)) {
+        byProduct.set(pid, { productId: pid, productName: pname, sizeGroups: [] });
+      }
+      const prod = byProduct.get(pid)!;
+      let group = prod.sizeGroups.find((g) => g.groupId === gid);
+      if (!group) {
+        group = { groupId: gid, groupName: gname, sizeRunMin, sizeRunMax, units: [] };
+        prod.sizeGroups.push(group);
+      }
+
+      // Calculate pairs per unit by walking the chain
+      let pairsPerUnit = row.unit.countOfChild;
+      if (row.unit.containsUnit) {
+        pairsPerUnit = row.unit.countOfChild * row.unit.containsUnit.countOfChild;
+      }
+
+      group.units.push({
+        stockId: row.id,
+        unitId: row.unitId,
+        unitName: row.unit.name,
+        unitType: row.unit.unitType,
+        unitCount: row.unitCount,
+        pairsPerUnit,
+        containsUnit: row.unit.containsUnit ? { name: row.unit.containsUnit.name } : null,
+      });
+    }
+
+    return Array.from(byProduct.values());
+  }
+
+  // ─── Crack open packaged units → shelf pairs ──────────────────────────────
+
+  async crackOpenUnits(params: {
+    branchId: string;
+    stockId: string;
+    unitsToCrack: number;
+    performedBy: string;
+  }) {
+    const locationId = await this.getLocationId(params.branchId, 'BACK_STORE');
+    const shelfLocationId = await this.getLocationId(params.branchId, 'SHELF');
+
+    const stockRow = await this.prisma.packagedStock.findUnique({
+      where: { id: params.stockId },
+      include: {
+        unit: { include: { containsUnit: true } },
+        variant: {
+          include: {
+            sizeGroup: {
+              include: {
+                variants: { orderBy: { size: 'asc' } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!stockRow) throw new Error('Stock row not found');
+    if (stockRow.locationId !== locationId) throw new Error('Stock not at this branch');
+    if (stockRow.unitCount < params.unitsToCrack) {
+      throw new Error(`Only ${stockRow.unitCount} available, requested ${params.unitsToCrack}`);
+    }
+
+    const sizeGroup = stockRow.variant.sizeGroup;
+    if (!sizeGroup) throw new Error('No size group on variant');
+
+    // Calculate pairs per size
+    let pairsPerUnit = stockRow.unit.countOfChild;
+    if (stockRow.unit.containsUnit) {
+      pairsPerUnit = stockRow.unit.countOfChild * stockRow.unit.containsUnit.countOfChild;
+    }
+    const totalPairs = pairsPerUnit * params.unitsToCrack;
+    const sizeCount = sizeGroup.variants.length;
+    const pairsPerSize = Math.floor(totalPairs / sizeCount);
+    const remainder = totalPairs % sizeCount;
+
+    await this.prisma.$transaction(async (tx) => {
+      // Deduct from back store
+      await tx.packagedStock.update({
+        where: { id: params.stockId },
+        data: { unitCount: { decrement: params.unitsToCrack } },
+      });
+
+      // Add pairs to shelf per size
+      for (let i = 0; i < sizeGroup.variants.length; i++) {
+        const variant = sizeGroup.variants[i];
+        const pairs = pairsPerSize + (i < remainder ? 1 : 0);
+        if (pairs === 0) continue;
+
+        await tx.shelfStock.upsert({
+          where: {
+            locationId_variantId: {
+              locationId: shelfLocationId,
+              variantId: variant.id,
+            },
+          },
+          create: {
+            locationId: shelfLocationId,
+            variantId: variant.id,
+            pairCount: pairs,
+            reservedPairs: 0,
+          },
+          update: { pairCount: { increment: pairs } },
+        });
+
+        await tx.inventoryMovement.create({
+          data: {
+            variantId: variant.id,
+            locationId: shelfLocationId,
+            type: 'CRACK_OPEN',
+            quantity: pairs,
+            packagingUnitId: stockRow.unitId,
+            packagingQty: params.unitsToCrack,
+            reason: `Cracked open ${params.unitsToCrack} ${stockRow.unit.name}`,
+            performedBy: params.performedBy,
+          },
+        });
+      }
+    });
+
+    return {
+      success: true,
+      unitsCracked: params.unitsToCrack,
+      pairsAdded: totalPairs,
+      pairsPerSize,
+    };
+  }
+
   // ─── Cross-branch availability (for storefront) ───────────────────────────
 
   // Returns total available pairs for a variant across all SHELF locations.

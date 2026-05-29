@@ -53,4 +53,22 @@ export class InventoryController {
   async getCrossBranchAvailability(@Param('variantId') variantId: string) {
     return this.inventoryService.getCrossBranchAvailability(variantId);
   }
+
+  @Get('back-store/:branchId')
+  async getBackStoreStock(@Param('branchId') branchId: string) {
+    return this.inventoryService.getBackStorePackagedStock(branchId);
+  }
+
+  @Post('back-store/:branchId/crack-open')
+  async crackOpen(
+    @Param('branchId') branchId: string,
+    @Body() body: { stockId: string; unitsToCrack: number; performedBy?: string },
+  ) {
+    return this.inventoryService.crackOpenUnits({
+      branchId,
+      stockId: body.stockId,
+      unitsToCrack: body.unitsToCrack,
+      performedBy: body.performedBy ?? 'admin',
+    });
+  }
 }

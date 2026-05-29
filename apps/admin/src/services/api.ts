@@ -398,6 +398,47 @@ export async function addGlobalStock(
 
 // Transfer pairs from warehouse (or a branch) to a destination branch shelf.
 // variantId replaces productId — transfers are per size.
+// ─────────────────────────────────────────────────────────────
+// BACK STORE
+// ─────────────────────────────────────────────────────────────
+
+export interface BackStoreUnit {
+  stockId: string;
+  unitId: string;
+  unitName: string;
+  unitType: string;
+  unitCount: number;
+  pairsPerUnit: number;
+  containsUnit: { name: string } | null;
+}
+
+export interface BackStoreGroup {
+  groupId: string;
+  groupName: string;
+  sizeRunMin: number;
+  sizeRunMax: number;
+  units: BackStoreUnit[];
+}
+
+export interface BackStoreProduct {
+  productId: string;
+  productName: string;
+  sizeGroups: BackStoreGroup[];
+}
+
+export async function fetchBackStoreStock(branchId: string) {
+  const { data } = await api.get(`/inventory/back-store/${branchId}`);
+  return data as BackStoreProduct[];
+}
+
+export async function crackOpenUnits(branchId: string, payload: {
+  stockId: string;
+  unitsToCrack: number;
+}) {
+  const { data } = await api.post(`/inventory/back-store/${branchId}/crack-open`, payload);
+  return data;
+}
+
 export async function transferToBranch(payload: {
   variantId: string;
   destinationBranchId: string;

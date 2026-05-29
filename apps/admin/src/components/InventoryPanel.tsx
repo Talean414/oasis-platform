@@ -19,6 +19,8 @@ import {
   fetchPackagingUnits,
   fetchProducts,
   fetchShelfStock,
+  crackOpenUnits,
+  fetchBackStoreStock,
   fetchWarehousePackagedStock,
   reactivateProduct,
   receiveWarehouseStock,
@@ -41,7 +43,7 @@ import styles from './InventoryPanel.module.css';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type InventoryTab = 'global' | 'branch' | 'products';
+type InventoryTab = 'global' | 'branch' | 'backstore' | 'products';
 
 // Products use ProductVariant.price directly — no separate pricing service needed.
 type ProductWithPrice = Product;
@@ -109,6 +111,12 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [transferQty, setTransferQty] = useState('');
   const [transferBranch, setTransferBranch] = useState('');
   const [transferReason, setTransferReason] = useState('');
+
+  // ── Back store state ────────────────────────────────────────────────────
+  const [backStoreItems, setBackStoreItems] = useState<any[]>([]);
+  const [loadingBackStore, setLoadingBackStore] = useState(false);
+  const [crackingFor, setCrackingFor] = useState<{ stockId: string; unitName: string; available: number; pairsPerUnit: number; productName: string; groupName: string } | null>(null);
+  const [crackQty, setCrackQty] = useState('');
 
   // ── Branch shelf state ──────────────────────────────────────────────────
   const [shelfItems, setShelfItems] = useState<ShelfStockItem[]>([]);
@@ -182,6 +190,19 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     }
   }, [branchId]);
 
+  const loadBackStore = useCallback(async () => {
+    if (!branchId) return;
+    setLoadingBackStore(true);
+    try {
+      const items = await fetchBackStoreStock(branchId);
+      setBackStoreItems(items);
+    } catch {
+      flash('Failed to load back store stock', true);
+    } finally {
+      setLoadingBackStore(false);
+    }
+  }, [branchId]);
+
   useImperativeHandle(ref, () => ({ refreshGlobal: loadGlobal }), [loadGlobal]);
 
   // Group flat shelf stock items by product → size group for display.
@@ -220,6 +241,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     if (tab === 'products') loadProducts();
     if (tab === 'global') { loadGlobal(); loadPackaged(); loadProducts(); }
     if (tab === 'branch') loadShelf();
+    if (tab === 'backstore') loadBackStore();
   }, [tab, loadProducts, loadGlobal, loadShelf]);
 
   useEffect(() => {
@@ -465,6 +487,29 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     }
   }
 
+  async function handleCrackOpen() {
+    if (!crackingFor || !crackQty) { flash('Enter quantity', true); return; }
+    const qty = parseInt(crackQty, 10);
+    if (!qty || qty < 1) { flash('Enter a valid quantity', true); return; }
+    if (qty > crackingFor.available) { flash(`Only ${crackingFor.available} available`, true); return; }
+    setActionLoading(true);
+    try {
+      const result = await crackOpenUnits(branchId ?? '', {
+        stockId: crackingFor.stockId,
+        unitsToCrack: qty,
+      });
+      flash(`Cracked open ${qty} ${crackingFor.unitName} → ${result.pairsAdded} pairs added to shelf`);
+      setCrackingFor(null);
+      setCrackQty('');
+      loadBackStore();
+      loadShelf();
+    } catch (e: any) {
+      flash(e?.response?.data?.message ?? 'Failed to crack open', true);
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
   async function handleTransferPackaged() {
     if (!transferPackagedFor || !transferPackagedForm.unitCount || !transferPackagedForm.destinationBranchId) {
       flash('Enter quantity and destination branch', true); return;
@@ -565,13 +610,13 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
           </p>
         </div>
         <div className={styles.tabs}>
-          {(['global', 'branch', 'products'] as const).map((t) => (
+          {(['global', 'backstore', 'branch', 'products'] as const).map((t) => (
             <button
               key={t}
               className={`${styles.tab} ${tab === t ? styles.tabActive : ''}`}
               onClick={() => setTab(t)}
             >
-              {t === 'global' ? 'Warehouse' : t === 'branch' ? 'My shelf' : 'Products & prices'}
+              {t === 'global' ? 'Warehouse' : t === 'backstore' ? 'Back store' : t === 'branch' ? 'My shelf' : 'Products & prices'}
             </button>
           ))}
         </div>
@@ -840,6 +885,136 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                           </p>
                         </div>
                       )}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── BACK STORE TAB ── */}
+      {tab === 'backstore' && (
+        <div className={styles.section}>
+          <div className={styles.sectionHeader}>
+            <span className={styles.sectionCount}>Back store at {branchId}</span>
+            <button className={styles.refreshBtn} onClick={loadBackStore}>↻ Refresh</button>
+          </div>
+
+          {loadingBackStore ? (
+            <div className={styles.empty}>Loading…</div>
+          ) : backStoreItems.length === 0 ? (
+            <div className={styles.empty}>No back store stock yet. Transfer sacks/boxes from the warehouse.</div>
+          ) : (
+            <div className={styles.tableWrap}>
+              {backStoreItems.map((prod) => (
+                <div key={prod.productId} style={{ marginBottom: 16 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 4px', borderBottom: '1px solid var(--border)' }}>
+                    <button
+                      className={styles.expandBtn}
+                      onClick={() => setExpandedProduct(expandedProduct === prod.productId ? null : prod.productId)}
+                    >
+                      {expandedProduct === prod.productId ? '▾' : '▸'} {prod.productName}
+                    </button>
+                  </div>
+                  {expandedProduct === prod.productId && prod.sizeGroups.map((group: any) => (
+                    <div key={group.groupId} style={{ marginLeft: 16, marginTop: 8, marginBottom: 8 }}>
+                      <p className={styles.inlinePanelTitle} style={{ marginBottom: 6 }}>
+                        {group.groupName}
+                        <span style={{ color: 'var(--text-dim)', marginLeft: 8, fontSize: 11 }}>
+                          sizes {group.sizeRunMin}–{group.sizeRunMax}
+                        </span>
+                      </p>
+                      <table className={styles.table}>
+                        <thead>
+                          <tr>
+                            <th>Unit</th>
+                            <th>Type</th>
+                            <th className={styles.right}>Count</th>
+                            <th className={styles.right}>Pairs/unit</th>
+                            <th className={styles.right}>Total pairs</th>
+                            <th className={styles.right}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {group.units.map((u: any) => {
+                            const isCracking = crackingFor?.stockId === u.stockId;
+                            return (
+                              <React.Fragment key={u.stockId}>
+                                <tr className={isCracking ? styles.rowHighlight : ''}>
+                                  <td>{u.unitName}</td>
+                                  <td className={styles.sku}>{u.unitType}</td>
+                                  <td className={styles.right}>{u.unitCount.toLocaleString()}</td>
+                                  <td className={styles.right}>{u.pairsPerUnit}</td>
+                                  <td className={styles.right}>{(u.unitCount * u.pairsPerUnit).toLocaleString()}</td>
+                                  <td className={styles.right}>
+                                    <button
+                                      className={`${styles.addStockBtn} ${isCracking ? styles.btnActive : ''}`}
+                                      onClick={() => {
+                                        if (isCracking) {
+                                          setCrackingFor(null);
+                                          setCrackQty('');
+                                        } else {
+                                          setCrackingFor({
+                                            stockId: u.stockId,
+                                            unitName: u.unitName,
+                                            available: u.unitCount,
+                                            pairsPerUnit: u.pairsPerUnit,
+                                            productName: prod.productName,
+                                            groupName: group.groupName,
+                                          });
+                                          setCrackQty('');
+                                        }
+                                      }}
+                                    >
+                                      🔓 Crack open
+                                    </button>
+                                  </td>
+                                </tr>
+                                {isCracking && (
+                                  <tr className={styles.inlineRow}>
+                                    <td colSpan={6}>
+                                      <div className={styles.inlinePanel}>
+                                        <p className={styles.inlinePanelTitle}>
+                                          Crack open {u.unitName}s — {prod.productName} ({group.groupName})
+                                        </p>
+                                        <p className={styles.inlineHint}>
+                                          1 {u.unitName} = {u.pairsPerUnit} pairs distributed evenly across {group.sizeRunMax - group.sizeRunMin + 1} sizes
+                                          ({Math.floor(u.pairsPerUnit / (group.sizeRunMax - group.sizeRunMin + 1))} pairs per size)
+                                        </p>
+                                        <div className={styles.inlineRow2}>
+                                          <input
+                                            className={styles.inlineInput}
+                                            type="number"
+                                            placeholder={`Units to crack (max ${u.unitCount})`}
+                                            min={1}
+                                            max={u.unitCount}
+                                            value={crackQty}
+                                            onChange={(e) => setCrackQty(e.target.value)}
+                                            autoFocus
+                                          />
+                                          <span style={{ color: 'var(--text-mid)', fontSize: 13, padding: '0 8px' }}>
+                                            → {crackQty ? parseInt(crackQty) * u.pairsPerUnit : 0} pairs total
+                                          </span>
+                                          <button
+                                            className={styles.inlineConfirmBtn}
+                                            onClick={handleCrackOpen}
+                                            disabled={actionLoading || !crackQty}
+                                          >
+                                            {actionLoading ? '…' : 'Confirm'}
+                                          </button>
+                                          <button className={styles.inlineCancelBtn} onClick={() => { setCrackingFor(null); setCrackQty(''); }}>Cancel</button>
+                                        </div>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                )}
+                              </React.Fragment>
+                            );
+                          })}
+                        </tbody>
+                      </table>
                     </div>
                   ))}
                 </div>
