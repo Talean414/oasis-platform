@@ -51,7 +51,7 @@ export interface InventoryPanelHandle {
 
 export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const { role, branchId } = useAdminAuthStore();
-  const isSuperAdmin = role === 'SUPER_ADMIN';
+  const isSuperAdmin = role === 'SUPER_ADMIN' || role === 'BRANCH_ADMIN';
 
   const [tab, setTab] = useState<InventoryTab>('global');
   const [primaryBranchId, setPrimaryBranchId] = useState<string>('');
