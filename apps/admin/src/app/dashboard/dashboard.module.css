@@ -1,3 +1,4 @@
+/* ── Layout ─────────────────────────────────────────────── */
 .root {
   display: flex;
   height: 100vh;
@@ -5,121 +6,326 @@
   background: var(--bg);
 }
 
+/* ── Sidebar ────────────────────────────────────────────── */
 .sidebar {
-  width: 220px;
-  min-width: 220px;
+  width: 216px;
+  min-width: 216px;
   background: var(--surface);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  padding: 24px 0 20px;
+  padding: 0;
 }
-
 .sidebarBrand {
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  padding: 0 20px 24px;
+  padding: 20px 20px 18px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-
+.brandName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.brandDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
 .nav {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 0 10px;
+  gap: 2px;
+  padding: 12px 10px;
 }
-
 .navItem {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
   background: transparent;
-  color: var(--text-dim);
-  font-size: 14px;
-  font-weight: 600;
+  color: var(--text-mid);
+  font-size: 13px;
+  font-weight: 500;
   width: 100%;
   text-align: left;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-  border: none;
+  transition: background 0.12s, color 0.12s;
 }
-
-.navItem:hover { background: var(--surface-high); color: var(--text-mid); }
-.navItemActive { background: var(--accent-dim) !important; color: var(--text) !important; }
-
-.navIcon { font-size: 16px; width: 20px; text-align: center; }
-
+.navItem:hover {
+  background: var(--surface-high);
+  color: var(--text);
+}
+.navItemActive {
+  background: var(--accent-dim) !important;
+  color: var(--accent-text) !important;
+}
+.navIcon {
+  font-size: 15px;
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
 .navBadge {
   margin-left: auto;
-  background: var(--accent);
+  background: var(--red);
   color: #fff;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 2px 7px;
+  padding: 1px 6px;
   border-radius: 10px;
-  min-width: 22px;
+  min-width: 20px;
   text-align: center;
 }
-
-/* Sidebar footer */
-.sidebarFooter {
-  padding: 14px 10px 0;
-  border-top: 1px solid var(--border);
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.navBadgeWarn {
+  background: var(--amber);
+  color: #000;
 }
 
-.sessionInfo {
-  padding: 0 4px;
+/* ── Sidebar footer ─────────────────────────────────────── */
+.sidebarFooter {
+  padding: 12px 10px;
+  border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-
+.sessionInfo {
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  margin-bottom: 4px;
+}
 .sessionRole {
-  color: var(--accent);
+  display: block;
+  color: var(--accent-text);
   font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-}
-
-.sessionBranch {
-  color: var(--text-dim);
-  font-size: 11px;
-  font-family: monospace;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.logoutBtn {
-  margin: 0;
-  padding: 9px 12px;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--red);
-  font-size: 13px;
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.sessionBranch {
+  display: block;
+  color: var(--text-mid);
+  font-size: 12px;
+}
+.logoutBtn {
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 500;
   text-align: left;
-  border: 1px solid var(--border);
-  cursor: pointer;
   width: 100%;
+  transition: background 0.12s, color 0.12s;
+}
+.logoutBtn:hover {
+  background: var(--red-dim);
+  color: var(--red);
 }
 
-.logoutBtn:hover { background: var(--red-dim); border-color: var(--red-border); }
-
+/* ── Main ───────────────────────────────────────────────── */
 .main {
   flex: 1;
   overflow-y: auto;
-  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
 }
+
+/* ── Dashboard home ─────────────────────────────────────── */
+.dashHome {
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 900px;
+}
+.dashGreeting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.dashGreetingText h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  margin-bottom: 3px;
+}
+.dashGreetingText p {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.dashTopActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.themeBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  border: 1px solid var(--border);
+  color: var(--text-mid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: background 0.12s;
+}
+.themeBtn:hover { background: var(--surface-hover); color: var(--text); }
+
+/* ── Metrics grid ───────────────────────────────────────── */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.metricCard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+}
+.metricLabel {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.metricValue {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.metricValue.red { color: var(--red); }
+.metricValue.amber { color: var(--amber); }
+.metricValue.green { color: var(--green); }
+
+/* ── Section ────────────────────────────────────────────── */
+.sectionTitle {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+/* ── Alerts ─────────────────────────────────────────────── */
+.alertsList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.alertRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.alertDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  flex-shrink: 0;
+}
+.alertDot.amber { background: var(--amber); }
+.alertText { flex: 1; color: var(--text-mid); }
+.alertAction {
+  font-size: 12px;
+  color: var(--accent-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.alertAction:hover { text-decoration: underline; }
+
+/* ── Quick actions ──────────────────────────────────────── */
+.quickGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.quickBtn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  text-align: left;
+  transition: background 0.12s, border-color 0.12s;
+}
+.quickBtn:hover {
+  background: var(--surface-high);
+  border-color: var(--accent);
+}
+.quickIcon {
+  font-size: 20px;
+  margin-bottom: 2px;
+}
+.quickLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.quickSub {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+/* ── Recent orders preview ──────────────────────────────── */
+.recentOrders {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.recentOrderRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.recentOrderRow:hover { background: var(--surface-high); }
+.orderPill {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.orderPillPending { background: var(--amber-dim); color: var(--amber); }
+.orderPillApproved { background: var(--green-dim); color: var(--green); }
+.orderPillRejected { background: var(--red-dim); color: var(--red); }
+.orderProduct { flex: 1; color: var(--text); font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orderMeta { color: var(--text-dim); font-size: 12px; white-space: nowrap; }
+.orderAmount { font-weight: 600; white-space: nowrap; }
+.orderTime { color: var(--text-dim); font-size: 11px; white-space: nowrap; }
+.viewAll { font-size: 12px; color: var(--accent-text); cursor: pointer; padding: 8px 0 0; }
+.viewAll:hover { text-decoration: underline; }
