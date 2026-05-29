@@ -747,11 +747,25 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
 
                         {/* Size run summary */}
                         <td className={styles.sku}>
-                          {product.sizeRunMin && product.sizeRunMax
-                            ? `${product.sizeRunMin}–${product.sizeRunMax} (${product.variants.length} sizes)`
-                            : product.variants.length === 1 && product.variants[0].size === 'DEFAULT'
-                            ? <span className={styles.priceUnset}>No sizes yet</span>
-                            : `${product.variants.length} sizes`}
+                          {product.sizeGroups.length > 0 ? (
+                            <span>
+                              {product.sizeGroups.map((g, i) => (
+                                <span key={g.id}>
+                                  {i > 0 && <span style={{ color: 'var(--text-dim)', margin: '0 4px' }}>·</span>}
+                                  <span title={`${g.sizeRunMin}–${g.sizeRunMax}`}>
+                                    {g.name}
+                                    <span style={{ color: 'var(--text-dim)', marginLeft: 3 }}>
+                                      ({g.sizeRunMax - g.sizeRunMin + 1})
+                                    </span>
+                                  </span>
+                                </span>
+                              ))}
+                            </span>
+                          ) : product.variants.some((v) => v.size === 'DEFAULT') ? (
+                            <span className={styles.priceUnset}>No sizes yet</span>
+                          ) : (
+                            <span>{product.variants.length} sizes</span>
+                          )}
                         </td>
 
                         {/* Price */}
@@ -876,8 +890,8 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                               )}
 
                               {/* Size groups list */}
-                              {(product as any).sizeGroups?.length > 0 ? (
-                                (product as any).sizeGroups.map((group: ProductSizeGroup) => (
+                              {product.sizeGroups.length > 0 ? (
+                                product.sizeGroups.map((group) => (
                                   <div key={group.id} style={{ marginBottom: 12 }}>
                                     <p className={styles.inlinePanelTitle} style={{ marginBottom: 6 }}>
                                       {group.name}

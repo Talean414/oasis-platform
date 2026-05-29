@@ -139,7 +139,6 @@ export interface ProductSizeGroup {
   pairingLeniencyEnabled: boolean;
   leniencyScope: 'PER_MIRROR_PAIR' | 'WHOLE_RUN';
   variants: ProductVariant[];
-  sizeGroups: ProductSizeGroup[];
 }
 
 export interface Product {
@@ -153,6 +152,7 @@ export interface Product {
   pairingRuleApplies: boolean;
   pairingLeniencyEnabled: boolean;
   variants: ProductVariant[];
+  sizeGroups: ProductSizeGroup[];
 }
 
 // Warehouse global inventory — grouped by product, per-variant counts.
