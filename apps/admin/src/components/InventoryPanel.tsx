@@ -10,10 +10,13 @@ import React, {
 
 import {
   addGlobalStock,
+  createPackagingUnit,
   createProduct,
   createSizeGroup,
+  deletePackagingUnit,
   discontinueProduct,
   fetchGlobalInventory,
+  fetchPackagingUnits,
   fetchProducts,
   fetchShelfStock,
   reactivateProduct,
@@ -22,6 +25,7 @@ import {
   updateSizeGroupPrice,
   type GlobalInventoryItem,
   type GlobalInventoryVariant,
+  type PackagingUnit,
   type Product,
   type ProductSizeGroup,
   type ShelfStockItem,
@@ -69,6 +73,16 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [newSizeGroup, setNewSizeGroup] = useState({
     name: '', sizeRunMin: '', sizeRunMax: '', price: '',
     pairingRuleApplies: false,
+  });
+
+  // ── Packaging state ────────────────────────────────────────────────────
+  const [packagingByGroup, setPackagingByGroup] = useState<Record<string, PackagingUnit[]>>({});
+  const [addingPackagingFor, setAddingPackagingFor] = useState<string | null>(null); // sizeGroupId
+  const [newPackaging, setNewPackaging] = useState({
+    unitType: 'SACK' as PackagingUnit['unitType'],
+    name: '',
+    countOfChild: '',
+    containsUnitId: '',
   });
 
   // ── Global inventory state ──────────────────────────────────────────────
@@ -281,6 +295,57 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
       loadProducts();
     } catch (e: any) {
       flash(e?.response?.data?.message ?? 'Failed to create size group', true);
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  // ── Packaging actions ─────────────────────────────────────────────────
+
+  async function loadPackagingForGroup(productId: string, groupId: string) {
+    try {
+      const units = await fetchPackagingUnits(productId, groupId);
+      setPackagingByGroup((prev) => ({ ...prev, [groupId]: units }));
+    } catch {
+      flash('Failed to load packaging config', true);
+    }
+  }
+
+  async function handleCreatePackagingUnit(productId: string, sizeGroupId: string) {
+    const { unitType, name, countOfChild, containsUnitId } = newPackaging;
+    if (!name || !countOfChild) {
+      flash('Name and count are required', true); return;
+    }
+    setActionLoading(true);
+    try {
+      await createPackagingUnit({
+        productId,
+        sizeGroupId,
+        unitType,
+        name,
+        countOfChild: parseInt(countOfChild, 10),
+        containsUnitId: containsUnitId || undefined,
+      });
+      setNewPackaging({ unitType: 'SACK', name: '', countOfChild: '', containsUnitId: '' });
+      setAddingPackagingFor(null);
+      flash('Packaging unit created');
+      loadPackagingForGroup(productId, sizeGroupId);
+    } catch (e: any) {
+      flash(e?.response?.data?.message ?? 'Failed to create packaging unit', true);
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function handleDeletePackagingUnit(productId: string, groupId: string, unitId: string) {
+    if (!confirm('Delete this packaging unit?')) return;
+    setActionLoading(true);
+    try {
+      await deletePackagingUnit(unitId);
+      flash('Packaging unit deleted');
+      loadPackagingForGroup(productId, groupId);
+    } catch (e: any) {
+      flash(e?.response?.data?.message ?? 'Failed to delete', true);
     } finally {
       setActionLoading(false);
     }
@@ -951,6 +1016,64 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                         ))}
                                       </tbody>
                                     </table>
+
+                                    {/* Packaging config for this size group */}
+                                    <div style={{ marginTop: 10 }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                                        <span style={{ fontSize: 12, color: 'var(--text-dim)' }}>📦 Packaging</span>
+                                        {(packagingByGroup[group.id] ?? []).length === 0 && (
+                                          <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>not configured</span>
+                                        )}
+                                        {isSuperAdmin && (
+                                          <button
+                                            className={styles.addStockBtn}
+                                            style={{ fontSize: 11, padding: '2px 8px' }}
+                                            onClick={() => {
+                                              if (addingPackagingFor !== group.id) {
+                                                loadPackagingForGroup(product.id, group.id);
+                                              }
+                                              setAddingPackagingFor(addingPackagingFor === group.id ? null : group.id);
+                                              setNewPackaging({ unitType: 'SACK', name: '', countOfChild: '', containsUnitId: '' });
+                                            }}
+                                          >+ Unit</button>
+                                        )}
+                                      </div>
+                                      {(packagingByGroup[group.id] ?? []).length > 0 && (
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                                          {(packagingByGroup[group.id] ?? []).map((unit) => (
+                                            <div key={unit.id} style={{ background: 'var(--surface-high)', border: '1px solid var(--border)', borderRadius: 6, padding: '4px 10px', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                              <span>{unit.name}</span>
+                                              <span style={{ color: 'var(--text-dim)' }}>× {unit.countOfChild}{unit.containsUnit ? \` ${unit.containsUnit.name}\` : ' pairs'}</span>
+                                              {isSuperAdmin && (
+                                                <button style={{ background: 'none', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', fontSize: 12 }} onClick={() => handleDeletePackagingUnit(product.id, group.id, unit.id)}>✕</button>
+                                              )}
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+                                      {addingPackagingFor === group.id && (
+                                        <div className={styles.inlinePanel} style={{ marginTop: 6 }}>
+                                          <div className={styles.inlineRow2}>
+                                            <select className={styles.inlineInput} value={newPackaging.unitType} onChange={(e) => setNewPackaging((p) => ({ ...p, unitType: e.target.value as PackagingUnit['unitType'] }))}>
+                                              {['SACK','BOX','DOZEN','CARTON','PACK','BUNDLE'].map((t) => (
+                                                <option key={t} value={t}>{t}</option>
+                                              ))}
+                                            </select>
+                                            <input className={styles.inlineInput} placeholder="Name e.g. sack" value={newPackaging.name} onChange={(e) => setNewPackaging((p) => ({ ...p, name: e.target.value }))} autoFocus />
+                                            <input className={styles.inlineInput} type="number" placeholder="Count e.g. 5" min={1} value={newPackaging.countOfChild} onChange={(e) => setNewPackaging((p) => ({ ...p, countOfChild: e.target.value }))} />
+                                            <select className={styles.inlineInput} value={newPackaging.containsUnitId} onChange={(e) => setNewPackaging((p) => ({ ...p, containsUnitId: e.target.value }))}>
+                                              <option value="">Contains pairs directly</option>
+                                              {(packagingByGroup[group.id] ?? []).map((u) => (
+                                                <option key={u.id} value={u.id}>{u.name}</option>
+                                              ))}
+                                            </select>
+                                            <button className={styles.inlineConfirmBtn} onClick={() => handleCreatePackagingUnit(product.id, group.id)} disabled={actionLoading}>{actionLoading ? '…' : 'Add'}</button>
+                                            <button className={styles.inlineCancelBtn} onClick={() => setAddingPackagingFor(null)}>Cancel</button>
+                                          </div>
+                                          <p className={styles.inlineHint}>Build from smallest to largest. e.g. first add "dozen × 12 pairs", then "sack × 5 dozens"</p>
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
                                 ))
                               ) : (

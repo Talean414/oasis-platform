@@ -12,6 +12,12 @@ export class CreatePackagingUnitDto {
   @IsString()
   productId!: string;
 
+  // sizeGroupId scopes this packaging unit to a specific size group.
+  // e.g. a sack of TN 370 "36-41" is different from a sack of TN 370 "40-45".
+  @IsOptional()
+  @IsString()
+  sizeGroupId?: string;
+
   // Must match the Prisma enum exactly:
   // "SACK", "BOX", "DOZEN", "CARTON", "PACK", "BUNDLE"
   @IsEnum(PackagingUnitType)

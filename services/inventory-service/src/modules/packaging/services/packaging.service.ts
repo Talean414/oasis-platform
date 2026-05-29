@@ -24,23 +24,28 @@ export class PackagingService {
     return this.prisma.packagingUnit.create({
       data: {
         productId: dto.productId,
+        sizeGroupId: dto.sizeGroupId ?? null,
         unitType: dto.unitType,
         name: dto.name,
         containsUnitId: dto.containsUnitId ?? null,
         countOfChild: dto.countOfChild,
       },
-      include: { containsUnit: true },
+      include: { containsUnit: true, sizeGroup: true },
     });
   }
 
   // ─── Query ────────────────────────────────────────────────────────────────
 
-  async getProductPackaging(productId: string) {
+  async getProductPackaging(productId: string, sizeGroupId?: string) {
     return this.prisma.packagingUnit.findMany({
-      where: { productId },
+      where: {
+        productId,
+        ...(sizeGroupId ? { sizeGroupId } : {}),
+      },
       include: {
-        containsUnit: true,   // one level down
-        childUnits: true,     // units that contain this one
+        containsUnit: true,
+        childUnits: true,
+        sizeGroup: { select: { id: true, name: true } },
       },
       orderBy: { countOfChild: 'desc' },
     });
@@ -53,6 +58,22 @@ export class PackagingService {
     });
     if (!unit) throw new NotFoundException(`Packaging unit ${id} not found`);
     return unit;
+  }
+
+  // ─── Delete ───────────────────────────────────────────────────────────────
+
+  async deletePackagingUnit(unitId: string) {
+    const unit = await this.prisma.packagingUnit.findUnique({
+      where: { id: unitId },
+      include: { childUnits: true },
+    });
+    if (!unit) throw new NotFoundException(`Packaging unit ${unitId} not found`);
+    if (unit.childUnits.length > 0) {
+      throw new Error(
+        `Cannot delete packaging unit with children. Delete children first.`,
+      );
+    }
+    return this.prisma.packagingUnit.delete({ where: { id: unitId } });
   }
 
   // ─── Pair resolution ──────────────────────────────────────────────────────
@@ -88,6 +109,35 @@ export class PackagingService {
     }
 
     return totalPairs;
+  }
+
+  // Resolves pairs per size for a size group given a unit count.
+  // e.g. 2 sacks of TN 370 (36-41) with sack=5dozens, dozen=12pairs
+  //   → each size gets 2 × 5 × 12/6sizes = 20 pairs
+  // NOTE: assumes equal distribution across all sizes in the group.
+  async resolveToPairsPerSize(
+    unitId: string,
+    unitCount: number,
+    sizeGroupId: string,
+  ): Promise<Map<string, number>> {
+    const sizeGroup = await this.prisma.productSizeGroup.findUnique({
+      where: { id: sizeGroupId },
+      include: { variants: { select: { id: true, size: true } } },
+    });
+    if (!sizeGroup) throw new NotFoundException(`Size group ${sizeGroupId} not found`);
+
+    const totalPairsPerUnit = await this.resolveToPairs(unitId);
+    const totalPairs = totalPairsPerUnit * unitCount;
+    const sizeCount = sizeGroup.variants.length;
+    const pairsPerSize = Math.floor(totalPairs / sizeCount);
+    const remainder = totalPairs % sizeCount;
+
+    // Distribute remainder to first N sizes
+    const result = new Map<string, number>();
+    sizeGroup.variants.forEach((v, i) => {
+      result.set(v.id, pairsPerSize + (i < remainder ? 1 : 0));
+    });
+    return result;
   }
 
   // Resolves how many whole units are needed to make a given pair count.

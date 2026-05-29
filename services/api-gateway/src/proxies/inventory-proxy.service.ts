@@ -145,6 +145,18 @@ export class InventoryProxyService extends BaseProxyService {
       { threshold },
     );
   }
+  // ── Packaging units ──────────────────────────────────────────────────────
+  async createPackagingUnit(data: any) {
+    return this.post(`${this.baseUrl}/api/packaging`, data);
+  }
+  async getProductPackaging(productId: string, sizeGroupId?: string) {
+    const q = sizeGroupId ? `?sizeGroupId=${sizeGroupId}` : '';
+    return this.get(`${this.baseUrl}/api/packaging/${productId}${q}`);
+  }
+  async deletePackagingUnit(unitId: string) {
+    return this.delete(`${this.baseUrl}/api/packaging/unit/${unitId}`);
+  }
+
   async createSizeGroup(productId: string, data: any) {
     return this.post(`${this.baseUrl}/api/products/${productId}/size-groups`, data);
   }

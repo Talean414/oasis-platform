@@ -155,6 +155,22 @@ export interface Product {
   sizeGroups: ProductSizeGroup[];
 }
 
+// ─────────────────────────────────────────────────────────────
+// PACKAGING TYPES
+// ─────────────────────────────────────────────────────────────
+
+export interface PackagingUnit {
+  id: string;
+  productId: string;
+  sizeGroupId: string | null;
+  unitType: 'SACK' | 'BOX' | 'DOZEN' | 'CARTON' | 'PACK' | 'BUNDLE';
+  name: string;
+  containsUnitId: string | null;
+  countOfChild: number;
+  containsUnit: PackagingUnit | null;
+  sizeGroup: { id: string; name: string } | null;
+}
+
 // Warehouse global inventory — grouped by product, per-variant counts.
 export interface GlobalInventoryVariant {
   variantId: string;
@@ -451,6 +467,36 @@ export async function updateSizeGroup(
 ) {
   const { data } = await api.patch(`/products/size-groups/${groupId}`, payload);
   return data as ProductSizeGroup;
+}
+
+// ─────────────────────────────────────────────────────────────
+// PACKAGING UNITS
+// ─────────────────────────────────────────────────────────────
+
+export async function fetchPackagingUnits(
+  productId: string,
+  sizeGroupId?: string,
+) {
+  const params = sizeGroupId ? { sizeGroupId } : {};
+  const { data } = await api.get(`/packaging/${productId}`, { params });
+  return data as PackagingUnit[];
+}
+
+export async function createPackagingUnit(payload: {
+  productId: string;
+  sizeGroupId?: string;
+  unitType: 'SACK' | 'BOX' | 'DOZEN' | 'CARTON' | 'PACK' | 'BUNDLE';
+  name: string;
+  containsUnitId?: string;
+  countOfChild: number;
+}) {
+  const { data } = await api.post('/packaging', payload);
+  return data as PackagingUnit;
+}
+
+export async function deletePackagingUnit(unitId: string) {
+  const { data } = await api.delete(`/packaging/unit/${unitId}`);
+  return data;
 }
 
 // ─────────────────────────────────────────────────────────────

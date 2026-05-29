@@ -1,5 +1,6 @@
 import {
   Body,
+  Delete,
   Controller,
   Get,
   Headers,
@@ -355,6 +356,28 @@ export class GatewayController {
     @Headers('authorization') authorization: string,
   ) {
     return this.inventoryProxy.releaseReservation(reservationId, { authorization });
+  }
+
+  // ── Packaging units ───────────────────────────────────────────────────────────────────────────
+  @Post('packaging')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  async createPackagingUnit(@Body() body: any) {
+    return this.inventoryProxy.createPackagingUnit(body);
+  }
+
+  @Get('packaging/:productId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async getProductPackaging(
+    @Param('productId') productId: string,
+    @Query('sizeGroupId') sizeGroupId?: string,
+  ) {
+    return this.inventoryProxy.getProductPackaging(productId, sizeGroupId);
+  }
+
+  @Delete('packaging/unit/:unitId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  async deletePackagingUnit(@Param('unitId') unitId: string) {
+    return this.inventoryProxy.deletePackagingUnit(unitId);
   }
 
   // ── Transfers ───────────────────────────────────────────────────────────────────────────

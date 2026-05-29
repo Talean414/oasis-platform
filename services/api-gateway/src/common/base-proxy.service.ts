@@ -45,6 +45,15 @@ export class BaseProxyService {
     return response.data;
   }
 
+  protected async delete(url: string, headers?: Record<string, string>) {
+    const response = await firstValueFrom(
+      this.httpService
+        .delete(url, { headers, timeout: PROXY_TIMEOUT_MS })
+        .pipe(catchError((error) => this.handleAxiosError(error))),
+    );
+    return response.data;
+  }
+
   private handleAxiosError(error: any): never {
     if (error instanceof AxiosError && error.response) {
       const status = error.response.status;
