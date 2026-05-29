@@ -101,10 +101,14 @@ export class ProductsService {
 
     // Derive base SKU from the DEFAULT variant
     const defaultVariant = product.variants.find((v) => v.size === 'DEFAULT');
-    const baseSku =
+    const rawBase =
       defaultVariant?.sku ??
       product.variants[0]?.sku ??
       product.name.replace(/\s+/g, '-').toUpperCase();
+    // Scope SKU to size group so overlapping sizes across groups do not conflict.
+    // e.g. TN190 + group "36-41" -> TN190-36-41-36 ... TN190-36-41-41
+    const groupSlug = dto.name.replace(/[^a-zA-Z0-9]/g, '-').toUpperCase();
+    const baseSku = `${rawBase}-${groupSlug}`;
 
     const sizes = Array.from(
       { length: dto.sizeRunMax - dto.sizeRunMin + 1 },
