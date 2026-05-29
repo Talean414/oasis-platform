@@ -357,6 +357,13 @@ export class GatewayController {
     return this.inventoryProxy.releaseReservation(reservationId, { authorization });
   }
 
+  // ── Transfers ───────────────────────────────────────────────────────────────────────────
+  @Post('transfers')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async transferToBranch(@Body() body: any) {
+    return this.inventoryProxy.transferToBranch(body);
+  }
+
   // ── Pricing ───────────────────────────────────────────────────────────────
 
   @Get('pricing/config/primary-branch')
