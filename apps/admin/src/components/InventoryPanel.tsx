@@ -124,9 +124,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
       const priceResults = await Promise.allSettled(
         result.products.map((p) =>
           // pricing-service uses productId for now — variant-level pricing in a later phase
-          fetch(`${process.env.NEXT_PUBLIC_GATEWAY_URL}/pricing/${branchId}/${p.id}/effective`)
-            .then((r) => r.json())
-            .catch(() => null),
+          fetchEffectivePrice(branchId, p.id).catch(() => null),
         ),
       );
       setProducts(
