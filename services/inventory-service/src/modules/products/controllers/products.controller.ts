@@ -113,4 +113,12 @@ export class ProductsController {
   async deleteSizeGroup(@Param('groupId') groupId: string) {
     return this.productsService.deleteSizeGroup(groupId);
   }
+
+  @Patch('variants/:variantId/price')
+  async updateVariantPrice(
+    @Param('variantId') variantId: string,
+    @Body() dto: { price: number },
+  ) {
+    return this.productsService.updateVariantPrice(variantId, dto.price);
+  }
 }
