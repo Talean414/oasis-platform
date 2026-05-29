@@ -291,7 +291,11 @@ export function CalculatorScreen() {
         },
       ]);
     }
-    resetForm();
+    // Keep product staged — clear only size selection and quantity
+    // so employee can immediately select another size from the same product.
+    setStaged((prev) => prev ? { ...prev, selectedVariant: null } : prev);
+    setQuantity('');
+    setCustomPrice('');
   }
 
   // ── Edit ───────────────────────────────────────────────────────────────────
@@ -769,13 +773,46 @@ export function CalculatorScreen() {
               )}
             </View>
 
-            <TouchableOpacity
-              style={[styles.addBtn, !staged.selectedVariant && { opacity: 0.5 }]}
-              onPress={handleAddToCart}
-              disabled={!staged.selectedVariant}
-            >
-              <Text style={styles.addBtnText}>+ Add to order</Text>
-            </TouchableOpacity>
+            {/* Cart summary for this product */}
+            {cart.filter((c) => c.product.id === staged.product.id).length > 0 && (
+              <View style={styles.cartSummaryBox}>
+                <Text style={styles.cartSummaryTitle}>Added so far:</Text>
+                {cart
+                  .filter((c) => c.product.id === staged.product.id)
+                  .map((c) => (
+                    <Text key={c.id} style={styles.cartSummaryRow}>
+                      · Size {c.variant.size} × {c.quantity} pairs
+                    </Text>
+                  ))}
+                <Text style={styles.cartSummaryHint}>
+                  {mode === 'WHOLESALE'
+                    ? 'Select mirror sizes to satisfy pairing rule'
+                    : 'Add more sizes or tap Done'}
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.addBtnRow}>
+              <TouchableOpacity
+                style={[styles.addBtn, { flex: 1 }, !staged.selectedVariant && { opacity: 0.5 }]}
+                onPress={handleAddToCart}
+                disabled={!staged.selectedVariant}
+              >
+                <Text style={styles.addBtnText}>
+                  {cart.some((c) => c.product.id === staged.product.id)
+                    ? '+ Add another size'
+                    : '+ Add to order'}
+                </Text>
+              </TouchableOpacity>
+              {cart.some((c) => c.product.id === staged.product.id) && (
+                <TouchableOpacity
+                  style={styles.doneBtn}
+                  onPress={resetForm}
+                >
+                  <Text style={styles.doneBtnText}>Done</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
         )}
 
@@ -1180,4 +1217,11 @@ const styles = StyleSheet.create({
   pinSubmitText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   // textMid needed by loadingPrices
   textMid: { color: C.textMid },
+  cartSummaryBox: { backgroundColor: C.accentDim, borderRadius: 8, borderWidth: 1, borderColor: C.accentBorder, padding: 10, gap: 4 },
+  cartSummaryTitle: { color: C.accent, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
+  cartSummaryRow: { color: C.text, fontSize: 13 },
+  cartSummaryHint: { color: C.textMid, fontSize: 11, marginTop: 4, fontStyle: 'italic' },
+  addBtnRow: { flexDirection: 'row', gap: 8 },
+  doneBtn: { backgroundColor: C.greenDim, borderRadius: 8, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', borderWidth: 1, borderColor: C.greenBorder },
+  doneBtnText: { color: C.green, fontSize: 15, fontWeight: '700' },
 });
