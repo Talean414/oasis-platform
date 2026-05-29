@@ -358,6 +358,19 @@ export class GatewayController {
     return this.inventoryProxy.releaseReservation(reservationId, { authorization });
   }
 
+  // ── Warehouse receiving ────────────────────────────────────────────────────────────
+  @Post('global-inventory/receive')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  async receiveWarehouseStock(@Body() body: any) {
+    return this.inventoryProxy.receiveWarehouseStock(body);
+  }
+
+  @Get('global-inventory/packaged')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async listWarehousePackagedStock() {
+    return this.inventoryProxy.listWarehousePackagedStock();
+  }
+
   // ── Packaging units ───────────────────────────────────────────────────────────────────────────
   @Post('packaging')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')

@@ -145,6 +145,14 @@ export class InventoryProxyService extends BaseProxyService {
       { threshold },
     );
   }
+  // ── Warehouse receiving ──────────────────────────────────────────────────
+  async receiveWarehouseStock(data: any) {
+    return this.post(`${this.baseUrl}/api/global-inventory/receive`, data);
+  }
+  async listWarehousePackagedStock() {
+    return this.get(`${this.baseUrl}/api/global-inventory/packaged`);
+  }
+
   // ── Packaging units ──────────────────────────────────────────────────────
   async createPackagingUnit(data: any) {
     return this.post(`${this.baseUrl}/api/packaging`, data);

@@ -48,4 +48,30 @@ export class GlobalInventoryController {
   async getWarehouseAlerts() {
     return this.globalInventoryService.getWarehouseLowStockAlerts();
   }
+
+  // List warehouse packaged stock grouped by product → size group.
+  @Get('packaged')
+  async listPackagedStock() {
+    return this.globalInventoryService.listWarehousePackagedStock();
+  }
+
+  // Receive packaged stock from supplier.
+  // e.g. "received 50 sacks of TN 370 (36-41)"
+  @Post('receive')
+  async receiveStock(
+    @Body() body: {
+      productId: string;
+      sizeGroupId: string;
+      packagingUnitId: string;
+      unitCount: number;
+      supplierRef?: string;
+      notes?: string;
+      performedBy?: string;
+    },
+  ) {
+    return this.globalInventoryService.receivePackagedStock({
+      ...body,
+      performedBy: body.performedBy ?? 'admin',
+    });
+  }
 }

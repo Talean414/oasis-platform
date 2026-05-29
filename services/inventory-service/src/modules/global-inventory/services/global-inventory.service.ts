@@ -208,6 +208,148 @@ export class GlobalInventoryService {
     return updated;
   }
 
+  // ─── Receive packaged stock ──────────────────────────────────────────────
+
+  // Records a supplier delivery — adds packaged units to warehouse.
+  // e.g. "received 50 sacks of TN 370 (36-41)"
+  async receivePackagedStock(params: {
+    productId: string;
+    sizeGroupId: string;
+    packagingUnitId: string;
+    unitCount: number;
+    supplierRef?: string;
+    notes?: string;
+    performedBy: string;
+  }) {
+    const warehouse = await this.getWarehouseLocation();
+
+    // Upsert packaged stock row
+    const existing = await this.prisma.packagedStock.findUnique({
+      where: {
+        locationId_variantId_unitId: {
+          locationId: warehouse.id,
+          variantId: params.productId, // placeholder — packaged stock is per size group not variant
+          unitId: params.packagingUnitId,
+        },
+      },
+    });
+
+    // Use sizeGroup as the key — store one row per size group + packaging unit
+    // We use the first variant of the size group as the variantId anchor
+    const sizeGroup = await this.prisma.productSizeGroup.findUnique({
+      where: { id: params.sizeGroupId },
+      include: { variants: { take: 1, orderBy: { size: 'asc' } } },
+    });
+    if (!sizeGroup) throw new Error(`Size group ${params.sizeGroupId} not found`);
+
+    const anchorVariantId = sizeGroup.variants[0]?.id;
+    if (!anchorVariantId) throw new Error('Size group has no variants');
+
+    const stockRow = await this.prisma.packagedStock.upsert({
+      where: {
+        locationId_variantId_unitId: {
+          locationId: warehouse.id,
+          variantId: anchorVariantId,
+          unitId: params.packagingUnitId,
+        },
+      },
+      create: {
+        locationId: warehouse.id,
+        variantId: anchorVariantId,
+        unitId: params.packagingUnitId,
+        unitCount: params.unitCount,
+      },
+      update: {
+        unitCount: { increment: params.unitCount },
+      },
+      include: {
+        variant: { include: { product: true, sizeGroup: true } },
+        unit: true,
+      },
+    });
+
+    // Record movement
+    await this.prisma.inventoryMovement.create({
+      data: {
+        variantId: anchorVariantId,
+        locationId: warehouse.id,
+        type: 'PURCHASE',
+        quantity: params.unitCount,
+        packagingUnitId: params.packagingUnitId,
+        packagingQty: params.unitCount,
+        reason: params.notes ?? params.supplierRef ?? 'Supplier delivery',
+        performedBy: params.performedBy,
+      },
+    });
+
+    this.logger.info({
+      event: 'warehouse.stock.received',
+      productId: params.productId,
+      sizeGroupId: params.sizeGroupId,
+      packagingUnitId: params.packagingUnitId,
+      unitCount: params.unitCount,
+      performedBy: params.performedBy,
+    });
+
+    return stockRow;
+  }
+
+  // List warehouse packaged stock grouped by product → size group
+  async listWarehousePackagedStock() {
+    const warehouse = await this.getWarehouseLocation();
+
+    const rows = await this.prisma.packagedStock.findMany({
+      where: { locationId: warehouse.id },
+      include: {
+        variant: {
+          include: {
+            product: true,
+            sizeGroup: { select: { id: true, name: true } },
+          },
+        },
+        unit: true,
+      },
+      orderBy: { variant: { product: { name: 'asc' } } },
+    });
+
+    // Group by product → size group
+    const byProduct = new Map<string, {
+      productId: string;
+      productName: string;
+      sizeGroups: {
+        groupId: string;
+        groupName: string;
+        units: { unitId: string; unitName: string; unitType: string; unitCount: number; updatedAt: Date }[];
+      }[];
+    }>();
+
+    for (const row of rows) {
+      const pid = row.variant.product.id;
+      const pname = row.variant.product.name;
+      const gid = row.variant.sizeGroup?.id ?? 'unknown';
+      const gname = row.variant.sizeGroup?.name ?? 'Unknown';
+
+      if (!byProduct.has(pid)) {
+        byProduct.set(pid, { productId: pid, productName: pname, sizeGroups: [] });
+      }
+      const prod = byProduct.get(pid)!;
+      let group = prod.sizeGroups.find((g) => g.groupId === gid);
+      if (!group) {
+        group = { groupId: gid, groupName: gname, units: [] };
+        prod.sizeGroups.push(group);
+      }
+      group.units.push({
+        unitId: row.unitId,
+        unitName: row.unit.name,
+        unitType: row.unit.unitType,
+        unitCount: row.unitCount,
+        updatedAt: row.updatedAt,
+      });
+    }
+
+    return Array.from(byProduct.values());
+  }
+
   // ─── Deduct stock ─────────────────────────────────────────────────────────
 
   // Deduct pairs from warehouse stock for a specific variant.

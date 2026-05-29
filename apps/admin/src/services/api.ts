@@ -470,6 +470,47 @@ export async function updateSizeGroup(
 }
 
 // ─────────────────────────────────────────────────────────────
+// WAREHOUSE RECEIVING
+// ─────────────────────────────────────────────────────────────
+
+export interface WarehousePackagedStockUnit {
+  unitId: string;
+  unitName: string;
+  unitType: string;
+  unitCount: number;
+  updatedAt: string;
+}
+
+export interface WarehousePackagedStockGroup {
+  groupId: string;
+  groupName: string;
+  units: WarehousePackagedStockUnit[];
+}
+
+export interface WarehousePackagedStockProduct {
+  productId: string;
+  productName: string;
+  sizeGroups: WarehousePackagedStockGroup[];
+}
+
+export async function fetchWarehousePackagedStock() {
+  const { data } = await api.get('/global-inventory/packaged');
+  return data as WarehousePackagedStockProduct[];
+}
+
+export async function receiveWarehouseStock(payload: {
+  productId: string;
+  sizeGroupId: string;
+  packagingUnitId: string;
+  unitCount: number;
+  supplierRef?: string;
+  notes?: string;
+}) {
+  const { data } = await api.post('/global-inventory/receive', payload);
+  return data;
+}
+
+// ─────────────────────────────────────────────────────────────
 // PACKAGING UNITS
 // ─────────────────────────────────────────────────────────────
 

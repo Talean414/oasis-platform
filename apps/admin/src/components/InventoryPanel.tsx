@@ -19,7 +19,9 @@ import {
   fetchPackagingUnits,
   fetchProducts,
   fetchShelfStock,
+  fetchWarehousePackagedStock,
   reactivateProduct,
+  receiveWarehouseStock,
   transferToBranch,
   updateProduct,
   updateSizeGroupPrice,
@@ -29,7 +31,8 @@ import {
   type Product,
   type ProductSizeGroup,
   type ShelfStockItem,
-  type ShelfStockGroup
+  type ShelfStockGroup,
+  type WarehousePackagedStockProduct
 } from '../services/api';
 
 import { useAdminAuthStore } from '../store/auth.store';
@@ -89,6 +92,10 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [globalItems, setGlobalItems] = useState<GlobalInventoryItem[]>([]);
   const [globalTotal, setGlobalTotal] = useState(0);
   const [loadingGlobal, setLoadingGlobal] = useState(false);
+  const [warehousePackaged, setWarehousePackaged] = useState<WarehousePackagedStockProduct[]>([]);
+  const [loadingPackaged, setLoadingPackaged] = useState(false);
+  const [receivingFor, setReceivingFor] = useState<{ productId: string; groupId: string; groupName: string; productName: string } | null>(null);
+  const [receiveForm, setReceiveForm] = useState({ packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
   const [addStockFor, setAddStockFor] = useState<GlobalInventoryVariant & { productName: string } | null>(null);
   const [addStockQty, setAddStockQty] = useState('');
   const [addStockReason, setAddStockReason] = useState('');
@@ -144,6 +151,18 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     }
   }, []);
 
+  const loadPackaged = useCallback(async () => {
+    setLoadingPackaged(true);
+    try {
+      const items = await fetchWarehousePackagedStock();
+      setWarehousePackaged(items);
+    } catch {
+      flash('Failed to load warehouse stock', true);
+    } finally {
+      setLoadingPackaged(false);
+    }
+  }, []);
+
   const loadShelf = useCallback(async () => {
     if (!branchId) return;
     setLoadingShelf(true);
@@ -193,7 +212,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
 
   useEffect(() => {
     if (tab === 'products') loadProducts();
-    if (tab === 'global') loadGlobal();
+    if (tab === 'global') { loadGlobal(); loadPackaged(); }
     if (tab === 'branch') loadShelf();
   }, [tab, loadProducts, loadGlobal, loadShelf]);
 
@@ -413,6 +432,33 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     }
   }
 
+  async function handleReceive() {
+    if (!receivingFor || !receiveForm.packagingUnitId || !receiveForm.unitCount) {
+      flash('Select a packaging unit and enter a quantity', true); return;
+    }
+    const qty = parseInt(receiveForm.unitCount, 10);
+    if (!qty || qty < 1) { flash('Enter a valid quantity', true); return; }
+    setActionLoading(true);
+    try {
+      await receiveWarehouseStock({
+        productId: receivingFor.productId,
+        sizeGroupId: receivingFor.groupId,
+        packagingUnitId: receiveForm.packagingUnitId,
+        unitCount: qty,
+        supplierRef: receiveForm.supplierRef || undefined,
+        notes: receiveForm.notes || undefined,
+      });
+      flash(`Received ${qty} ${receiveForm.packagingUnitId} of ${receivingFor.productName} (${receivingFor.groupName})`);
+      setReceivingFor(null);
+      setReceiveForm({ packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
+      loadPackaged();
+    } catch (e: any) {
+      flash(e?.response?.data?.message ?? 'Failed to receive stock', true);
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
   async function handleTransfer() {
     if (!transferFor || !transferQty) return;
     const qty = parseInt(transferQty, 10);
@@ -480,113 +526,105 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
       {tab === 'global' && (
         <div className={styles.section}>
           <div className={styles.sectionHeader}>
-            <span className={styles.sectionCount}>{globalTotal} products tracked</span>
-            <button className={styles.refreshBtn} onClick={loadGlobal}>↻ Refresh</button>
+            <span className={styles.sectionCount}>Warehouse stock</span>
+            <button className={styles.refreshBtn} onClick={() => { loadGlobal(); loadPackaged(); }}>↻ Refresh</button>
           </div>
 
-          {loadingGlobal ? (
+          {loadingPackaged ? (
             <div className={styles.empty}>Loading…</div>
-          ) : globalItems.length === 0 ? (
-            <div className={styles.empty}>No warehouse stock yet. Add products and receive stock.</div>
+          ) : warehousePackaged.length === 0 ? (
+            <div className={styles.empty}>No warehouse stock yet. Receive stock from a supplier below.</div>
           ) : (
             <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Product</th>
-                    <th>Size</th>
-                    <th>SKU</th>
-                    <th className={styles.right}>Available</th>
-                    <th className={styles.right}>Reserved</th>
-                    <th className={styles.right}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {globalItems.map((item) =>
-                    item.variants.map((v) => {
-                      const key = `${item.productId}-${v.variantId}`;
-                      const isAddStock = addStockFor?.variantId === v.variantId;
-                      const isTransfer = transferFor?.variantId === v.variantId;
-                      return (
-                        <React.Fragment key={key}>
-                          <tr className={isAddStock || isTransfer ? styles.rowHighlight : ''}>
-                            <td className={styles.productName}>{item.productName}</td>
-                            <td className={styles.sku}>{v.size}</td>
-                            <td className={styles.sku}>{v.sku}</td>
-                            <td className={`${styles.right} ${v.availablePairs < 5 ? styles.lowStock : ''}`}>
-                              {v.availablePairs.toLocaleString()}
-                            </td>
-                            <td className={styles.right}>{v.reservedPairs.toLocaleString()}</td>
-                            <td className={styles.right}>
-                              <div className={styles.rowActions}>
-                                <button
-                                  className={`${styles.addStockBtn} ${isAddStock ? styles.btnActive : ''}`}
-                                  onClick={() => {
-                                    resetTransfer();
-                                    setAddStockFor(isAddStock ? null : { ...v, productName: item.productName });
-                                  }}
-                                >
-                                  + Stock
-                                </button>
-                                <button
-                                  className={`${styles.transferBtn} ${isTransfer ? styles.btnActive : ''}`}
-                                  onClick={() => {
-                                    resetAddStock();
-                                    setTransferFor(isTransfer ? null : { ...v, productName: item.productName });
-                                  }}
-                                >
-                                  Transfer
-                                </button>
-                              </div>
-                            </td>
+              {warehousePackaged.map((prod) => (
+                <div key={prod.productId} style={{ marginBottom: 16 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 4px', borderBottom: '1px solid var(--border)' }}>
+                    <button
+                      className={styles.expandBtn}
+                      onClick={() => setExpandedProduct(expandedProduct === prod.productId ? null : prod.productId)}
+                    >
+                      {expandedProduct === prod.productId ? '▾' : '▸'} {prod.productName}
+                    </button>
+                  </div>
+                  {expandedProduct === prod.productId && prod.sizeGroups.map((group) => (
+                    <div key={group.groupId} style={{ marginLeft: 16, marginTop: 8, marginBottom: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                        <p className={styles.inlinePanelTitle} style={{ margin: 0 }}>{group.groupName}</p>
+                        {isSuperAdmin && (
+                          <button
+                            className={styles.addStockBtn}
+                            onClick={() => setReceivingFor(
+                              receivingFor?.groupId === group.groupId ? null :
+                              { productId: prod.productId, groupId: group.groupId, groupName: group.groupName, productName: prod.productName }
+                            )}
+                          >
+                            + Receive
+                          </button>
+                        )}
+                      </div>
+                      <table className={styles.table}>
+                        <thead>
+                          <tr>
+                            <th>Unit</th>
+                            <th>Type</th>
+                            <th className={styles.right}>Count</th>
+                            <th className={styles.right}>Updated</th>
                           </tr>
-
-                          {isAddStock && (
-                            <tr className={styles.inlineRow}>
-                              <td colSpan={6}>
-                                <div className={styles.inlinePanel}>
-                                  <p className={styles.inlinePanelTitle}>
-                                    Add warehouse stock — <strong>{item.productName}</strong> size {v.size}
-                                  </p>
-                                  <div className={styles.inlineRow2}>
-                                    <input className={styles.inlineInput} type="number" placeholder="Pairs" min={1} value={addStockQty} onChange={(e) => setAddStockQty(e.target.value)} autoFocus />
-                                    <input className={styles.inlineInput} placeholder="Reason (optional)" value={addStockReason} onChange={(e) => setAddStockReason(e.target.value)} />
-                                    <button className={styles.inlineConfirmBtn} onClick={handleAddStock} disabled={actionLoading || !addStockQty}>{actionLoading ? '…' : 'Confirm'}</button>
-                                    <button className={styles.inlineCancelBtn} onClick={resetAddStock}>Cancel</button>
-                                  </div>
-                                </div>
+                        </thead>
+                        <tbody>
+                          {group.units.map((u) => (
+                            <tr key={u.unitId}>
+                              <td>{u.unitName}</td>
+                              <td className={styles.sku}>{u.unitType}</td>
+                              <td className={styles.right}>{u.unitCount.toLocaleString()}</td>
+                              <td className={styles.right} style={{ fontSize: 11, color: 'var(--text-dim)' }}>
+                                {new Date(u.updatedAt).toLocaleDateString()}
                               </td>
                             </tr>
-                          )}
-
-                          {isTransfer && (
-                            <tr className={styles.inlineRow}>
-                              <td colSpan={6}>
-                                <div className={styles.inlinePanel}>
-                                  <p className={styles.inlinePanelTitle}>
-                                    Transfer to branch — <strong>{item.productName}</strong> size {v.size}
-                                    <span className={styles.availableHint}> ({v.availablePairs} pairs available)</span>
-                                  </p>
-                                  <div className={styles.inlineRow2}>
-                                    <input className={styles.inlineInput} type="number" placeholder="Pairs" min={1} value={transferQty} onChange={(e) => setTransferQty(e.target.value)} autoFocus />
-                                    {isSuperAdmin && (
-                                      <input className={styles.inlineInput} placeholder="Destination branch e.g. kisii" value={transferBranch} onChange={(e) => setTransferBranch(e.target.value)} />
-                                    )}
-                                    <input className={styles.inlineInput} placeholder="Reason (optional)" value={transferReason} onChange={(e) => setTransferReason(e.target.value)} />
-                                    <button className={styles.inlineConfirmBtn} onClick={handleTransfer} disabled={actionLoading || !transferQty || (isSuperAdmin && !transferBranch)}>{actionLoading ? '…' : 'Transfer'}</button>
-                                    <button className={styles.inlineCancelBtn} onClick={resetTransfer}>Cancel</button>
-                                  </div>
-                                  {!isSuperAdmin && <p className={styles.inlineHint}>Will transfer to your branch ({branchId})</p>}
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </React.Fragment>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+                          ))}
+                        </tbody>
+                      </table>
+                      {receivingFor?.groupId === group.groupId && (
+                        <div className={styles.inlinePanel} style={{ marginTop: 8 }}>
+                          <p className={styles.inlinePanelTitle}>
+                            Receive stock — {prod.productName} ({group.groupName})
+                          </p>
+                          <div className={styles.inlineRow2}>
+                            <input
+                              className={styles.inlineInput}
+                              type="number"
+                              placeholder="Units received e.g. 50"
+                              min={1}
+                              value={receiveForm.unitCount}
+                              onChange={(e) => setReceiveForm((p) => ({ ...p, unitCount: e.target.value }))}
+                              autoFocus
+                            />
+                            <input
+                              className={styles.inlineInput}
+                              placeholder="Supplier ref (optional)"
+                              value={receiveForm.supplierRef}
+                              onChange={(e) => setReceiveForm((p) => ({ ...p, supplierRef: e.target.value }))}
+                            />
+                            <input
+                              className={styles.inlineInput}
+                              placeholder="Notes (optional)"
+                              value={receiveForm.notes}
+                              onChange={(e) => setReceiveForm((p) => ({ ...p, notes: e.target.value }))}
+                            />
+                            <button className={styles.inlineConfirmBtn} onClick={handleReceive} disabled={actionLoading || !receiveForm.unitCount}>
+                              {actionLoading ? '…' : 'Confirm'}
+                            </button>
+                            <button className={styles.inlineCancelBtn} onClick={() => setReceivingFor(null)}>Cancel</button>
+                          </div>
+                          <p className={styles.inlineHint}>
+                            Use the packaging config in Products & prices to define unit sizes.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
           )}
         </div>
