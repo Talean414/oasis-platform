@@ -9,6 +9,7 @@ import { GlobalInventoryService } from '../../global-inventory/services/global-i
 import { InventoryService } from '../../inventory/services/inventory.service';
 import { MovementsService } from '../../movements/services/movements.service';
 import { CreateTransferDto } from '../dto/create-transfer.dto';
+import { CreatePackagedTransferDto } from '../dto/create-packaged-transfer.dto';
 
 @Injectable()
 export class TransfersService {
@@ -114,6 +115,102 @@ export class TransfersService {
     });
 
     return { success: true, type: 'branch-to-branch' };
+  }
+
+  // ─── Warehouse → Branch back store (packaged units) ─────────────────────
+  // Moves sacks/boxes from warehouse PackagedStock to branch BACK_STORE PackagedStock.
+
+  async transferPackagedUnits(dto: CreatePackagedTransferDto) {
+    const warehouse = await this.prisma.stockLocation.findUnique({
+      where: { branchId_type: { branchId: 'global', type: 'WAREHOUSE' } },
+    });
+    if (!warehouse) throw new NotFoundException('Warehouse location not found');
+
+    const destLoc = await this.prisma.stockLocation.findUnique({
+      where: { branchId_type: { branchId: dto.destinationBranchId, type: 'BACK_STORE' } },
+    });
+    if (!destLoc) throw new NotFoundException(
+      `Back store location not found for branch ${dto.destinationBranchId}. Create it first.`
+    );
+
+    // Get anchor variant for this size group (same logic as receiving)
+    const sizeGroup = await this.prisma.productSizeGroup.findUnique({
+      where: { id: dto.sizeGroupId },
+      include: { variants: { take: 1, orderBy: { size: 'asc' } } },
+    });
+    if (!sizeGroup) throw new NotFoundException(`Size group ${dto.sizeGroupId} not found`);
+    const anchorVariantId = sizeGroup.variants[0]?.id;
+    if (!anchorVariantId) throw new NotFoundException('Size group has no variants');
+
+    // Check warehouse has enough packaged stock
+    const warehouseStock = await this.prisma.packagedStock.findUnique({
+      where: {
+        locationId_variantId_unitId: {
+          locationId: warehouse.id,
+          variantId: anchorVariantId,
+          unitId: dto.packagingUnitId,
+        },
+      },
+    });
+    if (!warehouseStock || warehouseStock.unitCount < dto.unitCount) {
+      throw new BadRequestException(
+        `Insufficient warehouse stock. Available: ${warehouseStock?.unitCount ?? 0}, requested: ${dto.unitCount}`
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      // Deduct from warehouse
+      await tx.packagedStock.update({
+        where: { id: warehouseStock.id },
+        data: { unitCount: { decrement: dto.unitCount } },
+      });
+
+      // Upsert to branch back store
+      await tx.packagedStock.upsert({
+        where: {
+          locationId_variantId_unitId: {
+            locationId: destLoc.id,
+            variantId: anchorVariantId,
+            unitId: dto.packagingUnitId,
+          },
+        },
+        create: {
+          locationId: destLoc.id,
+          variantId: anchorVariantId,
+          unitId: dto.packagingUnitId,
+          unitCount: dto.unitCount,
+        },
+        update: { unitCount: { increment: dto.unitCount } },
+      });
+
+      // Record movements
+      await tx.inventoryMovement.create({
+        data: {
+          variantId: anchorVariantId,
+          locationId: warehouse.id,
+          type: 'WAREHOUSE_TO_BRANCH',
+          quantity: dto.unitCount,
+          packagingUnitId: dto.packagingUnitId,
+          packagingQty: dto.unitCount,
+          reason: dto.reason ?? `Transfer to ${dto.destinationBranchId}`,
+          performedBy: dto.performedBy ?? 'system',
+        },
+      });
+      await tx.inventoryMovement.create({
+        data: {
+          variantId: anchorVariantId,
+          locationId: destLoc.id,
+          type: 'TRANSFER_IN',
+          quantity: dto.unitCount,
+          packagingUnitId: dto.packagingUnitId,
+          packagingQty: dto.unitCount,
+          reason: dto.reason ?? 'Transfer from warehouse',
+          performedBy: dto.performedBy ?? 'system',
+        },
+      });
+    });
+
+    return { success: true, type: 'warehouse-to-backstore', unitCount: dto.unitCount };
   }
 
   // ─── Warehouse → Branch (global stock to branch shelf) ───────────────────

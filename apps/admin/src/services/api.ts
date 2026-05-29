@@ -409,6 +409,18 @@ export async function transferToBranch(payload: {
   return data;
 }
 
+export async function transferPackagedUnits(payload: {
+  productId: string;
+  sizeGroupId: string;
+  packagingUnitId: string;
+  unitCount: number;
+  destinationBranchId: string;
+  reason?: string;
+}) {
+  const { data } = await api.post('/transfers/packaged', payload);
+  return data;
+}
+
 // ─────────────────────────────────────────────────────────────
 // BRANCH / SHELF INVENTORY
 // ─────────────────────────────────────────────────────────────

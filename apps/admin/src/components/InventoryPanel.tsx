@@ -22,6 +22,7 @@ import {
   fetchWarehousePackagedStock,
   reactivateProduct,
   receiveWarehouseStock,
+  transferPackagedUnits,
   transferToBranch,
   updateProduct,
   updateSizeGroupPrice,
@@ -95,6 +96,8 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [warehousePackaged, setWarehousePackaged] = useState<WarehousePackagedStockProduct[]>([]);
   const [loadingPackaged, setLoadingPackaged] = useState(false);
   const [receivingFor, setReceivingFor] = useState<{ productId: string; groupId: string; groupName: string; productName: string } | null>(null);
+  const [transferPackagedFor, setTransferPackagedFor] = useState<{ productId: string; groupId: string; groupName: string; productName: string; packagingUnitId: string; unitName: string; available: number } | null>(null);
+  const [transferPackagedForm, setTransferPackagedForm] = useState({ unitCount: '', destinationBranchId: '', reason: '' });
   const [receiveForm, setReceiveForm] = useState({ packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
   const [showReceiveNew, setShowReceiveNew] = useState(false);
   const [receiveNewForm, setReceiveNewForm] = useState({ productId: '', sizeGroupId: '', packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
@@ -462,6 +465,36 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     }
   }
 
+  async function handleTransferPackaged() {
+    if (!transferPackagedFor || !transferPackagedForm.unitCount || !transferPackagedForm.destinationBranchId) {
+      flash('Enter quantity and destination branch', true); return;
+    }
+    const qty = parseInt(transferPackagedForm.unitCount, 10);
+    if (!qty || qty < 1) { flash('Enter a valid quantity', true); return; }
+    if (qty > transferPackagedFor.available) {
+      flash(`Only ${transferPackagedFor.available} available`, true); return;
+    }
+    setActionLoading(true);
+    try {
+      await transferPackagedUnits({
+        productId: transferPackagedFor.productId,
+        sizeGroupId: transferPackagedFor.groupId,
+        packagingUnitId: transferPackagedFor.packagingUnitId,
+        unitCount: qty,
+        destinationBranchId: transferPackagedForm.destinationBranchId,
+        reason: transferPackagedForm.reason || undefined,
+      });
+      flash(`Transferred ${qty} ${transferPackagedFor.unitName} to ${transferPackagedForm.destinationBranchId}`);
+      setTransferPackagedFor(null);
+      setTransferPackagedForm({ unitCount: '', destinationBranchId: '', reason: '' });
+      loadPackaged();
+    } catch (e: any) {
+      flash(e?.response?.data?.message ?? 'Failed to transfer', true);
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
   async function handleReceiveNew() {
     const { productId, sizeGroupId, packagingUnitId, unitCount, supplierRef, notes } = receiveNewForm;
     if (!productId || !sizeGroupId || !packagingUnitId || !unitCount) {
@@ -680,19 +713,94 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                             <th>Type</th>
                             <th className={styles.right}>Count</th>
                             <th className={styles.right}>Updated</th>
+                            <th className={styles.right}>Actions</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {group.units.map((u) => (
-                            <tr key={u.unitId}>
-                              <td>{u.unitName}</td>
-                              <td className={styles.sku}>{u.unitType}</td>
-                              <td className={styles.right}>{u.unitCount.toLocaleString()}</td>
-                              <td className={styles.right} style={{ fontSize: 11, color: 'var(--text-dim)' }}>
-                                {new Date(u.updatedAt).toLocaleDateString()}
-                              </td>
-                            </tr>
-                          ))}
+                          {group.units.map((u) => {
+                            const isTransferring = transferPackagedFor?.packagingUnitId === u.unitId && transferPackagedFor?.groupId === group.groupId;
+                            return (
+                              <React.Fragment key={u.unitId}>
+                                <tr className={isTransferring ? styles.rowHighlight : ''}>
+                                  <td>{u.unitName}</td>
+                                  <td className={styles.sku}>{u.unitType}</td>
+                                  <td className={styles.right}>{u.unitCount.toLocaleString()}</td>
+                                  <td className={styles.right} style={{ fontSize: 11, color: 'var(--text-dim)' }}>
+                                    {new Date(u.updatedAt).toLocaleDateString()}
+                                  </td>
+                                  <td className={styles.right}>
+                                    {isSuperAdmin && u.unitCount > 0 && (
+                                      <button
+                                        className={`${styles.transferBtn} ${isTransferring ? styles.btnActive : ''}`}
+                                        onClick={() => {
+                                          if (isTransferring) {
+                                            setTransferPackagedFor(null);
+                                          } else {
+                                            setTransferPackagedFor({
+                                              productId: prod.productId,
+                                              groupId: group.groupId,
+                                              groupName: group.groupName,
+                                              productName: prod.productName,
+                                              packagingUnitId: u.unitId,
+                                              unitName: u.unitName,
+                                              available: u.unitCount,
+                                            });
+                                            setTransferPackagedForm({ unitCount: '', destinationBranchId: isSuperAdmin ? '' : (branchId ?? ''), reason: '' });
+                                          }
+                                        }}
+                                      >
+                                        Transfer
+                                      </button>
+                                    )}
+                                  </td>
+                                </tr>
+                                {isTransferring && (
+                                  <tr className={styles.inlineRow}>
+                                    <td colSpan={5}>
+                                      <div className={styles.inlinePanel}>
+                                        <p className={styles.inlinePanelTitle}>
+                                          Transfer {u.unitName}s — {prod.productName} ({group.groupName})
+                                          <span style={{ color: 'var(--text-dim)', marginLeft: 8 }}>{u.unitCount} available</span>
+                                        </p>
+                                        <div className={styles.inlineRow2}>
+                                          <input
+                                            className={styles.inlineInput}
+                                            type="number"
+                                            placeholder={`Units e.g. 10 (max ${u.unitCount})`}
+                                            min={1}
+                                            max={u.unitCount}
+                                            value={transferPackagedForm.unitCount}
+                                            onChange={(e) => setTransferPackagedForm((p) => ({ ...p, unitCount: e.target.value }))}
+                                            autoFocus
+                                          />
+                                          <input
+                                            className={styles.inlineInput}
+                                            placeholder="Destination branch e.g. kisii"
+                                            value={transferPackagedForm.destinationBranchId}
+                                            onChange={(e) => setTransferPackagedForm((p) => ({ ...p, destinationBranchId: e.target.value }))}
+                                          />
+                                          <input
+                                            className={styles.inlineInput}
+                                            placeholder="Reason (optional)"
+                                            value={transferPackagedForm.reason}
+                                            onChange={(e) => setTransferPackagedForm((p) => ({ ...p, reason: e.target.value }))}
+                                          />
+                                          <button
+                                            className={styles.inlineConfirmBtn}
+                                            onClick={handleTransferPackaged}
+                                            disabled={actionLoading || !transferPackagedForm.unitCount || !transferPackagedForm.destinationBranchId}
+                                          >
+                                            {actionLoading ? '…' : 'Transfer'}
+                                          </button>
+                                          <button className={styles.inlineCancelBtn} onClick={() => setTransferPackagedFor(null)}>Cancel</button>
+                                        </div>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                )}
+                              </React.Fragment>
+                            );
+                          })}
                         </tbody>
                       </table>
                       {receivingFor?.groupId === group.groupId && (

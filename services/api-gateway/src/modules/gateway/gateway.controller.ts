@@ -400,6 +400,12 @@ export class GatewayController {
     return this.inventoryProxy.transferToBranch(body);
   }
 
+  @Post('transfers/packaged')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async transferPackagedUnits(@Body() body: any) {
+    return this.inventoryProxy.transferPackagedUnits(body);
+  }
+
   // ── Pricing ───────────────────────────────────────────────────────────────
 
   @Get('pricing/config/primary-branch')

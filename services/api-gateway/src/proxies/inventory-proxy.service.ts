@@ -118,6 +118,10 @@ export class InventoryProxyService extends BaseProxyService {
   async transferToBranch(data: any) {
     return this.post(`${this.baseUrl}/api/transfers`, data);
   }
+  async transferPackagedUnits(data: any) {
+    return this.post(`${this.baseUrl}/api/transfers/packaged`, data);
+  }
+
 
   // ── Low Stock Alerts ──────────────────────────────────────────────────────
 
