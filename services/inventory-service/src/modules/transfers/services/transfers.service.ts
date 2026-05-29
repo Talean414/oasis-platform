@@ -165,28 +165,60 @@ export class TransfersService {
       );
     }
 
-    // Atomic: deduct warehouse, add to destination branch shelf.
-    await this.prisma.$transaction(async () => {
-      // Deduct from warehouse.
-      await this.movementsService.createSystemMovement({
-        locationId: warehouseLoc.id,
-        variantId: dto.variantId,
-        type: MovementType.WAREHOUSE_TO_BRANCH,
-        quantity: dto.quantity,
-        performedBy: dto.performedBy,
-        reason:
-          dto.reason ??
-          `Warehouse transfer to ${dto.destinationBranchId}`,
+    // Atomic: deduct warehouse, upsert + add to destination branch shelf.
+    await this.prisma.$transaction(async (tx) => {
+      // Deduct from warehouse ShelfStock directly.
+      await tx.shelfStock.update({
+        where: {
+          locationId_variantId: {
+            locationId: warehouseLoc.id,
+            variantId: dto.variantId,
+          },
+        },
+        data: { pairCount: { decrement: dto.quantity } },
       });
 
-      // Add to destination branch shelf.
-      await this.movementsService.createSystemMovement({
-        locationId: destLoc.id,
-        variantId: dto.variantId,
-        type: MovementType.TRANSFER_IN,
-        quantity: dto.quantity,
-        performedBy: dto.performedBy,
-        reason: dto.reason ?? 'Transfer from global warehouse',
+      // Record warehouse movement.
+      await tx.inventoryMovement.create({
+        data: {
+          variantId: dto.variantId,
+          locationId: warehouseLoc.id,
+          type: MovementType.WAREHOUSE_TO_BRANCH,
+          quantity: dto.quantity,
+          performedBy: dto.performedBy,
+          reason: dto.reason ?? `Warehouse transfer to ${dto.destinationBranchId}`,
+        },
+      });
+
+      // Upsert destination branch ShelfStock — create if first transfer of this variant.
+      await tx.shelfStock.upsert({
+        where: {
+          locationId_variantId: {
+            locationId: destLoc.id,
+            variantId: dto.variantId,
+          },
+        },
+        create: {
+          locationId: destLoc.id,
+          variantId: dto.variantId,
+          pairCount: dto.quantity,
+          reservedPairs: 0,
+        },
+        update: {
+          pairCount: { increment: dto.quantity },
+        },
+      });
+
+      // Record branch shelf movement.
+      await tx.inventoryMovement.create({
+        data: {
+          variantId: dto.variantId,
+          locationId: destLoc.id,
+          type: MovementType.TRANSFER_IN,
+          quantity: dto.quantity,
+          performedBy: dto.performedBy,
+          reason: dto.reason ?? 'Transfer from global warehouse',
+        },
       });
     });
 
