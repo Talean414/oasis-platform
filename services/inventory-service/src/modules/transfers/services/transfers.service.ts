@@ -98,7 +98,7 @@ export class TransfersService {
         variantId: dto.variantId,
         type: MovementType.TRANSFER_OUT,
         quantity: dto.quantity,
-        performedBy: dto.performedBy,
+        performedBy: dto.performedBy ?? 'system',
         reason: dto.reason ?? `Transfer to ${dto.destinationBranchId}`,
       });
 
@@ -108,7 +108,7 @@ export class TransfersService {
         variantId: dto.variantId,
         type: MovementType.TRANSFER_IN,
         quantity: dto.quantity,
-        performedBy: dto.performedBy,
+        performedBy: dto.performedBy ?? 'system',
         reason: dto.reason ?? `Transfer from ${dto.sourceBranchId}`,
       });
     });
@@ -187,7 +187,7 @@ export class TransfersService {
           locationId: warehouseLoc.id,
           type: MovementType.WAREHOUSE_TO_BRANCH,
           quantity: dto.quantity,
-          performedBy: dto.performedBy,
+          performedBy: dto.performedBy ?? 'system',
           reason: dto.reason ?? `Warehouse transfer to ${dto.destinationBranchId}`,
         },
       });
@@ -218,7 +218,7 @@ export class TransfersService {
           locationId: destLoc.id,
           type: MovementType.TRANSFER_IN,
           quantity: dto.quantity,
-          performedBy: dto.performedBy,
+          performedBy: dto.performedBy ?? 'system',
           reason: dto.reason ?? 'Transfer from global warehouse',
         },
       });
