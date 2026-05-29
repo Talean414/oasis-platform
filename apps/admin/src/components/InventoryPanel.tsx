@@ -826,7 +826,14 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                 {isSuperAdmin && (
                                   <button
                                     className={styles.addStockBtn}
-                                    onClick={() => setAddingSizeGroup(addingSizeGroup === product.id ? null : product.id)}
+                                    onClick={() => {
+                                    if (addingSizeGroup === product.id) {
+                                      setAddingSizeGroup(null);
+                                    } else {
+                                      setNewSizeGroup({ name: '', sizeRunMin: '', sizeRunMax: '', price: '', pairingRuleApplies: false });
+                                      setAddingSizeGroup(product.id);
+                                    }
+                                  }}
                                   >
                                     + Add size group
                                   </button>
