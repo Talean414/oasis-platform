@@ -215,7 +215,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
 
   useEffect(() => {
     if (tab === 'products') loadProducts();
-    if (tab === 'global') { loadGlobal(); loadPackaged(); }
+    if (tab === 'global') { loadGlobal(); loadPackaged(); loadProducts(); }
     if (tab === 'branch') loadShelf();
   }, [tab, loadProducts, loadGlobal, loadShelf]);
 
