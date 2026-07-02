@@ -6,6 +6,7 @@ import { BaseProxyService } from '../common/base-proxy.service';
 @Injectable()
 export class EmployeeProxyService extends BaseProxyService {
   private readonly baseUrl: string;
+  private readonly authHeaders: Record<string, string>;
 
   constructor(
     httpService: HttpService,
@@ -13,29 +14,34 @@ export class EmployeeProxyService extends BaseProxyService {
   ) {
     super(httpService);
     this.baseUrl = this.configService.getOrThrow<string>('services.employees');
+    this.authHeaders = {
+      'x-internal-api-key': this.configService.getOrThrow<string>(
+        'internalApiKeys.employees',
+      ),
+    };
   }
 
   async getEmployeeByAuthUserId(authUserId: string) {
-    return this.get(`${this.baseUrl}/api/employees/auth/${authUserId}`);
+    return this.get(`${this.baseUrl}/api/employees/auth/${authUserId}`, this.authHeaders);
   }
 
   async getEmployeeById(id: string) {
-    return this.get(`${this.baseUrl}/api/employees/${id}`);
+    return this.get(`${this.baseUrl}/api/employees/${id}`, this.authHeaders);
   }
 
   async createEmployee(data: any) {
-    return this.post(`${this.baseUrl}/api/employees`, data);
+    return this.post(`${this.baseUrl}/api/employees`, data, this.authHeaders);
   }
 
   async createAssignment(data: any) {
-    return this.post(`${this.baseUrl}/api/assignments`, data);
+    return this.post(`${this.baseUrl}/api/assignments`, data, this.authHeaders);
   }
 
   async transferEmployee(data: any) {
-    return this.post(`${this.baseUrl}/api/assignments/transfer`, data);
+    return this.post(`${this.baseUrl}/api/assignments/transfer`, data, this.authHeaders);
   }
 
   async getActiveAssignments(employeeId: string) {
-    return this.get(`${this.baseUrl}/api/assignments/active/${employeeId}`);
+    return this.get(`${this.baseUrl}/api/assignments/active/${employeeId}`, this.authHeaders);
   }
 }

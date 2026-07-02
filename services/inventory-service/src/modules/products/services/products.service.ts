@@ -63,7 +63,8 @@ export class ProductsService {
       name: string;
       sizeRunMin: number;
       sizeRunMax: number;
-      price: number;
+      wholesalePrice: number;
+      retailPrice: number;
       pairingRuleApplies?: boolean;
       pairingLeniencyEnabled?: boolean;
       leniencyScope?: 'PER_MIRROR_PAIR' | 'WHOLE_RUN';
@@ -135,7 +136,8 @@ export class ProductsService {
           sizeGroupId: group.id,
           sku: `${baseSku}-${size}`,
           size: String(size),
-          price: dto.price,
+          wholesalePrice: dto.wholesalePrice,
+          retailPrice: dto.retailPrice,
         })),
       });
 
@@ -253,10 +255,12 @@ export class ProductsService {
   }
 
   async findVariantById(variantId: string) {
-    return this.prisma.productVariant.findUnique({
+    const variant = await this.prisma.productVariant.findUnique({
       where: { id: variantId },
       include: { product: true, sizeGroup: true },
     });
+    if (!variant) throw new NotFoundException('Variant not found');
+    return variant;
   }
 
   // ─── List ─────────────────────────────────────────────────────────────────
@@ -334,14 +338,17 @@ export class ProductsService {
     return this.prisma.product.update({ where: { id }, data: dto });
   }
 
-  async updateVariantPrice(variantId: string, price: number) {
+  async updateVariantPrice(
+    variantId: string,
+    prices: { wholesalePrice?: number; retailPrice?: number },
+  ) {
     const variant = await this.prisma.productVariant.findUnique({
       where: { id: variantId },
     });
     if (!variant) throw new NotFoundException('Variant not found');
     return this.prisma.productVariant.update({
       where: { id: variantId },
-      data: { price },
+      data: prices,
     });
   }
 

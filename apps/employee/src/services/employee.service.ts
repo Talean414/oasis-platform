@@ -32,7 +32,8 @@ export interface ProductVariant {
   id: string;
   sku: string;
   size: string;
-  price: string; // decimal as string from the API
+  wholesalePrice: string; // decimal as string from the API
+  retailPrice: string; // decimal as string from the API
 }
 
 export interface ProductSizeGroupInfo {
@@ -67,61 +68,6 @@ export async function searchProducts(query: string): Promise<ProductResult[]> {
   // from searchProducts — handle both.
   if (Array.isArray(data)) return data as ProductResult[];
   return (data.products ?? data) as ProductResult[];
-}
-
-// ─────────────────────────────────────────────
-// PRODUCT PRICES
-// ─────────────────────────────────────────────
-
-export interface PriceResult {
-  id: string;
-  pricingType: 'WHOLESALE' | 'RETAIL';
-  amount: number;
-  active: boolean;
-}
-
-export interface ProductPrices {
-  wholesalePrice: number;
-  retailPrice: number | null;
-}
-
-// Pricing service is still keyed to productId — this stays unchanged
-// until pricing-service migrates to variant-level pricing.
-export async function getProductPrices(
-  branchId: string,
-  productId: string,
-): Promise<ProductPrices> {
-  const [effectiveRes, allRes] = await Promise.all([
-    api.get(`/pricing/${branchId}/${productId}/effective`),
-    api.get(`/pricing/${branchId}/${productId}`),
-  ]);
-
-  const wholesalePrice: number = effectiveRes.data.effectiveAmount ?? 0;
-  const prices: PriceResult[] = allRes.data?.prices ?? allRes.data ?? [];
-  const retail = prices.find((p) => p.pricingType === 'RETAIL');
-  const retailPrice: number | null = retail?.amount ?? null;
-
-  return { wholesalePrice, retailPrice };
-}
-
-// ─────────────────────────────────────────────
-// AI RECOMMENDED PRICE
-// ─────────────────────────────────────────────
-
-export async function getRecommendedPrice(branchId: string, productId: string) {
-  try {
-    const { data } = await api.get(`/recommendations/${branchId}/${productId}`);
-    if (data && data.recommendedAmount != null) {
-      return {
-        amount: Number(data.recommendedAmount),
-        confidenceScore: data.confidenceScore,
-        reason: data.reason,
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 // ─────────────────────────────────────────────

@@ -12,4 +12,14 @@ export class UpdateOrderStatusDto {
   @IsOptional()
   @IsString()
   reason?: string;
+
+  // Set by the gateway from the caller's JWT — used to enforce that only
+  // SUPER_ADMIN or the order's own branch can approve/reject it.
+  @IsOptional()
+  @IsString()
+  requestingUserBranchId?: string;
+
+  @IsOptional()
+  @IsString()
+  requestingUserRole?: string;
 }

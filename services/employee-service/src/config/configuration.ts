@@ -20,5 +20,6 @@ export default () => {
   return {
     port: env.PORT,
     logLevel: env.LOG_LEVEL,
+    internalApiKey: env.INTERNAL_API_KEY,
   };
 };

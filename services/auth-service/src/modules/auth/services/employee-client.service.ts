@@ -19,11 +19,12 @@ export class EmployeeClientService {
     branchId: string,
   ) {
     const baseUrl = this.configService.get<string>('EMPLOYEE_SERVICE_URL');
+    const apiKey = this.configService.get<string>('EMPLOYEE_INTERNAL_API_KEY');
     try {
       const response = await firstValueFrom(
         this.httpService.get(
           `${baseUrl}/api/assignments/validate/${authUserId}/${branchId}`,
-          { timeout: 5000 },
+          { timeout: 5000, headers: { 'x-internal-api-key': apiKey } },
         ),
       );
       return response.data;

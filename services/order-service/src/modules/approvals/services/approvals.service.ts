@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { OrderStatus } from '@oasis/prisma-order';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { InventoryClientService } from '../../../common/clients/inventory-client.service';
@@ -24,6 +24,16 @@ export class ApprovalsService {
     // 404, not 400 — the resource doesn't exist, client data isn't malformed
     if (!order) {
       throw new NotFoundException(`Order ${orderId} not found`);
+    }
+
+    // Only SUPER_ADMIN or the order's own branch may approve/reject it.
+    if (
+      dto.requestingUserRole !== 'SUPER_ADMIN' &&
+      dto.requestingUserBranchId !== order.branchId
+    ) {
+      throw new ForbiddenException(
+        'Cannot approve or reject an order belonging to another branch',
+      );
     }
 
     const reservationIds: string[] = JSON.parse(

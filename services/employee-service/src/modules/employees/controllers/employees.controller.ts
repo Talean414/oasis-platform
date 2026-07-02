@@ -4,11 +4,14 @@ import {
   Get,
   Param,
   Post,
+  UseGuards,
 } from '@nestjs/common';
+import { InternalApiKeyGuard } from '../../../common/internal-api-key.guard';
 import { CreateEmployeeDto } from '../dto/create-employee.dto';
 import { EmployeesService } from '../services/employees.service';
 
 @Controller('employees')
+@UseGuards(InternalApiKeyGuard)
 export class EmployeesController {
   constructor(
     private readonly employeesService: EmployeesService,

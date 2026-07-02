@@ -3,7 +3,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { ReservationStatus } from '@oasis/prisma-inventory';
+import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
+import { runSerializable } from '../../../common/serializable-transaction.util';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { InventoryService } from '../../inventory/services/inventory.service';
 import { CreateReservationDto } from '../dto/create-reservation.dto';
@@ -11,6 +14,8 @@ import { CreateReservationDto } from '../dto/create-reservation.dto';
 @Injectable()
 export class ReservationsService {
   constructor(
+    @InjectPinoLogger(ReservationsService.name)
+    private readonly logger: PinoLogger,
     private readonly prisma: PrismaService,
     private readonly inventoryService: InventoryService,
   ) {}
@@ -28,30 +33,30 @@ export class ReservationsService {
       );
     }
 
-    const shelfStock = await this.prisma.shelfStock.findUnique({
-      where: {
-        locationId_variantId: {
-          locationId: location.id,
-          variantId: dto.variantId,
+    return runSerializable(this.prisma, async (tx) => {
+      const shelfStock = await tx.shelfStock.findUnique({
+        where: {
+          locationId_variantId: {
+            locationId: location.id,
+            variantId: dto.variantId,
+          },
         },
-      },
-    });
+      });
 
-    if (!shelfStock) {
-      throw new BadRequestException(
-        `No shelf stock found for variant ${dto.variantId} at branch ${dto.branchId}`,
-      );
-    }
+      if (!shelfStock) {
+        throw new BadRequestException(
+          `No shelf stock found for variant ${dto.variantId} at branch ${dto.branchId}`,
+        );
+      }
 
-    const available = shelfStock.pairCount - shelfStock.reservedPairs;
-    if (available < dto.quantity) {
-      throw new BadRequestException(
-        `Insufficient available stock. Available: ${available}, requested: ${dto.quantity}`,
-      );
-    }
+      const available = shelfStock.pairCount - shelfStock.reservedPairs;
+      if (available < dto.quantity) {
+        throw new BadRequestException(
+          `Insufficient available stock. Available: ${available}, requested: ${dto.quantity}`,
+        );
+      }
 
-    const [reservation] = await this.prisma.$transaction([
-      this.prisma.inventoryReservation.create({
+      const reservation = await tx.inventoryReservation.create({
         data: {
           variantId: dto.variantId,
           locationId: location.id,
@@ -61,14 +66,14 @@ export class ReservationsService {
           expiresAt: new Date(dto.expiresAt),
           status: ReservationStatus.ACTIVE,
         },
-      }),
-      this.prisma.shelfStock.update({
+      });
+      await tx.shelfStock.update({
         where: { id: shelfStock.id },
         data: { reservedPairs: { increment: dto.quantity } },
-      }),
-    ]);
+      });
 
-    return reservation;
+      return reservation;
+    });
   }
 
   // ─── Release ──────────────────────────────────────────────────────────────
@@ -160,7 +165,7 @@ export class ReservationsService {
   // ─── Expire ───────────────────────────────────────────────────────────────
 
   // Finds all active reservations past their expiresAt and releases them.
-  // Called by a scheduled job.
+  @Cron(CronExpression.EVERY_MINUTE)
   async expireReservations() {
     const expired = await this.prisma.inventoryReservation.findMany({
       where: {
@@ -178,6 +183,13 @@ export class ReservationsService {
         where: { id: reservation.id },
         data: { status: ReservationStatus.EXPIRED },
       });
+    }
+
+    if (expired.length > 0) {
+      this.logger.info(
+        { event: 'reservation.expired', count: expired.length },
+        `Expired ${expired.length} stale reservation(s)`,
+      );
     }
 
     return expired.length;

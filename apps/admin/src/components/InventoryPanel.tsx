@@ -45,7 +45,7 @@ import styles from './InventoryPanel.module.css';
 
 type InventoryTab = 'global' | 'branch' | 'backstore' | 'products';
 
-// Products use ProductVariant.price directly — no separate pricing service needed.
+// Products use ProductVariant.wholesalePrice/retailPrice directly — no separate pricing service needed.
 type ProductWithPrice = Product;
 
 export interface InventoryPanelHandle {
@@ -68,16 +68,17 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [newProduct, setNewProduct] = useState({
     sku: '', name: '', description: '',
-    price: '', sizeRunMin: '', sizeRunMax: '',
+    wholesalePrice: '', retailPrice: '', sizeRunMin: '', sizeRunMax: '',
   });
   const [editingProduct, setEditingProduct] = useState<ProductWithPrice | null>(null);
   // Price editing — per size group
   const [editingPriceFor, setEditingPriceFor] = useState<string | null>(null); // sizeGroup.id
-  const [editingPriceVal, setEditingPriceVal] = useState('');
+  const [editingWholesaleVal, setEditingWholesaleVal] = useState('');
+  const [editingRetailVal, setEditingRetailVal] = useState('');
   const [expandedProduct, setExpandedProduct] = useState<string | null>(null);
   const [addingSizeGroup, setAddingSizeGroup] = useState<string | null>(null);
   const [newSizeGroup, setNewSizeGroup] = useState({
-    name: '', sizeRunMin: '', sizeRunMax: '', price: '',
+    name: '', sizeRunMin: '', sizeRunMax: '', wholesalePrice: '', retailPrice: '',
     pairingRuleApplies: false,
   });
 
@@ -251,8 +252,8 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   // ── Product actions ────────────────────────────────────────────────────
 
   async function handleCreateProduct() {
-    if (!newProduct.sku || !newProduct.name || !newProduct.price) {
-      flash('SKU, name, and price are required', true);
+    if (!newProduct.sku || !newProduct.name || !newProduct.wholesalePrice || !newProduct.retailPrice) {
+      flash('SKU, name, wholesale price, and retail price are required', true);
       return;
     }
     setActionLoading(true);
@@ -261,12 +262,13 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
         sku: newProduct.sku,
         name: newProduct.name,
         description: newProduct.description || undefined,
-        price: parseFloat(newProduct.price),
+        wholesalePrice: parseFloat(newProduct.wholesalePrice),
+        retailPrice: parseFloat(newProduct.retailPrice),
         sizeRunMin: newProduct.sizeRunMin ? parseInt(newProduct.sizeRunMin, 10) : undefined,
         sizeRunMax: newProduct.sizeRunMax ? parseInt(newProduct.sizeRunMax, 10) : undefined,
       });
       setShowAddProduct(false);
-      setNewProduct({ sku: '', name: '', description: '', price: '', sizeRunMin: '', sizeRunMax: '' });
+      setNewProduct({ sku: '', name: '', description: '', wholesalePrice: '', retailPrice: '', sizeRunMin: '', sizeRunMax: '' });
       flash('Product created');
       loadProducts();
       loadGlobal();
@@ -323,8 +325,8 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   }
 
   async function handleCreateSizeGroup(productId: string) {
-    const { name, sizeRunMin, sizeRunMax, price, pairingRuleApplies } = newSizeGroup;
-    if (!name || !sizeRunMin || !sizeRunMax || !price) {
+    const { name, sizeRunMin, sizeRunMax, wholesalePrice, retailPrice, pairingRuleApplies } = newSizeGroup;
+    if (!name || !sizeRunMin || !sizeRunMax || !wholesalePrice || !retailPrice) {
       flash('All size group fields are required', true); return;
     }
     setActionLoading(true);
@@ -333,11 +335,12 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
         name,
         sizeRunMin: parseInt(sizeRunMin, 10),
         sizeRunMax: parseInt(sizeRunMax, 10),
-        price: parseFloat(price),
+        wholesalePrice: parseFloat(wholesalePrice),
+        retailPrice: parseFloat(retailPrice),
         pairingRuleApplies,
       });
       setAddingSizeGroup(null);
-      setNewSizeGroup({ name: '', sizeRunMin: '', sizeRunMax: '', price: '', pairingRuleApplies: false });
+      setNewSizeGroup({ name: '', sizeRunMin: '', sizeRunMax: '', wholesalePrice: '', retailPrice: '', pairingRuleApplies: false });
       flash('Size group created — variants generated');
       loadProducts();
     } catch (e: any) {
@@ -401,26 +404,30 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   // ── Price actions ──────────────────────────────────────────────────────
 
   function openGroupPriceEdit(group: ProductSizeGroup) {
-    // Use the first variant's price as the current group price.
-    const currentPrice = group.variants[0]?.price
-      ? String(Math.round(Number(group.variants[0].price)))
-      : '';
+    // Use the first variant's prices as the current group prices.
+    const wholesale = group.variants[0]?.wholesalePrice;
+    const retail = group.variants[0]?.retailPrice;
     setEditingPriceFor(group.id);
-    setEditingPriceVal(currentPrice);
+    setEditingWholesaleVal(wholesale ? String(Math.round(Number(wholesale))) : '');
+    setEditingRetailVal(retail ? String(Math.round(Number(retail))) : '');
   }
 
   function closePriceEdit() {
     setEditingPriceFor(null);
-    setEditingPriceVal('');
+    setEditingWholesaleVal('');
+    setEditingRetailVal('');
   }
 
   async function handleSaveGroupPrice(group: ProductSizeGroup) {
-    const price = parseFloat(editingPriceVal);
-    if (!price || price < 0) { flash('Enter a valid price', true); return; }
+    const wholesalePrice = parseFloat(editingWholesaleVal);
+    const retailPrice = parseFloat(editingRetailVal);
+    if (!wholesalePrice || wholesalePrice < 0 || !retailPrice || retailPrice < 0) {
+      flash('Enter valid wholesale and retail prices', true); return;
+    }
     setActionLoading(true);
     try {
-      await updateSizeGroupPrice(group, price);
-      flash(`Price updated for ${group.name} — all ${group.variants.length} sizes`);
+      await updateSizeGroupPrice(group, { wholesalePrice, retailPrice });
+      flash(`Prices updated for ${group.name} — all ${group.variants.length} sizes`);
       closePriceEdit();
       loadProducts();
     } catch (e: any) {
@@ -588,10 +595,12 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
 
   // ── Helpers ────────────────────────────────────────────────────────────
 
-  // Get display price for a size group — uses first variant price as representative.
+  // Get display prices for a size group — uses first variant's prices as representative.
   function groupPriceDisplay(group: ProductSizeGroup): string {
-    const p = group.variants[0]?.price;
-    return p ? `KES ${Number(p).toLocaleString()}` : 'Not set';
+    const wholesale = group.variants[0]?.wholesalePrice;
+    const retail = group.variants[0]?.retailPrice;
+    if (!wholesale && !retail) return 'Not set';
+    return `Wholesale KES ${Number(wholesale).toLocaleString()} · Retail KES ${Number(retail).toLocaleString()}`;
   }
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -1163,10 +1172,18 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                 <input
                   className={`${styles.inlineInput} ${styles.inlineInputPrice}`}
                   type="number"
-                  placeholder="Price KES"
+                  placeholder="Wholesale price KES"
                   min={0}
-                  value={newProduct.price}
-                  onChange={(e) => setNewProduct((p) => ({ ...p, price: e.target.value }))}
+                  value={newProduct.wholesalePrice}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, wholesalePrice: e.target.value }))}
+                />
+                <input
+                  className={`${styles.inlineInput} ${styles.inlineInputPrice}`}
+                  type="number"
+                  placeholder="Retail price KES"
+                  min={0}
+                  value={newProduct.retailPrice}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, retailPrice: e.target.value }))}
                 />
                 <input
                   className={styles.inlineInput}
@@ -1312,7 +1329,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                     if (addingSizeGroup === product.id) {
                                       setAddingSizeGroup(null);
                                     } else {
-                                      setNewSizeGroup({ name: '', sizeRunMin: '', sizeRunMax: '', price: '', pairingRuleApplies: false });
+                                      setNewSizeGroup({ name: '', sizeRunMin: '', sizeRunMax: '', wholesalePrice: '', retailPrice: '', pairingRuleApplies: false });
                                       setAddingSizeGroup(product.id);
                                     }
                                   }}
@@ -1351,9 +1368,16 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                     <input
                                       className={styles.inlineInput}
                                       type="number"
-                                      placeholder="Price KES"
-                                      value={newSizeGroup.price}
-                                      onChange={(e) => setNewSizeGroup((p) => ({ ...p, price: e.target.value }))}
+                                      placeholder="Wholesale price KES"
+                                      value={newSizeGroup.wholesalePrice}
+                                      onChange={(e) => setNewSizeGroup((p) => ({ ...p, wholesalePrice: e.target.value }))}
+                                    />
+                                    <input
+                                      className={styles.inlineInput}
+                                      type="number"
+                                      placeholder="Retail price KES"
+                                      value={newSizeGroup.retailPrice}
+                                      onChange={(e) => setNewSizeGroup((p) => ({ ...p, retailPrice: e.target.value }))}
                                     />
                                     <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-mid)', fontSize: 13 }}>
                                       <input
@@ -1400,7 +1424,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                           className={`${styles.priceBtn} ${editingPriceFor === group.id ? styles.btnActive : ''}`}
                                           onClick={() => editingPriceFor === group.id ? closePriceEdit() : openGroupPriceEdit(group)}
                                         >
-                                          {group.variants[0]?.price ? '✎ Price' : '+ Price'}
+                                          {group.variants[0]?.wholesalePrice ? '✎ Price' : '+ Price'}
                                         </button>
                                       )}
                                     </div>
@@ -1410,23 +1434,31 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                           <input
                                             className={`${styles.inlineInput} ${styles.inlineInputPrice}`}
                                             type="number"
-                                            placeholder="New price KES"
+                                            placeholder="New wholesale price KES"
                                             min={0}
-                                            value={editingPriceVal}
-                                            onChange={(e) => setEditingPriceVal(e.target.value)}
+                                            value={editingWholesaleVal}
+                                            onChange={(e) => setEditingWholesaleVal(e.target.value)}
                                             autoFocus
+                                          />
+                                          <input
+                                            className={`${styles.inlineInput} ${styles.inlineInputPrice}`}
+                                            type="number"
+                                            placeholder="New retail price KES"
+                                            min={0}
+                                            value={editingRetailVal}
+                                            onChange={(e) => setEditingRetailVal(e.target.value)}
                                           />
                                           <button
                                             className={styles.inlineConfirmBtn}
                                             onClick={() => handleSaveGroupPrice(group)}
-                                            disabled={actionLoading || !editingPriceVal}
+                                            disabled={actionLoading || !editingWholesaleVal || !editingRetailVal}
                                           >
                                             {actionLoading ? '…' : 'Save'}
                                           </button>
                                           <button className={styles.inlineCancelBtn} onClick={closePriceEdit}>Cancel</button>
                                         </div>
                                         <p className={styles.inlineHint}>
-                                          Sets price for all {group.variants.length} sizes in {group.name}
+                                          Sets prices for all {group.variants.length} sizes in {group.name}
                                         </p>
                                       </div>
                                     )}
@@ -1435,7 +1467,8 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                         <tr>
                                           <th>Size</th>
                                           <th>SKU</th>
-                                          <th className={styles.right}>Price (KES)</th>
+                                          <th className={styles.right}>Wholesale (KES)</th>
+                                          <th className={styles.right}>Retail (KES)</th>
                                         </tr>
                                       </thead>
                                       <tbody>
@@ -1443,7 +1476,8 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                           <tr key={v.id}>
                                             <td>{v.size}</td>
                                             <td className={styles.sku}>{v.sku}</td>
-                                            <td className={styles.right}>{Number(v.price).toLocaleString()}</td>
+                                            <td className={styles.right}>{Number(v.wholesalePrice).toLocaleString()}</td>
+                                            <td className={styles.right}>{Number(v.retailPrice).toLocaleString()}</td>
                                           </tr>
                                         ))}
                                       </tbody>

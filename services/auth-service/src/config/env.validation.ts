@@ -18,6 +18,7 @@ export const envSchema = z.object({
 
   // Service communication
   EMPLOYEE_SERVICE_URL: z.string().url(),
+  EMPLOYEE_INTERNAL_API_KEY: z.string().min(16),
 
   // Observability
   LOG_LEVEL: z

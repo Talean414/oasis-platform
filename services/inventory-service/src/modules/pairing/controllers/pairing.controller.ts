@@ -13,18 +13,21 @@ export class PairingController {
   }
 
   // Validates a wholesale basket before a sale is confirmed.
-  // Called by the employee app at point of sale for wholesale customers.
+  // Called by the employee app (point of sale) and order-service
+  // (server-side re-validation before reserving stock).
   //
-  // Body: { locationId, basket: [{ variantId, quantity }] }
+  // Body: { locationId, basket } or { branchId, basket } — either resolves
+  // the same SHELF stock location.
   // Returns: { valid, errors, warnings }
   @Post('validate/:productId')
   async validateBasket(
     @Param('productId') productId: string,
-    @Body() body: { locationId: string; basket: BasketItem[] },
+    @Body() body: { locationId?: string; branchId?: string; basket: BasketItem[] },
   ) {
     return this.pairingService.validateWholesaleBasket({
       productId,
       locationId: body.locationId,
+      branchId: body.branchId,
       basket: body.basket,
     });
   }

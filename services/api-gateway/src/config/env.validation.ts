@@ -11,6 +11,7 @@ export const envSchema = z.object({
   // If any are missing the gateway crashes immediately with a clear message
   AUTH_SERVICE_URL: z.string().url(),
   EMPLOYEE_SERVICE_URL: z.string().url(),
+  EMPLOYEE_INTERNAL_API_KEY: z.string().min(16),
   INVENTORY_SERVICE_URL: z.string().url(),
   ORDER_SERVICE_URL: z.string().url(),
   PRICING_SERVICE_URL: z.string().url(),

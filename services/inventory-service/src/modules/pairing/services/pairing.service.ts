@@ -207,12 +207,22 @@ export class PairingService {
 
   async validateWholesaleBasket(params: {
     productId: string;
-    locationId: string;
+    locationId?: string;
+    branchId?: string;
     basket: BasketItem[];
   }): Promise<PairingValidationResult> {
-    const { productId, locationId, basket } = params;
+    const { productId, basket } = params;
     const errors: string[] = [];
     const warnings: string[] = [];
+
+    const locationId = params.locationId ?? (await this.resolveShelfLocationId(params.branchId));
+    if (!locationId) {
+      return {
+        valid: false,
+        errors: ['Could not resolve shelf location for pairing validation'],
+        warnings: [],
+      };
+    }
 
     // Load all variants for the basket items
     const variantIds = basket.map((b) => b.variantId);
@@ -298,6 +308,16 @@ export class PairingService {
     }
 
     return { valid: errors.length === 0, errors, warnings };
+  }
+
+  // Resolves a branchId to its SHELF StockLocation id — mirrors the same
+  // lookup used elsewhere in inventory-service (e.g. InventoryService.getLocationId).
+  private async resolveShelfLocationId(branchId?: string): Promise<string | null> {
+    if (!branchId) return null;
+    const location = await this.prisma.stockLocation.findUnique({
+      where: { branchId_type: { branchId, type: 'SHELF' } },
+    });
+    return location?.id ?? null;
   }
 
   // ─── Pairing map helpers ─────────────────────────────────────────────────

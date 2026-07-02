@@ -19,8 +19,6 @@ import { useSocket } from '../hooks/useSocket';
 import { api } from '../services/api';
 import {
   BasketItem,
-  getProductPrices,
-  getRecommendedPrice,
   getShelfLocationId,
   ProductResult,
   ProductVariant,
@@ -53,9 +51,17 @@ interface CartItem {
 interface StagedProduct {
   product: ProductResult;
   selectedVariant: ProductVariant | null;
-  wholesalePrice: number;
-  retailPrice: number | null;
-  recommendedPrice: number | null;
+}
+
+// Prices live per size-group (on each variant) — fall back to the product's
+// first real variant for display before a specific size is chosen.
+function representativeVariant(product: ProductResult): ProductVariant | null {
+  return product.variants.find((v) => v.size !== 'DEFAULT') ?? product.variants[0] ?? null;
+}
+
+function displayWholesalePrice(staged: StagedProduct): number {
+  const variant = staged.selectedVariant ?? representativeVariant(staged.product);
+  return variant ? Number(variant.wholesalePrice) : 0;
 }
 
 interface OrderNotification {
@@ -88,8 +94,6 @@ export function CalculatorScreen() {
   const [staged, setStaged] = useState<StagedProduct | null>(null);
   const [quantity, setQuantity] = useState('');
   const [customPrice, setCustomPrice] = useState('');
-  const [loadingPrices, setLoadingPrices] = useState(false);
-  const [loadingRec, setLoadingRec] = useState(false);
 
   // Pairing validation state
   const [pairingErrors, setPairingErrors] = useState<string[]>([]);
@@ -192,40 +196,14 @@ export function CalculatorScreen() {
   }, []);
 
   // ── Select product (step 1 — pick the shoe) ────────────────────────────────
-  async function handleSelectProduct(product: ProductResult) {
+  function handleSelectProduct(product: ProductResult) {
     setResults([]);
     setQuery(product.name);
     setQuantity('');
     setCustomPrice('');
-    setLoadingPrices(true);
-
-    try {
-      const [prices, rec] = await Promise.all([
-        getProductPrices(branchId!, product.id),
-        mode === 'RETAIL'
-          ? (() => {
-              setLoadingRec(true);
-              return getRecommendedPrice(branchId!, product.id).finally(() => setLoadingRec(false));
-            })()
-          : Promise.resolve(null),
-      ]);
-
-      const recAmount = rec?.amount ?? null;
-
-      setStaged({
-        product,
-        selectedVariant: null,      // size not yet chosen
-        wholesalePrice: prices.wholesalePrice,
-        retailPrice: prices.retailPrice,
-        recommendedPrice: recAmount,
-      });
-
-      if (mode === 'RETAIL' && recAmount) setCustomPrice(String(recAmount));
-    } catch {
-      Alert.alert('Error', 'Could not load prices for this product.');
-    } finally {
-      setLoadingPrices(false);
-    }
+    // Prices already came back with the search results (per size-group,
+    // on each variant) — no separate pricing lookup needed.
+    setStaged({ product, selectedVariant: null });
   }
 
   // ── Select size (step 2 — pick the variant) ────────────────────────────────
@@ -236,8 +214,9 @@ export function CalculatorScreen() {
 
   function resolvedPrice(): number {
     if (!staged) return 0;
-    if (mode === 'WHOLESALE') return staged.wholesalePrice;
-    return customPrice ? parseFloat(customPrice) : staged.wholesalePrice;
+    const wholesale = displayWholesalePrice(staged);
+    if (mode === 'WHOLESALE') return wholesale;
+    return customPrice ? parseFloat(customPrice) : wholesale;
   }
 
   // ── Add to cart ────────────────────────────────────────────────────────────
@@ -283,8 +262,8 @@ export function CalculatorScreen() {
           id: uid(),
           product: staged.product,
           variant: staged.selectedVariant!,
-          wholesalePrice: staged.wholesalePrice,
-          retailPrice: staged.retailPrice,
+          wholesalePrice: Number(staged.selectedVariant!.wholesalePrice),
+          retailPrice: Number(staged.selectedVariant!.retailPrice),
           selectedPrice: price,
           quantity: qty,
           total: qty * price,
@@ -611,16 +590,8 @@ export function CalculatorScreen() {
           )}
         </View>
 
-        {/* Loading prices */}
-        {loadingPrices && (
-          <View style={styles.loadingPrices}>
-            <ActivityIndicator color="#4f46e5" />
-            <Text style={styles.loadingPricesText}>Loading prices…</Text>
-          </View>
-        )}
-
         {/* Staged card — step 1: product selected, step 2: pick a size */}
-        {staged && !loadingPrices && (
+        {staged && (
           <View style={styles.stagedCard}>
             <View style={styles.stagedHeader}>
               <View>
@@ -721,29 +692,14 @@ export function CalculatorScreen() {
             <View style={styles.stagedPriceRow}>
               <Text style={styles.stagedPriceLabel}>Wholesale</Text>
               <Text style={styles.stagedPriceValue}>
-                {staged.wholesalePrice > 0
-                  ? `KES ${staged.wholesalePrice.toLocaleString()}`
+                {displayWholesalePrice(staged) > 0
+                  ? `KES ${displayWholesalePrice(staged).toLocaleString()}`
                   : 'No price set'}
               </Text>
             </View>
 
             {mode === 'RETAIL' && (
               <View style={styles.retailSection}>
-                {loadingRec ? (
-                  <View style={styles.recChip}>
-                    <ActivityIndicator size="small" color={C.green} />
-                    <Text style={[styles.recChipLabel, { marginLeft: 8 }]}>Getting AI price…</Text>
-                  </View>
-                ) : staged.recommendedPrice ? (
-                  <TouchableOpacity
-                    style={styles.recChip}
-                    onPress={() => setCustomPrice(String(staged.recommendedPrice))}
-                  >
-                    <Text style={styles.recChipLabel}>AI rec</Text>
-                    <Text style={styles.recChipValue}>KES {staged.recommendedPrice.toLocaleString()}</Text>
-                    <Text style={styles.recChipTap}>↵ use</Text>
-                  </TouchableOpacity>
-                ) : null}
                 <TextInput
                   style={styles.priceInput}
                   placeholder="Retail price (KES)"
@@ -1109,8 +1065,6 @@ const styles = StyleSheet.create({
   dropdownSku: { color: C.accent, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, minWidth: 56 },
   dropdownName: { color: C.text, fontSize: 14, flex: 1 },
   dropdownSizes: { color: C.textDim, fontSize: 11 },
-  loadingPrices: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, borderColor: C.border },
-  loadingPricesText: { color: C.textMid, fontSize: 14 },
   stagedCard: { backgroundColor: C.surface, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 16, gap: 12 },
   stagedHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   stagedName: { color: C.text, fontSize: 17, fontWeight: '700' },
@@ -1126,10 +1080,6 @@ const styles = StyleSheet.create({
   stagedPriceLabel: { color: C.textMid, fontSize: 13 },
   stagedPriceValue: { color: C.text, fontSize: 16, fontWeight: '600' },
   retailSection: { gap: 8 },
-  recChip: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.greenDim, borderRadius: 8, borderWidth: 1, borderColor: C.greenBorder, paddingHorizontal: 12, paddingVertical: 9 },
-  recChipLabel: { color: C.green, fontSize: 10, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
-  recChipValue: { color: C.green, fontSize: 14, fontWeight: '700', flex: 1 },
-  recChipTap: { color: C.green, fontSize: 11, opacity: 0.6 },
   priceInput: { backgroundColor: C.surfaceHigh, borderRadius: 8, borderWidth: 1, borderColor: C.border, paddingHorizontal: 13, paddingVertical: 11, color: C.text, fontSize: 15 },
   qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   qtyInput: { flex: 1, backgroundColor: C.surfaceHigh, borderRadius: 8, borderWidth: 1, borderColor: C.border, paddingHorizontal: 13, paddingVertical: 11, color: C.text, fontSize: 15 },

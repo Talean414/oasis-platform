@@ -125,7 +125,8 @@ export interface ProductVariant {
   id: string;
   sku: string;
   size: string;
-  price: string;
+  wholesalePrice: string;
+  retailPrice: string;
 }
 
 
@@ -197,7 +198,8 @@ export interface ShelfStockItem {
   variant: {
     sku: string;
     size: string;
-    price: string;
+    wholesalePrice: string;
+    retailPrice: string;
     sizeGroupId: string | null;
     sizeGroup: { id: string; name: string } | null;
     product: { id: string; name: string };
@@ -219,8 +221,8 @@ export interface ShelfStockGroup {
   }[];
 }
 
-// PriceData removed — pricing now uses ProductVariant.price (per size group)
-// via PATCH /products/variants/:variantId/price
+// PriceData removed — pricing now uses ProductVariant.wholesalePrice/retailPrice
+// (per size group) via PATCH /products/variants/:variantId/price
 
 export interface LowStockAlert {
   type: 'branch' | 'global';
@@ -313,7 +315,8 @@ export async function createProduct(payload: {
   sku: string;
   name: string;
   description?: string;
-  price: number;
+  wholesalePrice: number;
+  retailPrice: number;
   sizeRunMin?: number;
   sizeRunMax?: number;
 }) {
@@ -336,10 +339,14 @@ export async function updateProduct(
   return data as Product;
 }
 
-export async function updateVariantPrice(variantId: string, price: number) {
-  const { data } = await api.patch(`/products/variants/${variantId}/price`, {
-    price,
-  });
+export async function updateVariantPrice(
+  variantId: string,
+  prices: { wholesalePrice?: number; retailPrice?: number },
+) {
+  const { data } = await api.patch(
+    `/products/variants/${variantId}/price`,
+    prices,
+  );
   return data;
 }
 
@@ -347,9 +354,11 @@ export async function updateVariantPrice(variantId: string, price: number) {
 // Calls updateVariantPrice for each variant in the group.
 export async function updateSizeGroupPrice(
   group: ProductSizeGroup,
-  price: number,
+  prices: { wholesalePrice: number; retailPrice: number },
 ): Promise<void> {
-  await Promise.all(group.variants.map((v) => updateVariantPrice(v.id, price)));
+  await Promise.all(
+    group.variants.map((v) => updateVariantPrice(v.id, prices)),
+  );
 }
 
 export async function discontinueProduct(id: string) {
@@ -477,8 +486,8 @@ export async function fetchShelfStock(branchId: string) {
 // ─────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────
-// PRICING — now via ProductVariant.price (per size group)
-// Use updateVariantPrice to set price for all variants in a size group.
+// PRICING — now via ProductVariant.wholesalePrice/retailPrice (per size group)
+// Use updateVariantPrice to set prices for all variants in a size group.
 // ─────────────────────────────────────────────────────────────
 
 // Update price for a single variant. Call for each variant in a size group.
@@ -495,7 +504,8 @@ export async function createSizeGroup(
     name: string;
     sizeRunMin: number;
     sizeRunMax: number;
-    price: number;
+    wholesalePrice: number;
+    retailPrice: number;
     pairingRuleApplies?: boolean;
     pairingLeniencyEnabled?: boolean;
     leniencyScope?: 'PER_MIRROR_PAIR' | 'WHOLE_RUN';

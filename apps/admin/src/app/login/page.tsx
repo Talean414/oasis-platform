@@ -52,167 +52,16 @@ export default function LoginPage() {
       platform: 'web',
     };
 
-    // ─────────────────────────────────────
-    // FRONTEND DEBUG LOGS
-    // ─────────────────────────────────────
-
-    console.group(
-      '🔐 OASIS ADMIN LOGIN',
-    );
-
-    console.log(
-      '📧 Email:',
-      payload.email,
-    );
-
-    console.log(
-      '🏢 Branch ID:',
-      payload.branchId,
-    );
-
-    console.log(
-      '🖥 Platform:',
-      payload.platform,
-    );
-
-    console.log(
-      '🧬 Device Fingerprint:',
-      payload.deviceFingerprint,
-    );
-
-    console.log(
-      '🌐 Gateway URL:',
-      process.env
-        .NEXT_PUBLIC_GATEWAY_URL,
-    );
-
-    console.log(
-      '📦 Full Payload:',
-      payload,
-    );
-
-    console.groupEnd();
-
     try {
-      console.log(
-        '🚀 Sending login request...',
-      );
-
-      const response =
-        await adminLogin(
-          payload,
-        );
-
-      console.log(
-        '✅ LOGIN SUCCESS:',
-        response,
-      );
-
-      console.log(
-        '🔑 Access Token:',
-        response.accessToken,
-      );
-
-      console.log(
-        '♻️ Refresh Token:',
-        response.refreshToken,
-      );
-
-      console.log(
-        '🪪 Session ID:',
-        response.sessionId,
-      );
-
-      console.log(
-        '➡️ Redirecting to dashboard...',
+      await adminLogin(
+        payload,
       );
 
       router.push(
         '/dashboard',
       );
     } catch (err: any) {
-      // ─────────────────────────────────────
-      // FULL ERROR DEBUGGING
-      // ─────────────────────────────────────
-
-      console.group(
-        '❌ OASIS LOGIN FAILURE',
-      );
-
-      console.error(
-        '🧨 Full Error Object:',
-        err,
-      );
-
-      console.error(
-        '📛 Error Name:',
-        err?.name,
-      );
-
-      console.error(
-        '💬 Error Message:',
-        err?.message,
-      );
-
-      console.error(
-        '🏷 Error Code:',
-        err?.code,
-      );
-
-      console.error(
-        '📡 Response Status:',
-        err?.response
-          ?.status,
-      );
-
-      console.error(
-        '📦 Response Data:',
-        JSON.stringify(
-          err?.response
-            ?.data,
-          null,
-          2,
-        ),
-      );
-
-      console.error(
-        '📨 Response Headers:',
-        err?.response
-          ?.headers,
-      );
-
-      console.error(
-        '🔗 Request URL:',
-        err?.config?.url,
-      );
-
-      console.error(
-        '🌍 Full URL:',
-        `${
-          err?.config
-            ?.baseURL || ''
-        }${
-          err?.config?.url ||
-          ''
-        }`,
-      );
-
-      console.error(
-        '📤 Request Payload:',
-        err?.config?.data,
-      );
-
-      console.error(
-        '📥 Request Method:',
-        err?.config?.method,
-      );
-
-      console.error(
-        '🧾 Request Headers:',
-        err?.config?.headers,
-      );
-
-      console.groupEnd();
+      console.error('Admin login failed:', err?.message ?? err);
 
       // ─────────────────────────────────────
       // USER ERROR MESSAGE
@@ -300,48 +149,6 @@ export default function LoginPage() {
             </p>
           </div>
         )}
-
-        {/* DEBUG INFO */}
-        <div
-          style={{
-            background:
-              '#111827',
-            border:
-              '1px solid #1f2937',
-            borderRadius: 8,
-            padding: 10,
-            marginBottom: 12,
-            fontSize: 11,
-            color: '#9ca3af',
-          }}
-        >
-          <div>
-            <strong>
-              Gateway:
-            </strong>{' '}
-            {process.env
-              .NEXT_PUBLIC_GATEWAY_URL ??
-              'NOT SET'}
-          </div>
-
-          <div>
-            <strong>
-              Final Login URL:
-            </strong>{' '}
-            {`${
-              process.env
-                .NEXT_PUBLIC_GATEWAY_URL ??
-              'MISSING_URL'
-            }/auth/login`}
-          </div>
-
-          <div>
-            <strong>
-              Platform:
-            </strong>{' '}
-            web
-          </div>
-        </div>
 
         <input
           className={

@@ -149,9 +149,10 @@ model ProductVariant {
   sizeGroupId String?          @db.Uuid
   sizeGroup   ProductSizeGroup? @relation(fields: [sizeGroupId], references: [id])
 
-  sku   String  @unique
-  size  String  // "36", "37", ... or "DEFAULT" for legacy variants
-  price Decimal @db.Decimal(10, 2)
+  sku            String  @unique
+  size           String  // "36", "37", ... or "DEFAULT" for legacy variants
+  wholesalePrice Decimal @db.Decimal(10, 2)
+  retailPrice    Decimal @db.Decimal(10, 2)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

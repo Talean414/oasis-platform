@@ -2,6 +2,7 @@ import {
   Inject,
   forwardRef,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   ConnectedSocket,
   MessageBody,
@@ -11,10 +12,18 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
+import * as jwt from 'jsonwebtoken';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { Server, Socket } from 'socket.io';
 import type { KioskExitAttemptPayload } from '../modules/realtime/kiosk.types';
 import { RealtimeService } from '../modules/realtime/realtime.service';
+
+interface AccessTokenPayload {
+  sub: string;
+  role?: string;
+  branchId?: string;
+  sessionId?: string;
+}
 
 @WebSocketGateway({
   cors: {
@@ -48,20 +57,46 @@ export class RealtimeGateway
     private readonly realtimeService: RealtimeService,
     @InjectPinoLogger(RealtimeGateway.name)
     private readonly logger: PinoLogger,
+    private readonly configService: ConfigService,
   ) {}
 
   // ── Connection Events ─────────────────────────────────────────────────────
 
   handleConnection(client: Socket) {
-    // NOTE: Full JWT verification on WebSocket handshake requires passing
-    // the token in socket.io handshake auth: { token: 'Bearer ...' }
-    // and verifying it here with your JWT public key.
-    // For now we log the connection — authentication can be layered in
-    // once the JWT public key is available to this service via env.
-    this.logger.info(
-      { event: 'ws.client.connected', clientId: client.id },
-      'WebSocket client connected',
-    );
+    const raw = client.handshake.auth?.token as string | undefined;
+    const token = raw?.startsWith('Bearer ') ? raw.slice(7) : raw;
+
+    if (!token) {
+      this.logger.warn(
+        { event: 'ws.client.rejected', clientId: client.id, reason: 'missing_token' },
+        'WebSocket connection rejected — no token provided',
+      );
+      client.disconnect(true);
+      return;
+    }
+
+    try {
+      const publicKey = this.configService.get<string>('jwtAccessPublicKey');
+      const payload = jwt.verify(token, publicKey!, {
+        algorithms: ['RS256'],
+      }) as AccessTokenPayload;
+
+      // Attached here so join_branch / disconnect can enforce branch scoping.
+      client.data.userId = payload.sub;
+      client.data.role = payload.role;
+      client.data.tokenBranchId = payload.branchId;
+
+      this.logger.info(
+        { event: 'ws.client.connected', clientId: client.id, userId: payload.sub },
+        'WebSocket client connected',
+      );
+    } catch (err: any) {
+      this.logger.warn(
+        { event: 'ws.client.rejected', clientId: client.id, reason: err?.message },
+        'WebSocket connection rejected — invalid token',
+      );
+      client.disconnect(true);
+    }
   }
 
   handleDisconnect(client: Socket) {
@@ -87,6 +122,24 @@ export class RealtimeGateway
   ) {
     if (!branchId || typeof branchId !== 'string' || branchId.length > 100) {
       return { error: 'Invalid branchId' };
+    }
+
+    // Only SUPER_ADMIN may subscribe to a branch other than their own —
+    // otherwise anyone who guesses a branchId could watch that branch's
+    // live order/inventory feed.
+    const tokenBranchId = client.data?.tokenBranchId;
+    const role = client.data?.role;
+    if (role !== 'SUPER_ADMIN' && tokenBranchId !== branchId) {
+      this.logger.warn(
+        {
+          event: 'ws.branch.join_rejected',
+          clientId: client.id,
+          requestedBranchId: branchId,
+          tokenBranchId,
+        },
+        'Rejected join_branch — branch mismatch',
+      );
+      return { error: 'Not authorized for this branch' };
     }
 
     await client.join(`branch:${branchId}`);

@@ -4,8 +4,10 @@ import {
     Get,
     Param,
     Post,
+    UseGuards,
 } from '@nestjs/common';
 
+import { InternalApiKeyGuard } from '../../../common/internal-api-key.guard';
 import { CreateAssignmentDto } from '../dto/create-assignment.dto';
 
 import { AssignmentsService } from '../services/assignments.service';
@@ -13,6 +15,7 @@ import { AssignmentsService } from '../services/assignments.service';
 import { TransferAssignmentDto } from '../dto/transfer-assignment.dto';
 
 @Controller('assignments')
+@UseGuards(InternalApiKeyGuard)
 export class AssignmentsController {
   constructor(
     private readonly assignmentsService: AssignmentsService,

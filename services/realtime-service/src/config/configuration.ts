@@ -17,10 +17,14 @@ export default () => {
 
   const env = parsed.data;
 
+  // Normalize keys — env vars store \n as literal string, RS256 needs real newlines
+  const formatKey = (key: string) => key.replace(/\\n/g, '\n');
+
   return {
     port: env.PORT,
     logLevel: env.LOG_LEVEL,
     internalApiKey: env.INTERNAL_API_KEY,
+    jwtAccessPublicKey: formatKey(env.JWT_ACCESS_PUBLIC_KEY),
     // Parse comma-separated origins into array
     corsOrigins: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
   };

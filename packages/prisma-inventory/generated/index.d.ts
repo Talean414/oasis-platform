@@ -19,6 +19,11 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
  */
 export type Product = $Result.DefaultSelection<Prisma.$ProductPayload>
 /**
+ * Model ProductSizeGroup
+ * 
+ */
+export type ProductSizeGroup = $Result.DefaultSelection<Prisma.$ProductSizeGroupPayload>
+/**
  * Model ProductVariant
  * 
  */
@@ -34,30 +39,20 @@ export type PackagingUnit = $Result.DefaultSelection<Prisma.$PackagingUnitPayloa
  */
 export type StockLocation = $Result.DefaultSelection<Prisma.$StockLocationPayload>
 /**
- * Model PackagedStock
- * 
- */
-export type PackagedStock = $Result.DefaultSelection<Prisma.$PackagedStockPayload>
-/**
  * Model ShelfStock
  * 
  */
 export type ShelfStock = $Result.DefaultSelection<Prisma.$ShelfStockPayload>
 /**
+ * Model PackagedStock
+ * 
+ */
+export type PackagedStock = $Result.DefaultSelection<Prisma.$PackagedStockPayload>
+/**
  * Model BoutiqueColorCount
  * 
  */
 export type BoutiqueColorCount = $Result.DefaultSelection<Prisma.$BoutiqueColorCountPayload>
-/**
- * Model Shipment
- * 
- */
-export type Shipment = $Result.DefaultSelection<Prisma.$ShipmentPayload>
-/**
- * Model ShipmentLine
- * 
- */
-export type ShipmentLine = $Result.DefaultSelection<Prisma.$ShipmentLinePayload>
 /**
  * Model InventoryMovement
  * 
@@ -68,6 +63,16 @@ export type InventoryMovement = $Result.DefaultSelection<Prisma.$InventoryMoveme
  * 
  */
 export type InventoryReservation = $Result.DefaultSelection<Prisma.$InventoryReservationPayload>
+/**
+ * Model Shipment
+ * 
+ */
+export type Shipment = $Result.DefaultSelection<Prisma.$ShipmentPayload>
+/**
+ * Model ShipmentLine
+ * 
+ */
+export type ShipmentLine = $Result.DefaultSelection<Prisma.$ShipmentLinePayload>
 
 /**
  * Enums
@@ -88,14 +93,6 @@ export const ProductCategory: {
 };
 
 export type ProductCategory = (typeof ProductCategory)[keyof typeof ProductCategory]
-
-
-export const LeniencyScope: {
-  PER_MIRROR_PAIR: 'PER_MIRROR_PAIR',
-  WHOLE_RUN: 'WHOLE_RUN'
-};
-
-export type LeniencyScope = (typeof LeniencyScope)[keyof typeof LeniencyScope]
 
 
 export const LocationType: {
@@ -121,17 +118,17 @@ export type PackagingUnitType = (typeof PackagingUnitType)[keyof typeof Packagin
 
 export const MovementType: {
   PURCHASE: 'PURCHASE',
-  WAREHOUSE_TO_BRANCH: 'WAREHOUSE_TO_BRANCH',
-  BRANCH_TO_BRANCH: 'BRANCH_TO_BRANCH',
-  CRACK_OPEN: 'CRACK_OPEN',
   SALE_RETAIL: 'SALE_RETAIL',
   SALE_WHOLESALE: 'SALE_WHOLESALE',
   SALE_WHOLESALE_SOLO: 'SALE_WHOLESALE_SOLO',
   RETURN: 'RETURN',
   ADJUSTMENT: 'ADJUSTMENT',
   DAMAGE: 'DAMAGE',
+  TRANSFER_IN: 'TRANSFER_IN',
   TRANSFER_OUT: 'TRANSFER_OUT',
-  TRANSFER_IN: 'TRANSFER_IN'
+  WAREHOUSE_TO_BRANCH: 'WAREHOUSE_TO_BRANCH',
+  BRANCH_TO_BRANCH: 'BRANCH_TO_BRANCH',
+  CRACK_OPEN: 'CRACK_OPEN'
 };
 
 export type MovementType = (typeof MovementType)[keyof typeof MovementType]
@@ -147,9 +144,18 @@ export const ReservationStatus: {
 export type ReservationStatus = (typeof ReservationStatus)[keyof typeof ReservationStatus]
 
 
+export const LeniencyScope: {
+  PER_MIRROR_PAIR: 'PER_MIRROR_PAIR',
+  WHOLE_RUN: 'WHOLE_RUN'
+};
+
+export type LeniencyScope = (typeof LeniencyScope)[keyof typeof LeniencyScope]
+
+
 export const ShipmentStatus: {
   PENDING: 'PENDING',
   RECEIVED: 'RECEIVED',
+  PARTIAL: 'PARTIAL',
   CANCELLED: 'CANCELLED'
 };
 
@@ -164,10 +170,6 @@ export const ProductStatus: typeof $Enums.ProductStatus
 export type ProductCategory = $Enums.ProductCategory
 
 export const ProductCategory: typeof $Enums.ProductCategory
-
-export type LeniencyScope = $Enums.LeniencyScope
-
-export const LeniencyScope: typeof $Enums.LeniencyScope
 
 export type LocationType = $Enums.LocationType
 
@@ -184,6 +186,10 @@ export const MovementType: typeof $Enums.MovementType
 export type ReservationStatus = $Enums.ReservationStatus
 
 export const ReservationStatus: typeof $Enums.ReservationStatus
+
+export type LeniencyScope = $Enums.LeniencyScope
+
+export const LeniencyScope: typeof $Enums.LeniencyScope
 
 export type ShipmentStatus = $Enums.ShipmentStatus
 
@@ -321,6 +327,16 @@ export class PrismaClient<
   get product(): Prisma.ProductDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.productSizeGroup`: Exposes CRUD operations for the **ProductSizeGroup** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ProductSizeGroups
+    * const productSizeGroups = await prisma.productSizeGroup.findMany()
+    * ```
+    */
+  get productSizeGroup(): Prisma.ProductSizeGroupDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.productVariant`: Exposes CRUD operations for the **ProductVariant** model.
     * Example usage:
     * ```ts
@@ -351,16 +367,6 @@ export class PrismaClient<
   get stockLocation(): Prisma.StockLocationDelegate<ExtArgs, ClientOptions>;
 
   /**
-   * `prisma.packagedStock`: Exposes CRUD operations for the **PackagedStock** model.
-    * Example usage:
-    * ```ts
-    * // Fetch zero or more PackagedStocks
-    * const packagedStocks = await prisma.packagedStock.findMany()
-    * ```
-    */
-  get packagedStock(): Prisma.PackagedStockDelegate<ExtArgs, ClientOptions>;
-
-  /**
    * `prisma.shelfStock`: Exposes CRUD operations for the **ShelfStock** model.
     * Example usage:
     * ```ts
@@ -371,6 +377,16 @@ export class PrismaClient<
   get shelfStock(): Prisma.ShelfStockDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.packagedStock`: Exposes CRUD operations for the **PackagedStock** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PackagedStocks
+    * const packagedStocks = await prisma.packagedStock.findMany()
+    * ```
+    */
+  get packagedStock(): Prisma.PackagedStockDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.boutiqueColorCount`: Exposes CRUD operations for the **BoutiqueColorCount** model.
     * Example usage:
     * ```ts
@@ -379,26 +395,6 @@ export class PrismaClient<
     * ```
     */
   get boutiqueColorCount(): Prisma.BoutiqueColorCountDelegate<ExtArgs, ClientOptions>;
-
-  /**
-   * `prisma.shipment`: Exposes CRUD operations for the **Shipment** model.
-    * Example usage:
-    * ```ts
-    * // Fetch zero or more Shipments
-    * const shipments = await prisma.shipment.findMany()
-    * ```
-    */
-  get shipment(): Prisma.ShipmentDelegate<ExtArgs, ClientOptions>;
-
-  /**
-   * `prisma.shipmentLine`: Exposes CRUD operations for the **ShipmentLine** model.
-    * Example usage:
-    * ```ts
-    * // Fetch zero or more ShipmentLines
-    * const shipmentLines = await prisma.shipmentLine.findMany()
-    * ```
-    */
-  get shipmentLine(): Prisma.ShipmentLineDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.inventoryMovement`: Exposes CRUD operations for the **InventoryMovement** model.
@@ -419,6 +415,26 @@ export class PrismaClient<
     * ```
     */
   get inventoryReservation(): Prisma.InventoryReservationDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.shipment`: Exposes CRUD operations for the **Shipment** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Shipments
+    * const shipments = await prisma.shipment.findMany()
+    * ```
+    */
+  get shipment(): Prisma.ShipmentDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.shipmentLine`: Exposes CRUD operations for the **ShipmentLine** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ShipmentLines
+    * const shipmentLines = await prisma.shipmentLine.findMany()
+    * ```
+    */
+  get shipmentLine(): Prisma.ShipmentLineDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -854,16 +870,17 @@ export namespace Prisma {
 
   export const ModelName: {
     Product: 'Product',
+    ProductSizeGroup: 'ProductSizeGroup',
     ProductVariant: 'ProductVariant',
     PackagingUnit: 'PackagingUnit',
     StockLocation: 'StockLocation',
-    PackagedStock: 'PackagedStock',
     ShelfStock: 'ShelfStock',
+    PackagedStock: 'PackagedStock',
     BoutiqueColorCount: 'BoutiqueColorCount',
-    Shipment: 'Shipment',
-    ShipmentLine: 'ShipmentLine',
     InventoryMovement: 'InventoryMovement',
-    InventoryReservation: 'InventoryReservation'
+    InventoryReservation: 'InventoryReservation',
+    Shipment: 'Shipment',
+    ShipmentLine: 'ShipmentLine'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -879,7 +896,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "product" | "productVariant" | "packagingUnit" | "stockLocation" | "packagedStock" | "shelfStock" | "boutiqueColorCount" | "shipment" | "shipmentLine" | "inventoryMovement" | "inventoryReservation"
+      modelProps: "product" | "productSizeGroup" | "productVariant" | "packagingUnit" | "stockLocation" | "shelfStock" | "packagedStock" | "boutiqueColorCount" | "inventoryMovement" | "inventoryReservation" | "shipment" | "shipmentLine"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -954,6 +971,80 @@ export namespace Prisma {
           count: {
             args: Prisma.ProductCountArgs<ExtArgs>
             result: $Utils.Optional<ProductCountAggregateOutputType> | number
+          }
+        }
+      }
+      ProductSizeGroup: {
+        payload: Prisma.$ProductSizeGroupPayload<ExtArgs>
+        fields: Prisma.ProductSizeGroupFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ProductSizeGroupFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductSizeGroupPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ProductSizeGroupFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductSizeGroupPayload>
+          }
+          findFirst: {
+            args: Prisma.ProductSizeGroupFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductSizeGroupPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ProductSizeGroupFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductSizeGroupPayload>
+          }
+          findMany: {
+            args: Prisma.ProductSizeGroupFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductSizeGroupPayload>[]
+          }
+          create: {
+            args: Prisma.ProductSizeGroupCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductSizeGroupPayload>
+          }
+          createMany: {
+            args: Prisma.ProductSizeGroupCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ProductSizeGroupCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductSizeGroupPayload>[]
+          }
+          delete: {
+            args: Prisma.ProductSizeGroupDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductSizeGroupPayload>
+          }
+          update: {
+            args: Prisma.ProductSizeGroupUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductSizeGroupPayload>
+          }
+          deleteMany: {
+            args: Prisma.ProductSizeGroupDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ProductSizeGroupUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ProductSizeGroupUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductSizeGroupPayload>[]
+          }
+          upsert: {
+            args: Prisma.ProductSizeGroupUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductSizeGroupPayload>
+          }
+          aggregate: {
+            args: Prisma.ProductSizeGroupAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateProductSizeGroup>
+          }
+          groupBy: {
+            args: Prisma.ProductSizeGroupGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ProductSizeGroupGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ProductSizeGroupCountArgs<ExtArgs>
+            result: $Utils.Optional<ProductSizeGroupCountAggregateOutputType> | number
           }
         }
       }
@@ -1179,80 +1270,6 @@ export namespace Prisma {
           }
         }
       }
-      PackagedStock: {
-        payload: Prisma.$PackagedStockPayload<ExtArgs>
-        fields: Prisma.PackagedStockFieldRefs
-        operations: {
-          findUnique: {
-            args: Prisma.PackagedStockFindUniqueArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload> | null
-          }
-          findUniqueOrThrow: {
-            args: Prisma.PackagedStockFindUniqueOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
-          }
-          findFirst: {
-            args: Prisma.PackagedStockFindFirstArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload> | null
-          }
-          findFirstOrThrow: {
-            args: Prisma.PackagedStockFindFirstOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
-          }
-          findMany: {
-            args: Prisma.PackagedStockFindManyArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>[]
-          }
-          create: {
-            args: Prisma.PackagedStockCreateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
-          }
-          createMany: {
-            args: Prisma.PackagedStockCreateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          createManyAndReturn: {
-            args: Prisma.PackagedStockCreateManyAndReturnArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>[]
-          }
-          delete: {
-            args: Prisma.PackagedStockDeleteArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
-          }
-          update: {
-            args: Prisma.PackagedStockUpdateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
-          }
-          deleteMany: {
-            args: Prisma.PackagedStockDeleteManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateMany: {
-            args: Prisma.PackagedStockUpdateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateManyAndReturn: {
-            args: Prisma.PackagedStockUpdateManyAndReturnArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>[]
-          }
-          upsert: {
-            args: Prisma.PackagedStockUpsertArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
-          }
-          aggregate: {
-            args: Prisma.PackagedStockAggregateArgs<ExtArgs>
-            result: $Utils.Optional<AggregatePackagedStock>
-          }
-          groupBy: {
-            args: Prisma.PackagedStockGroupByArgs<ExtArgs>
-            result: $Utils.Optional<PackagedStockGroupByOutputType>[]
-          }
-          count: {
-            args: Prisma.PackagedStockCountArgs<ExtArgs>
-            result: $Utils.Optional<PackagedStockCountAggregateOutputType> | number
-          }
-        }
-      }
       ShelfStock: {
         payload: Prisma.$ShelfStockPayload<ExtArgs>
         fields: Prisma.ShelfStockFieldRefs
@@ -1327,6 +1344,80 @@ export namespace Prisma {
           }
         }
       }
+      PackagedStock: {
+        payload: Prisma.$PackagedStockPayload<ExtArgs>
+        fields: Prisma.PackagedStockFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PackagedStockFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PackagedStockFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
+          }
+          findFirst: {
+            args: Prisma.PackagedStockFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PackagedStockFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
+          }
+          findMany: {
+            args: Prisma.PackagedStockFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>[]
+          }
+          create: {
+            args: Prisma.PackagedStockCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
+          }
+          createMany: {
+            args: Prisma.PackagedStockCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PackagedStockCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>[]
+          }
+          delete: {
+            args: Prisma.PackagedStockDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
+          }
+          update: {
+            args: Prisma.PackagedStockUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
+          }
+          deleteMany: {
+            args: Prisma.PackagedStockDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PackagedStockUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PackagedStockUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>[]
+          }
+          upsert: {
+            args: Prisma.PackagedStockUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PackagedStockPayload>
+          }
+          aggregate: {
+            args: Prisma.PackagedStockAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePackagedStock>
+          }
+          groupBy: {
+            args: Prisma.PackagedStockGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PackagedStockGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PackagedStockCountArgs<ExtArgs>
+            result: $Utils.Optional<PackagedStockCountAggregateOutputType> | number
+          }
+        }
+      }
       BoutiqueColorCount: {
         payload: Prisma.$BoutiqueColorCountPayload<ExtArgs>
         fields: Prisma.BoutiqueColorCountFieldRefs
@@ -1398,154 +1489,6 @@ export namespace Prisma {
           count: {
             args: Prisma.BoutiqueColorCountCountArgs<ExtArgs>
             result: $Utils.Optional<BoutiqueColorCountCountAggregateOutputType> | number
-          }
-        }
-      }
-      Shipment: {
-        payload: Prisma.$ShipmentPayload<ExtArgs>
-        fields: Prisma.ShipmentFieldRefs
-        operations: {
-          findUnique: {
-            args: Prisma.ShipmentFindUniqueArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload> | null
-          }
-          findUniqueOrThrow: {
-            args: Prisma.ShipmentFindUniqueOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
-          }
-          findFirst: {
-            args: Prisma.ShipmentFindFirstArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload> | null
-          }
-          findFirstOrThrow: {
-            args: Prisma.ShipmentFindFirstOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
-          }
-          findMany: {
-            args: Prisma.ShipmentFindManyArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>[]
-          }
-          create: {
-            args: Prisma.ShipmentCreateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
-          }
-          createMany: {
-            args: Prisma.ShipmentCreateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          createManyAndReturn: {
-            args: Prisma.ShipmentCreateManyAndReturnArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>[]
-          }
-          delete: {
-            args: Prisma.ShipmentDeleteArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
-          }
-          update: {
-            args: Prisma.ShipmentUpdateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
-          }
-          deleteMany: {
-            args: Prisma.ShipmentDeleteManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateMany: {
-            args: Prisma.ShipmentUpdateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateManyAndReturn: {
-            args: Prisma.ShipmentUpdateManyAndReturnArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>[]
-          }
-          upsert: {
-            args: Prisma.ShipmentUpsertArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
-          }
-          aggregate: {
-            args: Prisma.ShipmentAggregateArgs<ExtArgs>
-            result: $Utils.Optional<AggregateShipment>
-          }
-          groupBy: {
-            args: Prisma.ShipmentGroupByArgs<ExtArgs>
-            result: $Utils.Optional<ShipmentGroupByOutputType>[]
-          }
-          count: {
-            args: Prisma.ShipmentCountArgs<ExtArgs>
-            result: $Utils.Optional<ShipmentCountAggregateOutputType> | number
-          }
-        }
-      }
-      ShipmentLine: {
-        payload: Prisma.$ShipmentLinePayload<ExtArgs>
-        fields: Prisma.ShipmentLineFieldRefs
-        operations: {
-          findUnique: {
-            args: Prisma.ShipmentLineFindUniqueArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload> | null
-          }
-          findUniqueOrThrow: {
-            args: Prisma.ShipmentLineFindUniqueOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
-          }
-          findFirst: {
-            args: Prisma.ShipmentLineFindFirstArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload> | null
-          }
-          findFirstOrThrow: {
-            args: Prisma.ShipmentLineFindFirstOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
-          }
-          findMany: {
-            args: Prisma.ShipmentLineFindManyArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>[]
-          }
-          create: {
-            args: Prisma.ShipmentLineCreateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
-          }
-          createMany: {
-            args: Prisma.ShipmentLineCreateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          createManyAndReturn: {
-            args: Prisma.ShipmentLineCreateManyAndReturnArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>[]
-          }
-          delete: {
-            args: Prisma.ShipmentLineDeleteArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
-          }
-          update: {
-            args: Prisma.ShipmentLineUpdateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
-          }
-          deleteMany: {
-            args: Prisma.ShipmentLineDeleteManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateMany: {
-            args: Prisma.ShipmentLineUpdateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateManyAndReturn: {
-            args: Prisma.ShipmentLineUpdateManyAndReturnArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>[]
-          }
-          upsert: {
-            args: Prisma.ShipmentLineUpsertArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
-          }
-          aggregate: {
-            args: Prisma.ShipmentLineAggregateArgs<ExtArgs>
-            result: $Utils.Optional<AggregateShipmentLine>
-          }
-          groupBy: {
-            args: Prisma.ShipmentLineGroupByArgs<ExtArgs>
-            result: $Utils.Optional<ShipmentLineGroupByOutputType>[]
-          }
-          count: {
-            args: Prisma.ShipmentLineCountArgs<ExtArgs>
-            result: $Utils.Optional<ShipmentLineCountAggregateOutputType> | number
           }
         }
       }
@@ -1697,6 +1640,154 @@ export namespace Prisma {
           }
         }
       }
+      Shipment: {
+        payload: Prisma.$ShipmentPayload<ExtArgs>
+        fields: Prisma.ShipmentFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ShipmentFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ShipmentFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
+          }
+          findFirst: {
+            args: Prisma.ShipmentFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ShipmentFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
+          }
+          findMany: {
+            args: Prisma.ShipmentFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>[]
+          }
+          create: {
+            args: Prisma.ShipmentCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
+          }
+          createMany: {
+            args: Prisma.ShipmentCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ShipmentCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>[]
+          }
+          delete: {
+            args: Prisma.ShipmentDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
+          }
+          update: {
+            args: Prisma.ShipmentUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
+          }
+          deleteMany: {
+            args: Prisma.ShipmentDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ShipmentUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ShipmentUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>[]
+          }
+          upsert: {
+            args: Prisma.ShipmentUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentPayload>
+          }
+          aggregate: {
+            args: Prisma.ShipmentAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateShipment>
+          }
+          groupBy: {
+            args: Prisma.ShipmentGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ShipmentGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ShipmentCountArgs<ExtArgs>
+            result: $Utils.Optional<ShipmentCountAggregateOutputType> | number
+          }
+        }
+      }
+      ShipmentLine: {
+        payload: Prisma.$ShipmentLinePayload<ExtArgs>
+        fields: Prisma.ShipmentLineFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ShipmentLineFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ShipmentLineFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
+          }
+          findFirst: {
+            args: Prisma.ShipmentLineFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ShipmentLineFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
+          }
+          findMany: {
+            args: Prisma.ShipmentLineFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>[]
+          }
+          create: {
+            args: Prisma.ShipmentLineCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
+          }
+          createMany: {
+            args: Prisma.ShipmentLineCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ShipmentLineCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>[]
+          }
+          delete: {
+            args: Prisma.ShipmentLineDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
+          }
+          update: {
+            args: Prisma.ShipmentLineUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
+          }
+          deleteMany: {
+            args: Prisma.ShipmentLineDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ShipmentLineUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ShipmentLineUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>[]
+          }
+          upsert: {
+            args: Prisma.ShipmentLineUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ShipmentLinePayload>
+          }
+          aggregate: {
+            args: Prisma.ShipmentLineAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateShipmentLine>
+          }
+          groupBy: {
+            args: Prisma.ShipmentLineGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ShipmentLineGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ShipmentLineCountArgs<ExtArgs>
+            result: $Utils.Optional<ShipmentLineCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1806,16 +1897,17 @@ export namespace Prisma {
   }
   export type GlobalOmitConfig = {
     product?: ProductOmit
+    productSizeGroup?: ProductSizeGroupOmit
     productVariant?: ProductVariantOmit
     packagingUnit?: PackagingUnitOmit
     stockLocation?: StockLocationOmit
-    packagedStock?: PackagedStockOmit
     shelfStock?: ShelfStockOmit
+    packagedStock?: PackagedStockOmit
     boutiqueColorCount?: BoutiqueColorCountOmit
-    shipment?: ShipmentOmit
-    shipmentLine?: ShipmentLineOmit
     inventoryMovement?: InventoryMovementOmit
     inventoryReservation?: InventoryReservationOmit
+    shipment?: ShipmentOmit
+    shipmentLine?: ShipmentLineOmit
   }
 
   /* Types for Logging */
@@ -1897,12 +1989,14 @@ export namespace Prisma {
 
   export type ProductCountOutputType = {
     variants: number
+    sizeGroups: number
     packagingUnits: number
     shipments: number
   }
 
   export type ProductCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     variants?: boolean | ProductCountOutputTypeCountVariantsArgs
+    sizeGroups?: boolean | ProductCountOutputTypeCountSizeGroupsArgs
     packagingUnits?: boolean | ProductCountOutputTypeCountPackagingUnitsArgs
     shipments?: boolean | ProductCountOutputTypeCountShipmentsArgs
   }
@@ -1928,6 +2022,13 @@ export namespace Prisma {
   /**
    * ProductCountOutputType without action
    */
+  export type ProductCountOutputTypeCountSizeGroupsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ProductSizeGroupWhereInput
+  }
+
+  /**
+   * ProductCountOutputType without action
+   */
   export type ProductCountOutputTypeCountPackagingUnitsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: PackagingUnitWhereInput
   }
@@ -1936,6 +2037,55 @@ export namespace Prisma {
    * ProductCountOutputType without action
    */
   export type ProductCountOutputTypeCountShipmentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ShipmentWhereInput
+  }
+
+
+  /**
+   * Count Type ProductSizeGroupCountOutputType
+   */
+
+  export type ProductSizeGroupCountOutputType = {
+    variants: number
+    packagingUnits: number
+    shipments: number
+  }
+
+  export type ProductSizeGroupCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    variants?: boolean | ProductSizeGroupCountOutputTypeCountVariantsArgs
+    packagingUnits?: boolean | ProductSizeGroupCountOutputTypeCountPackagingUnitsArgs
+    shipments?: boolean | ProductSizeGroupCountOutputTypeCountShipmentsArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * ProductSizeGroupCountOutputType without action
+   */
+  export type ProductSizeGroupCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroupCountOutputType
+     */
+    select?: ProductSizeGroupCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * ProductSizeGroupCountOutputType without action
+   */
+  export type ProductSizeGroupCountOutputTypeCountVariantsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ProductVariantWhereInput
+  }
+
+  /**
+   * ProductSizeGroupCountOutputType without action
+   */
+  export type ProductSizeGroupCountOutputTypeCountPackagingUnitsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PackagingUnitWhereInput
+  }
+
+  /**
+   * ProductSizeGroupCountOutputType without action
+   */
+  export type ProductSizeGroupCountOutputTypeCountShipmentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: ShipmentWhereInput
   }
 
@@ -2061,15 +2211,17 @@ export namespace Prisma {
    */
 
   export type StockLocationCountOutputType = {
-    packagedStock: number
     shelfStock: number
-    shipmentsIn: number
+    packagedStock: number
+    movements: number
+    reservations: number
   }
 
   export type StockLocationCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    packagedStock?: boolean | StockLocationCountOutputTypeCountPackagedStockArgs
     shelfStock?: boolean | StockLocationCountOutputTypeCountShelfStockArgs
-    shipmentsIn?: boolean | StockLocationCountOutputTypeCountShipmentsInArgs
+    packagedStock?: boolean | StockLocationCountOutputTypeCountPackagedStockArgs
+    movements?: boolean | StockLocationCountOutputTypeCountMovementsArgs
+    reservations?: boolean | StockLocationCountOutputTypeCountReservationsArgs
   }
 
   // Custom InputTypes
@@ -2086,13 +2238,6 @@ export namespace Prisma {
   /**
    * StockLocationCountOutputType without action
    */
-  export type StockLocationCountOutputTypeCountPackagedStockArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: PackagedStockWhereInput
-  }
-
-  /**
-   * StockLocationCountOutputType without action
-   */
   export type StockLocationCountOutputTypeCountShelfStockArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: ShelfStockWhereInput
   }
@@ -2100,8 +2245,22 @@ export namespace Prisma {
   /**
    * StockLocationCountOutputType without action
    */
-  export type StockLocationCountOutputTypeCountShipmentsInArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: ShipmentWhereInput
+  export type StockLocationCountOutputTypeCountPackagedStockArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PackagedStockWhereInput
+  }
+
+  /**
+   * StockLocationCountOutputType without action
+   */
+  export type StockLocationCountOutputTypeCountMovementsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: InventoryMovementWhereInput
+  }
+
+  /**
+   * StockLocationCountOutputType without action
+   */
+  export type StockLocationCountOutputTypeCountReservationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: InventoryReservationWhereInput
   }
 
 
@@ -2430,6 +2589,7 @@ export namespace Prisma {
     createdAt?: boolean
     updatedAt?: boolean
     variants?: boolean | Product$variantsArgs<ExtArgs>
+    sizeGroups?: boolean | Product$sizeGroupsArgs<ExtArgs>
     packagingUnits?: boolean | Product$packagingUnitsArgs<ExtArgs>
     shipments?: boolean | Product$shipmentsArgs<ExtArgs>
     _count?: boolean | ProductCountOutputTypeDefaultArgs<ExtArgs>
@@ -2483,6 +2643,7 @@ export namespace Prisma {
   export type ProductOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "status" | "category" | "sizeRunMin" | "sizeRunMax" | "pairingRuleApplies" | "pairingLeniencyEnabled" | "leniencyScope" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
   export type ProductInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     variants?: boolean | Product$variantsArgs<ExtArgs>
+    sizeGroups?: boolean | Product$sizeGroupsArgs<ExtArgs>
     packagingUnits?: boolean | Product$packagingUnitsArgs<ExtArgs>
     shipments?: boolean | Product$shipmentsArgs<ExtArgs>
     _count?: boolean | ProductCountOutputTypeDefaultArgs<ExtArgs>
@@ -2494,6 +2655,7 @@ export namespace Prisma {
     name: "Product"
     objects: {
       variants: Prisma.$ProductVariantPayload<ExtArgs>[]
+      sizeGroups: Prisma.$ProductSizeGroupPayload<ExtArgs>[]
       packagingUnits: Prisma.$PackagingUnitPayload<ExtArgs>[]
       shipments: Prisma.$ShipmentPayload<ExtArgs>[]
     }
@@ -2905,6 +3067,7 @@ export namespace Prisma {
   export interface Prisma__ProductClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     variants<T extends Product$variantsArgs<ExtArgs> = {}>(args?: Subset<T, Product$variantsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    sizeGroups<T extends Product$sizeGroupsArgs<ExtArgs> = {}>(args?: Subset<T, Product$sizeGroupsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     packagingUnits<T extends Product$packagingUnitsArgs<ExtArgs> = {}>(args?: Subset<T, Product$packagingUnitsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagingUnitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     shipments<T extends Product$shipmentsArgs<ExtArgs> = {}>(args?: Subset<T, Product$shipmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
@@ -3365,6 +3528,30 @@ export namespace Prisma {
   }
 
   /**
+   * Product.sizeGroups
+   */
+  export type Product$sizeGroupsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    where?: ProductSizeGroupWhereInput
+    orderBy?: ProductSizeGroupOrderByWithRelationInput | ProductSizeGroupOrderByWithRelationInput[]
+    cursor?: ProductSizeGroupWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ProductSizeGroupScalarFieldEnum | ProductSizeGroupScalarFieldEnum[]
+  }
+
+  /**
    * Product.packagingUnits
    */
   export type Product$packagingUnitsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3432,6 +3619,1258 @@ export namespace Prisma {
 
 
   /**
+   * Model ProductSizeGroup
+   */
+
+  export type AggregateProductSizeGroup = {
+    _count: ProductSizeGroupCountAggregateOutputType | null
+    _avg: ProductSizeGroupAvgAggregateOutputType | null
+    _sum: ProductSizeGroupSumAggregateOutputType | null
+    _min: ProductSizeGroupMinAggregateOutputType | null
+    _max: ProductSizeGroupMaxAggregateOutputType | null
+  }
+
+  export type ProductSizeGroupAvgAggregateOutputType = {
+    sizeRunMin: number | null
+    sizeRunMax: number | null
+  }
+
+  export type ProductSizeGroupSumAggregateOutputType = {
+    sizeRunMin: number | null
+    sizeRunMax: number | null
+  }
+
+  export type ProductSizeGroupMinAggregateOutputType = {
+    id: string | null
+    productId: string | null
+    name: string | null
+    sizeRunMin: number | null
+    sizeRunMax: number | null
+    pairingRuleApplies: boolean | null
+    pairingLeniencyEnabled: boolean | null
+    leniencyScope: $Enums.LeniencyScope | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ProductSizeGroupMaxAggregateOutputType = {
+    id: string | null
+    productId: string | null
+    name: string | null
+    sizeRunMin: number | null
+    sizeRunMax: number | null
+    pairingRuleApplies: boolean | null
+    pairingLeniencyEnabled: boolean | null
+    leniencyScope: $Enums.LeniencyScope | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ProductSizeGroupCountAggregateOutputType = {
+    id: number
+    productId: number
+    name: number
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies: number
+    pairingLeniencyEnabled: number
+    leniencyScope: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type ProductSizeGroupAvgAggregateInputType = {
+    sizeRunMin?: true
+    sizeRunMax?: true
+  }
+
+  export type ProductSizeGroupSumAggregateInputType = {
+    sizeRunMin?: true
+    sizeRunMax?: true
+  }
+
+  export type ProductSizeGroupMinAggregateInputType = {
+    id?: true
+    productId?: true
+    name?: true
+    sizeRunMin?: true
+    sizeRunMax?: true
+    pairingRuleApplies?: true
+    pairingLeniencyEnabled?: true
+    leniencyScope?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ProductSizeGroupMaxAggregateInputType = {
+    id?: true
+    productId?: true
+    name?: true
+    sizeRunMin?: true
+    sizeRunMax?: true
+    pairingRuleApplies?: true
+    pairingLeniencyEnabled?: true
+    leniencyScope?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ProductSizeGroupCountAggregateInputType = {
+    id?: true
+    productId?: true
+    name?: true
+    sizeRunMin?: true
+    sizeRunMax?: true
+    pairingRuleApplies?: true
+    pairingLeniencyEnabled?: true
+    leniencyScope?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type ProductSizeGroupAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ProductSizeGroup to aggregate.
+     */
+    where?: ProductSizeGroupWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductSizeGroups to fetch.
+     */
+    orderBy?: ProductSizeGroupOrderByWithRelationInput | ProductSizeGroupOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ProductSizeGroupWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductSizeGroups from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductSizeGroups.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ProductSizeGroups
+    **/
+    _count?: true | ProductSizeGroupCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: ProductSizeGroupAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ProductSizeGroupSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ProductSizeGroupMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ProductSizeGroupMaxAggregateInputType
+  }
+
+  export type GetProductSizeGroupAggregateType<T extends ProductSizeGroupAggregateArgs> = {
+        [P in keyof T & keyof AggregateProductSizeGroup]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateProductSizeGroup[P]>
+      : GetScalarType<T[P], AggregateProductSizeGroup[P]>
+  }
+
+
+
+
+  export type ProductSizeGroupGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ProductSizeGroupWhereInput
+    orderBy?: ProductSizeGroupOrderByWithAggregationInput | ProductSizeGroupOrderByWithAggregationInput[]
+    by: ProductSizeGroupScalarFieldEnum[] | ProductSizeGroupScalarFieldEnum
+    having?: ProductSizeGroupScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ProductSizeGroupCountAggregateInputType | true
+    _avg?: ProductSizeGroupAvgAggregateInputType
+    _sum?: ProductSizeGroupSumAggregateInputType
+    _min?: ProductSizeGroupMinAggregateInputType
+    _max?: ProductSizeGroupMaxAggregateInputType
+  }
+
+  export type ProductSizeGroupGroupByOutputType = {
+    id: string
+    productId: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies: boolean
+    pairingLeniencyEnabled: boolean
+    leniencyScope: $Enums.LeniencyScope
+    createdAt: Date
+    updatedAt: Date
+    _count: ProductSizeGroupCountAggregateOutputType | null
+    _avg: ProductSizeGroupAvgAggregateOutputType | null
+    _sum: ProductSizeGroupSumAggregateOutputType | null
+    _min: ProductSizeGroupMinAggregateOutputType | null
+    _max: ProductSizeGroupMaxAggregateOutputType | null
+  }
+
+  type GetProductSizeGroupGroupByPayload<T extends ProductSizeGroupGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ProductSizeGroupGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ProductSizeGroupGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ProductSizeGroupGroupByOutputType[P]>
+            : GetScalarType<T[P], ProductSizeGroupGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ProductSizeGroupSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    productId?: boolean
+    name?: boolean
+    sizeRunMin?: boolean
+    sizeRunMax?: boolean
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    variants?: boolean | ProductSizeGroup$variantsArgs<ExtArgs>
+    packagingUnits?: boolean | ProductSizeGroup$packagingUnitsArgs<ExtArgs>
+    shipments?: boolean | ProductSizeGroup$shipmentsArgs<ExtArgs>
+    _count?: boolean | ProductSizeGroupCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["productSizeGroup"]>
+
+  export type ProductSizeGroupSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    productId?: boolean
+    name?: boolean
+    sizeRunMin?: boolean
+    sizeRunMax?: boolean
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["productSizeGroup"]>
+
+  export type ProductSizeGroupSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    productId?: boolean
+    name?: boolean
+    sizeRunMin?: boolean
+    sizeRunMax?: boolean
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["productSizeGroup"]>
+
+  export type ProductSizeGroupSelectScalar = {
+    id?: boolean
+    productId?: boolean
+    name?: boolean
+    sizeRunMin?: boolean
+    sizeRunMax?: boolean
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type ProductSizeGroupOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "name" | "sizeRunMin" | "sizeRunMax" | "pairingRuleApplies" | "pairingLeniencyEnabled" | "leniencyScope" | "createdAt" | "updatedAt", ExtArgs["result"]["productSizeGroup"]>
+  export type ProductSizeGroupInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    variants?: boolean | ProductSizeGroup$variantsArgs<ExtArgs>
+    packagingUnits?: boolean | ProductSizeGroup$packagingUnitsArgs<ExtArgs>
+    shipments?: boolean | ProductSizeGroup$shipmentsArgs<ExtArgs>
+    _count?: boolean | ProductSizeGroupCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type ProductSizeGroupIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+  }
+  export type ProductSizeGroupIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+  }
+
+  export type $ProductSizeGroupPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ProductSizeGroup"
+    objects: {
+      product: Prisma.$ProductPayload<ExtArgs>
+      variants: Prisma.$ProductVariantPayload<ExtArgs>[]
+      packagingUnits: Prisma.$PackagingUnitPayload<ExtArgs>[]
+      shipments: Prisma.$ShipmentPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      productId: string
+      name: string
+      sizeRunMin: number
+      sizeRunMax: number
+      pairingRuleApplies: boolean
+      pairingLeniencyEnabled: boolean
+      leniencyScope: $Enums.LeniencyScope
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["productSizeGroup"]>
+    composites: {}
+  }
+
+  type ProductSizeGroupGetPayload<S extends boolean | null | undefined | ProductSizeGroupDefaultArgs> = $Result.GetResult<Prisma.$ProductSizeGroupPayload, S>
+
+  type ProductSizeGroupCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ProductSizeGroupFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ProductSizeGroupCountAggregateInputType | true
+    }
+
+  export interface ProductSizeGroupDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ProductSizeGroup'], meta: { name: 'ProductSizeGroup' } }
+    /**
+     * Find zero or one ProductSizeGroup that matches the filter.
+     * @param {ProductSizeGroupFindUniqueArgs} args - Arguments to find a ProductSizeGroup
+     * @example
+     * // Get one ProductSizeGroup
+     * const productSizeGroup = await prisma.productSizeGroup.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ProductSizeGroupFindUniqueArgs>(args: SelectSubset<T, ProductSizeGroupFindUniqueArgs<ExtArgs>>): Prisma__ProductSizeGroupClient<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ProductSizeGroup that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ProductSizeGroupFindUniqueOrThrowArgs} args - Arguments to find a ProductSizeGroup
+     * @example
+     * // Get one ProductSizeGroup
+     * const productSizeGroup = await prisma.productSizeGroup.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ProductSizeGroupFindUniqueOrThrowArgs>(args: SelectSubset<T, ProductSizeGroupFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ProductSizeGroupClient<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ProductSizeGroup that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductSizeGroupFindFirstArgs} args - Arguments to find a ProductSizeGroup
+     * @example
+     * // Get one ProductSizeGroup
+     * const productSizeGroup = await prisma.productSizeGroup.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ProductSizeGroupFindFirstArgs>(args?: SelectSubset<T, ProductSizeGroupFindFirstArgs<ExtArgs>>): Prisma__ProductSizeGroupClient<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ProductSizeGroup that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductSizeGroupFindFirstOrThrowArgs} args - Arguments to find a ProductSizeGroup
+     * @example
+     * // Get one ProductSizeGroup
+     * const productSizeGroup = await prisma.productSizeGroup.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ProductSizeGroupFindFirstOrThrowArgs>(args?: SelectSubset<T, ProductSizeGroupFindFirstOrThrowArgs<ExtArgs>>): Prisma__ProductSizeGroupClient<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ProductSizeGroups that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductSizeGroupFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ProductSizeGroups
+     * const productSizeGroups = await prisma.productSizeGroup.findMany()
+     * 
+     * // Get first 10 ProductSizeGroups
+     * const productSizeGroups = await prisma.productSizeGroup.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const productSizeGroupWithIdOnly = await prisma.productSizeGroup.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ProductSizeGroupFindManyArgs>(args?: SelectSubset<T, ProductSizeGroupFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ProductSizeGroup.
+     * @param {ProductSizeGroupCreateArgs} args - Arguments to create a ProductSizeGroup.
+     * @example
+     * // Create one ProductSizeGroup
+     * const ProductSizeGroup = await prisma.productSizeGroup.create({
+     *   data: {
+     *     // ... data to create a ProductSizeGroup
+     *   }
+     * })
+     * 
+     */
+    create<T extends ProductSizeGroupCreateArgs>(args: SelectSubset<T, ProductSizeGroupCreateArgs<ExtArgs>>): Prisma__ProductSizeGroupClient<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ProductSizeGroups.
+     * @param {ProductSizeGroupCreateManyArgs} args - Arguments to create many ProductSizeGroups.
+     * @example
+     * // Create many ProductSizeGroups
+     * const productSizeGroup = await prisma.productSizeGroup.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ProductSizeGroupCreateManyArgs>(args?: SelectSubset<T, ProductSizeGroupCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ProductSizeGroups and returns the data saved in the database.
+     * @param {ProductSizeGroupCreateManyAndReturnArgs} args - Arguments to create many ProductSizeGroups.
+     * @example
+     * // Create many ProductSizeGroups
+     * const productSizeGroup = await prisma.productSizeGroup.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ProductSizeGroups and only return the `id`
+     * const productSizeGroupWithIdOnly = await prisma.productSizeGroup.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ProductSizeGroupCreateManyAndReturnArgs>(args?: SelectSubset<T, ProductSizeGroupCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ProductSizeGroup.
+     * @param {ProductSizeGroupDeleteArgs} args - Arguments to delete one ProductSizeGroup.
+     * @example
+     * // Delete one ProductSizeGroup
+     * const ProductSizeGroup = await prisma.productSizeGroup.delete({
+     *   where: {
+     *     // ... filter to delete one ProductSizeGroup
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ProductSizeGroupDeleteArgs>(args: SelectSubset<T, ProductSizeGroupDeleteArgs<ExtArgs>>): Prisma__ProductSizeGroupClient<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ProductSizeGroup.
+     * @param {ProductSizeGroupUpdateArgs} args - Arguments to update one ProductSizeGroup.
+     * @example
+     * // Update one ProductSizeGroup
+     * const productSizeGroup = await prisma.productSizeGroup.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ProductSizeGroupUpdateArgs>(args: SelectSubset<T, ProductSizeGroupUpdateArgs<ExtArgs>>): Prisma__ProductSizeGroupClient<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ProductSizeGroups.
+     * @param {ProductSizeGroupDeleteManyArgs} args - Arguments to filter ProductSizeGroups to delete.
+     * @example
+     * // Delete a few ProductSizeGroups
+     * const { count } = await prisma.productSizeGroup.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ProductSizeGroupDeleteManyArgs>(args?: SelectSubset<T, ProductSizeGroupDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ProductSizeGroups.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductSizeGroupUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ProductSizeGroups
+     * const productSizeGroup = await prisma.productSizeGroup.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ProductSizeGroupUpdateManyArgs>(args: SelectSubset<T, ProductSizeGroupUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ProductSizeGroups and returns the data updated in the database.
+     * @param {ProductSizeGroupUpdateManyAndReturnArgs} args - Arguments to update many ProductSizeGroups.
+     * @example
+     * // Update many ProductSizeGroups
+     * const productSizeGroup = await prisma.productSizeGroup.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ProductSizeGroups and only return the `id`
+     * const productSizeGroupWithIdOnly = await prisma.productSizeGroup.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ProductSizeGroupUpdateManyAndReturnArgs>(args: SelectSubset<T, ProductSizeGroupUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ProductSizeGroup.
+     * @param {ProductSizeGroupUpsertArgs} args - Arguments to update or create a ProductSizeGroup.
+     * @example
+     * // Update or create a ProductSizeGroup
+     * const productSizeGroup = await prisma.productSizeGroup.upsert({
+     *   create: {
+     *     // ... data to create a ProductSizeGroup
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ProductSizeGroup we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ProductSizeGroupUpsertArgs>(args: SelectSubset<T, ProductSizeGroupUpsertArgs<ExtArgs>>): Prisma__ProductSizeGroupClient<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ProductSizeGroups.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductSizeGroupCountArgs} args - Arguments to filter ProductSizeGroups to count.
+     * @example
+     * // Count the number of ProductSizeGroups
+     * const count = await prisma.productSizeGroup.count({
+     *   where: {
+     *     // ... the filter for the ProductSizeGroups we want to count
+     *   }
+     * })
+    **/
+    count<T extends ProductSizeGroupCountArgs>(
+      args?: Subset<T, ProductSizeGroupCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ProductSizeGroupCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ProductSizeGroup.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductSizeGroupAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ProductSizeGroupAggregateArgs>(args: Subset<T, ProductSizeGroupAggregateArgs>): Prisma.PrismaPromise<GetProductSizeGroupAggregateType<T>>
+
+    /**
+     * Group by ProductSizeGroup.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductSizeGroupGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ProductSizeGroupGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ProductSizeGroupGroupByArgs['orderBy'] }
+        : { orderBy?: ProductSizeGroupGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ProductSizeGroupGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetProductSizeGroupGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ProductSizeGroup model
+   */
+  readonly fields: ProductSizeGroupFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ProductSizeGroup.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ProductSizeGroupClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    product<T extends ProductDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductDefaultArgs<ExtArgs>>): Prisma__ProductClient<$Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    variants<T extends ProductSizeGroup$variantsArgs<ExtArgs> = {}>(args?: Subset<T, ProductSizeGroup$variantsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    packagingUnits<T extends ProductSizeGroup$packagingUnitsArgs<ExtArgs> = {}>(args?: Subset<T, ProductSizeGroup$packagingUnitsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagingUnitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    shipments<T extends ProductSizeGroup$shipmentsArgs<ExtArgs> = {}>(args?: Subset<T, ProductSizeGroup$shipmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ProductSizeGroup model
+   */
+  interface ProductSizeGroupFieldRefs {
+    readonly id: FieldRef<"ProductSizeGroup", 'String'>
+    readonly productId: FieldRef<"ProductSizeGroup", 'String'>
+    readonly name: FieldRef<"ProductSizeGroup", 'String'>
+    readonly sizeRunMin: FieldRef<"ProductSizeGroup", 'Int'>
+    readonly sizeRunMax: FieldRef<"ProductSizeGroup", 'Int'>
+    readonly pairingRuleApplies: FieldRef<"ProductSizeGroup", 'Boolean'>
+    readonly pairingLeniencyEnabled: FieldRef<"ProductSizeGroup", 'Boolean'>
+    readonly leniencyScope: FieldRef<"ProductSizeGroup", 'LeniencyScope'>
+    readonly createdAt: FieldRef<"ProductSizeGroup", 'DateTime'>
+    readonly updatedAt: FieldRef<"ProductSizeGroup", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ProductSizeGroup findUnique
+   */
+  export type ProductSizeGroupFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductSizeGroup to fetch.
+     */
+    where: ProductSizeGroupWhereUniqueInput
+  }
+
+  /**
+   * ProductSizeGroup findUniqueOrThrow
+   */
+  export type ProductSizeGroupFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductSizeGroup to fetch.
+     */
+    where: ProductSizeGroupWhereUniqueInput
+  }
+
+  /**
+   * ProductSizeGroup findFirst
+   */
+  export type ProductSizeGroupFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductSizeGroup to fetch.
+     */
+    where?: ProductSizeGroupWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductSizeGroups to fetch.
+     */
+    orderBy?: ProductSizeGroupOrderByWithRelationInput | ProductSizeGroupOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ProductSizeGroups.
+     */
+    cursor?: ProductSizeGroupWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductSizeGroups from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductSizeGroups.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ProductSizeGroups.
+     */
+    distinct?: ProductSizeGroupScalarFieldEnum | ProductSizeGroupScalarFieldEnum[]
+  }
+
+  /**
+   * ProductSizeGroup findFirstOrThrow
+   */
+  export type ProductSizeGroupFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductSizeGroup to fetch.
+     */
+    where?: ProductSizeGroupWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductSizeGroups to fetch.
+     */
+    orderBy?: ProductSizeGroupOrderByWithRelationInput | ProductSizeGroupOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ProductSizeGroups.
+     */
+    cursor?: ProductSizeGroupWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductSizeGroups from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductSizeGroups.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ProductSizeGroups.
+     */
+    distinct?: ProductSizeGroupScalarFieldEnum | ProductSizeGroupScalarFieldEnum[]
+  }
+
+  /**
+   * ProductSizeGroup findMany
+   */
+  export type ProductSizeGroupFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductSizeGroups to fetch.
+     */
+    where?: ProductSizeGroupWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductSizeGroups to fetch.
+     */
+    orderBy?: ProductSizeGroupOrderByWithRelationInput | ProductSizeGroupOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ProductSizeGroups.
+     */
+    cursor?: ProductSizeGroupWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductSizeGroups from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductSizeGroups.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ProductSizeGroups.
+     */
+    distinct?: ProductSizeGroupScalarFieldEnum | ProductSizeGroupScalarFieldEnum[]
+  }
+
+  /**
+   * ProductSizeGroup create
+   */
+  export type ProductSizeGroupCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ProductSizeGroup.
+     */
+    data: XOR<ProductSizeGroupCreateInput, ProductSizeGroupUncheckedCreateInput>
+  }
+
+  /**
+   * ProductSizeGroup createMany
+   */
+  export type ProductSizeGroupCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ProductSizeGroups.
+     */
+    data: ProductSizeGroupCreateManyInput | ProductSizeGroupCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ProductSizeGroup createManyAndReturn
+   */
+  export type ProductSizeGroupCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * The data used to create many ProductSizeGroups.
+     */
+    data: ProductSizeGroupCreateManyInput | ProductSizeGroupCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ProductSizeGroup update
+   */
+  export type ProductSizeGroupUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ProductSizeGroup.
+     */
+    data: XOR<ProductSizeGroupUpdateInput, ProductSizeGroupUncheckedUpdateInput>
+    /**
+     * Choose, which ProductSizeGroup to update.
+     */
+    where: ProductSizeGroupWhereUniqueInput
+  }
+
+  /**
+   * ProductSizeGroup updateMany
+   */
+  export type ProductSizeGroupUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ProductSizeGroups.
+     */
+    data: XOR<ProductSizeGroupUpdateManyMutationInput, ProductSizeGroupUncheckedUpdateManyInput>
+    /**
+     * Filter which ProductSizeGroups to update
+     */
+    where?: ProductSizeGroupWhereInput
+    /**
+     * Limit how many ProductSizeGroups to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ProductSizeGroup updateManyAndReturn
+   */
+  export type ProductSizeGroupUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * The data used to update ProductSizeGroups.
+     */
+    data: XOR<ProductSizeGroupUpdateManyMutationInput, ProductSizeGroupUncheckedUpdateManyInput>
+    /**
+     * Filter which ProductSizeGroups to update
+     */
+    where?: ProductSizeGroupWhereInput
+    /**
+     * Limit how many ProductSizeGroups to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ProductSizeGroup upsert
+   */
+  export type ProductSizeGroupUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ProductSizeGroup to update in case it exists.
+     */
+    where: ProductSizeGroupWhereUniqueInput
+    /**
+     * In case the ProductSizeGroup found by the `where` argument doesn't exist, create a new ProductSizeGroup with this data.
+     */
+    create: XOR<ProductSizeGroupCreateInput, ProductSizeGroupUncheckedCreateInput>
+    /**
+     * In case the ProductSizeGroup was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ProductSizeGroupUpdateInput, ProductSizeGroupUncheckedUpdateInput>
+  }
+
+  /**
+   * ProductSizeGroup delete
+   */
+  export type ProductSizeGroupDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    /**
+     * Filter which ProductSizeGroup to delete.
+     */
+    where: ProductSizeGroupWhereUniqueInput
+  }
+
+  /**
+   * ProductSizeGroup deleteMany
+   */
+  export type ProductSizeGroupDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ProductSizeGroups to delete
+     */
+    where?: ProductSizeGroupWhereInput
+    /**
+     * Limit how many ProductSizeGroups to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ProductSizeGroup.variants
+   */
+  export type ProductSizeGroup$variantsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductVariant
+     */
+    select?: ProductVariantSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductVariant
+     */
+    omit?: ProductVariantOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductVariantInclude<ExtArgs> | null
+    where?: ProductVariantWhereInput
+    orderBy?: ProductVariantOrderByWithRelationInput | ProductVariantOrderByWithRelationInput[]
+    cursor?: ProductVariantWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ProductVariantScalarFieldEnum | ProductVariantScalarFieldEnum[]
+  }
+
+  /**
+   * ProductSizeGroup.packagingUnits
+   */
+  export type ProductSizeGroup$packagingUnitsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagingUnit
+     */
+    select?: PackagingUnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagingUnit
+     */
+    omit?: PackagingUnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagingUnitInclude<ExtArgs> | null
+    where?: PackagingUnitWhereInput
+    orderBy?: PackagingUnitOrderByWithRelationInput | PackagingUnitOrderByWithRelationInput[]
+    cursor?: PackagingUnitWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: PackagingUnitScalarFieldEnum | PackagingUnitScalarFieldEnum[]
+  }
+
+  /**
+   * ProductSizeGroup.shipments
+   */
+  export type ProductSizeGroup$shipmentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentInclude<ExtArgs> | null
+    where?: ShipmentWhereInput
+    orderBy?: ShipmentOrderByWithRelationInput | ShipmentOrderByWithRelationInput[]
+    cursor?: ShipmentWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ShipmentScalarFieldEnum | ShipmentScalarFieldEnum[]
+  }
+
+  /**
+   * ProductSizeGroup without action
+   */
+  export type ProductSizeGroupDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Model ProductVariant
    */
 
@@ -3444,19 +4883,23 @@ export namespace Prisma {
   }
 
   export type ProductVariantAvgAggregateOutputType = {
-    price: Decimal | null
+    wholesalePrice: Decimal | null
+    retailPrice: Decimal | null
   }
 
   export type ProductVariantSumAggregateOutputType = {
-    price: Decimal | null
+    wholesalePrice: Decimal | null
+    retailPrice: Decimal | null
   }
 
   export type ProductVariantMinAggregateOutputType = {
     id: string | null
     productId: string | null
+    sizeGroupId: string | null
     sku: string | null
     size: string | null
-    price: Decimal | null
+    wholesalePrice: Decimal | null
+    retailPrice: Decimal | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -3464,9 +4907,11 @@ export namespace Prisma {
   export type ProductVariantMaxAggregateOutputType = {
     id: string | null
     productId: string | null
+    sizeGroupId: string | null
     sku: string | null
     size: string | null
-    price: Decimal | null
+    wholesalePrice: Decimal | null
+    retailPrice: Decimal | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -3474,9 +4919,11 @@ export namespace Prisma {
   export type ProductVariantCountAggregateOutputType = {
     id: number
     productId: number
+    sizeGroupId: number
     sku: number
     size: number
-    price: number
+    wholesalePrice: number
+    retailPrice: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -3484,19 +4931,23 @@ export namespace Prisma {
 
 
   export type ProductVariantAvgAggregateInputType = {
-    price?: true
+    wholesalePrice?: true
+    retailPrice?: true
   }
 
   export type ProductVariantSumAggregateInputType = {
-    price?: true
+    wholesalePrice?: true
+    retailPrice?: true
   }
 
   export type ProductVariantMinAggregateInputType = {
     id?: true
     productId?: true
+    sizeGroupId?: true
     sku?: true
     size?: true
-    price?: true
+    wholesalePrice?: true
+    retailPrice?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -3504,9 +4955,11 @@ export namespace Prisma {
   export type ProductVariantMaxAggregateInputType = {
     id?: true
     productId?: true
+    sizeGroupId?: true
     sku?: true
     size?: true
-    price?: true
+    wholesalePrice?: true
+    retailPrice?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -3514,9 +4967,11 @@ export namespace Prisma {
   export type ProductVariantCountAggregateInputType = {
     id?: true
     productId?: true
+    sizeGroupId?: true
     sku?: true
     size?: true
-    price?: true
+    wholesalePrice?: true
+    retailPrice?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -3611,9 +5066,11 @@ export namespace Prisma {
   export type ProductVariantGroupByOutputType = {
     id: string
     productId: string
+    sizeGroupId: string | null
     sku: string
     size: string
-    price: Decimal
+    wholesalePrice: Decimal
+    retailPrice: Decimal
     createdAt: Date
     updatedAt: Date
     _count: ProductVariantCountAggregateOutputType | null
@@ -3640,12 +5097,15 @@ export namespace Prisma {
   export type ProductVariantSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     productId?: boolean
+    sizeGroupId?: boolean
     sku?: boolean
     size?: boolean
-    price?: boolean
+    wholesalePrice?: boolean
+    retailPrice?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | ProductVariant$sizeGroupArgs<ExtArgs>
     shelfStock?: boolean | ProductVariant$shelfStockArgs<ExtArgs>
     packagedStock?: boolean | ProductVariant$packagedStockArgs<ExtArgs>
     shipmentLines?: boolean | ProductVariant$shipmentLinesArgs<ExtArgs>
@@ -3657,38 +5117,47 @@ export namespace Prisma {
   export type ProductVariantSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     productId?: boolean
+    sizeGroupId?: boolean
     sku?: boolean
     size?: boolean
-    price?: boolean
+    wholesalePrice?: boolean
+    retailPrice?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | ProductVariant$sizeGroupArgs<ExtArgs>
   }, ExtArgs["result"]["productVariant"]>
 
   export type ProductVariantSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     productId?: boolean
+    sizeGroupId?: boolean
     sku?: boolean
     size?: boolean
-    price?: boolean
+    wholesalePrice?: boolean
+    retailPrice?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | ProductVariant$sizeGroupArgs<ExtArgs>
   }, ExtArgs["result"]["productVariant"]>
 
   export type ProductVariantSelectScalar = {
     id?: boolean
     productId?: boolean
+    sizeGroupId?: boolean
     sku?: boolean
     size?: boolean
-    price?: boolean
+    wholesalePrice?: boolean
+    retailPrice?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type ProductVariantOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "sku" | "size" | "price" | "createdAt" | "updatedAt", ExtArgs["result"]["productVariant"]>
+  export type ProductVariantOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "sizeGroupId" | "sku" | "size" | "wholesalePrice" | "retailPrice" | "createdAt" | "updatedAt", ExtArgs["result"]["productVariant"]>
   export type ProductVariantInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | ProductVariant$sizeGroupArgs<ExtArgs>
     shelfStock?: boolean | ProductVariant$shelfStockArgs<ExtArgs>
     packagedStock?: boolean | ProductVariant$packagedStockArgs<ExtArgs>
     shipmentLines?: boolean | ProductVariant$shipmentLinesArgs<ExtArgs>
@@ -3698,15 +5167,18 @@ export namespace Prisma {
   }
   export type ProductVariantIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | ProductVariant$sizeGroupArgs<ExtArgs>
   }
   export type ProductVariantIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | ProductVariant$sizeGroupArgs<ExtArgs>
   }
 
   export type $ProductVariantPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "ProductVariant"
     objects: {
       product: Prisma.$ProductPayload<ExtArgs>
+      sizeGroup: Prisma.$ProductSizeGroupPayload<ExtArgs> | null
       shelfStock: Prisma.$ShelfStockPayload<ExtArgs>[]
       packagedStock: Prisma.$PackagedStockPayload<ExtArgs>[]
       shipmentLines: Prisma.$ShipmentLinePayload<ExtArgs>[]
@@ -3716,9 +5188,11 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       productId: string
+      sizeGroupId: string | null
       sku: string
       size: string
-      price: Prisma.Decimal
+      wholesalePrice: Prisma.Decimal
+      retailPrice: Prisma.Decimal
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["productVariant"]>
@@ -4116,6 +5590,7 @@ export namespace Prisma {
   export interface Prisma__ProductVariantClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     product<T extends ProductDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductDefaultArgs<ExtArgs>>): Prisma__ProductClient<$Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    sizeGroup<T extends ProductVariant$sizeGroupArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariant$sizeGroupArgs<ExtArgs>>): Prisma__ProductSizeGroupClient<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     shelfStock<T extends ProductVariant$shelfStockArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariant$shelfStockArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShelfStockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     packagedStock<T extends ProductVariant$packagedStockArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariant$packagedStockArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     shipmentLines<T extends ProductVariant$shipmentLinesArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariant$shipmentLinesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -4152,9 +5627,11 @@ export namespace Prisma {
   interface ProductVariantFieldRefs {
     readonly id: FieldRef<"ProductVariant", 'String'>
     readonly productId: FieldRef<"ProductVariant", 'String'>
+    readonly sizeGroupId: FieldRef<"ProductVariant", 'String'>
     readonly sku: FieldRef<"ProductVariant", 'String'>
     readonly size: FieldRef<"ProductVariant", 'String'>
-    readonly price: FieldRef<"ProductVariant", 'Decimal'>
+    readonly wholesalePrice: FieldRef<"ProductVariant", 'Decimal'>
+    readonly retailPrice: FieldRef<"ProductVariant", 'Decimal'>
     readonly createdAt: FieldRef<"ProductVariant", 'DateTime'>
     readonly updatedAt: FieldRef<"ProductVariant", 'DateTime'>
   }
@@ -4558,6 +6035,25 @@ export namespace Prisma {
   }
 
   /**
+   * ProductVariant.sizeGroup
+   */
+  export type ProductVariant$sizeGroupArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    where?: ProductSizeGroupWhereInput
+  }
+
+  /**
    * ProductVariant.shelfStock
    */
   export type ProductVariant$shelfStockArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -4719,6 +6215,7 @@ export namespace Prisma {
   export type PackagingUnitMinAggregateOutputType = {
     id: string | null
     productId: string | null
+    sizeGroupId: string | null
     unitType: $Enums.PackagingUnitType | null
     name: string | null
     containsUnitId: string | null
@@ -4729,6 +6226,7 @@ export namespace Prisma {
   export type PackagingUnitMaxAggregateOutputType = {
     id: string | null
     productId: string | null
+    sizeGroupId: string | null
     unitType: $Enums.PackagingUnitType | null
     name: string | null
     containsUnitId: string | null
@@ -4739,6 +6237,7 @@ export namespace Prisma {
   export type PackagingUnitCountAggregateOutputType = {
     id: number
     productId: number
+    sizeGroupId: number
     unitType: number
     name: number
     containsUnitId: number
@@ -4759,6 +6258,7 @@ export namespace Prisma {
   export type PackagingUnitMinAggregateInputType = {
     id?: true
     productId?: true
+    sizeGroupId?: true
     unitType?: true
     name?: true
     containsUnitId?: true
@@ -4769,6 +6269,7 @@ export namespace Prisma {
   export type PackagingUnitMaxAggregateInputType = {
     id?: true
     productId?: true
+    sizeGroupId?: true
     unitType?: true
     name?: true
     containsUnitId?: true
@@ -4779,6 +6280,7 @@ export namespace Prisma {
   export type PackagingUnitCountAggregateInputType = {
     id?: true
     productId?: true
+    sizeGroupId?: true
     unitType?: true
     name?: true
     containsUnitId?: true
@@ -4876,6 +6378,7 @@ export namespace Prisma {
   export type PackagingUnitGroupByOutputType = {
     id: string
     productId: string
+    sizeGroupId: string | null
     unitType: $Enums.PackagingUnitType
     name: string
     containsUnitId: string | null
@@ -4905,12 +6408,14 @@ export namespace Prisma {
   export type PackagingUnitSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     productId?: boolean
+    sizeGroupId?: boolean
     unitType?: boolean
     name?: boolean
     containsUnitId?: boolean
     countOfChild?: boolean
     createdAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | PackagingUnit$sizeGroupArgs<ExtArgs>
     containsUnit?: boolean | PackagingUnit$containsUnitArgs<ExtArgs>
     childUnits?: boolean | PackagingUnit$childUnitsArgs<ExtArgs>
     packagedStock?: boolean | PackagingUnit$packagedStockArgs<ExtArgs>
@@ -4921,30 +6426,35 @@ export namespace Prisma {
   export type PackagingUnitSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     productId?: boolean
+    sizeGroupId?: boolean
     unitType?: boolean
     name?: boolean
     containsUnitId?: boolean
     countOfChild?: boolean
     createdAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | PackagingUnit$sizeGroupArgs<ExtArgs>
     containsUnit?: boolean | PackagingUnit$containsUnitArgs<ExtArgs>
   }, ExtArgs["result"]["packagingUnit"]>
 
   export type PackagingUnitSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     productId?: boolean
+    sizeGroupId?: boolean
     unitType?: boolean
     name?: boolean
     containsUnitId?: boolean
     countOfChild?: boolean
     createdAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | PackagingUnit$sizeGroupArgs<ExtArgs>
     containsUnit?: boolean | PackagingUnit$containsUnitArgs<ExtArgs>
   }, ExtArgs["result"]["packagingUnit"]>
 
   export type PackagingUnitSelectScalar = {
     id?: boolean
     productId?: boolean
+    sizeGroupId?: boolean
     unitType?: boolean
     name?: boolean
     containsUnitId?: boolean
@@ -4952,9 +6462,10 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type PackagingUnitOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "unitType" | "name" | "containsUnitId" | "countOfChild" | "createdAt", ExtArgs["result"]["packagingUnit"]>
+  export type PackagingUnitOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "sizeGroupId" | "unitType" | "name" | "containsUnitId" | "countOfChild" | "createdAt", ExtArgs["result"]["packagingUnit"]>
   export type PackagingUnitInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | PackagingUnit$sizeGroupArgs<ExtArgs>
     containsUnit?: boolean | PackagingUnit$containsUnitArgs<ExtArgs>
     childUnits?: boolean | PackagingUnit$childUnitsArgs<ExtArgs>
     packagedStock?: boolean | PackagingUnit$packagedStockArgs<ExtArgs>
@@ -4963,10 +6474,12 @@ export namespace Prisma {
   }
   export type PackagingUnitIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | PackagingUnit$sizeGroupArgs<ExtArgs>
     containsUnit?: boolean | PackagingUnit$containsUnitArgs<ExtArgs>
   }
   export type PackagingUnitIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | PackagingUnit$sizeGroupArgs<ExtArgs>
     containsUnit?: boolean | PackagingUnit$containsUnitArgs<ExtArgs>
   }
 
@@ -4974,6 +6487,7 @@ export namespace Prisma {
     name: "PackagingUnit"
     objects: {
       product: Prisma.$ProductPayload<ExtArgs>
+      sizeGroup: Prisma.$ProductSizeGroupPayload<ExtArgs> | null
       containsUnit: Prisma.$PackagingUnitPayload<ExtArgs> | null
       childUnits: Prisma.$PackagingUnitPayload<ExtArgs>[]
       packagedStock: Prisma.$PackagedStockPayload<ExtArgs>[]
@@ -4982,6 +6496,7 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       productId: string
+      sizeGroupId: string | null
       unitType: $Enums.PackagingUnitType
       name: string
       containsUnitId: string | null
@@ -5382,6 +6897,7 @@ export namespace Prisma {
   export interface Prisma__PackagingUnitClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     product<T extends ProductDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductDefaultArgs<ExtArgs>>): Prisma__ProductClient<$Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    sizeGroup<T extends PackagingUnit$sizeGroupArgs<ExtArgs> = {}>(args?: Subset<T, PackagingUnit$sizeGroupArgs<ExtArgs>>): Prisma__ProductSizeGroupClient<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     containsUnit<T extends PackagingUnit$containsUnitArgs<ExtArgs> = {}>(args?: Subset<T, PackagingUnit$containsUnitArgs<ExtArgs>>): Prisma__PackagingUnitClient<$Result.GetResult<Prisma.$PackagingUnitPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     childUnits<T extends PackagingUnit$childUnitsArgs<ExtArgs> = {}>(args?: Subset<T, PackagingUnit$childUnitsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagingUnitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     packagedStock<T extends PackagingUnit$packagedStockArgs<ExtArgs> = {}>(args?: Subset<T, PackagingUnit$packagedStockArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -5417,6 +6933,7 @@ export namespace Prisma {
   interface PackagingUnitFieldRefs {
     readonly id: FieldRef<"PackagingUnit", 'String'>
     readonly productId: FieldRef<"PackagingUnit", 'String'>
+    readonly sizeGroupId: FieldRef<"PackagingUnit", 'String'>
     readonly unitType: FieldRef<"PackagingUnit", 'PackagingUnitType'>
     readonly name: FieldRef<"PackagingUnit", 'String'>
     readonly containsUnitId: FieldRef<"PackagingUnit", 'String'>
@@ -5823,6 +7340,25 @@ export namespace Prisma {
   }
 
   /**
+   * PackagingUnit.sizeGroup
+   */
+  export type PackagingUnit$sizeGroupArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    where?: ProductSizeGroupWhereInput
+  }
+
+  /**
    * PackagingUnit.containsUnit
    */
   export type PackagingUnit$containsUnitArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -6096,9 +7632,10 @@ export namespace Prisma {
     type?: boolean
     isBoutique?: boolean
     createdAt?: boolean
-    packagedStock?: boolean | StockLocation$packagedStockArgs<ExtArgs>
     shelfStock?: boolean | StockLocation$shelfStockArgs<ExtArgs>
-    shipmentsIn?: boolean | StockLocation$shipmentsInArgs<ExtArgs>
+    packagedStock?: boolean | StockLocation$packagedStockArgs<ExtArgs>
+    movements?: boolean | StockLocation$movementsArgs<ExtArgs>
+    reservations?: boolean | StockLocation$reservationsArgs<ExtArgs>
     _count?: boolean | StockLocationCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["stockLocation"]>
 
@@ -6128,9 +7665,10 @@ export namespace Prisma {
 
   export type StockLocationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "branchId" | "type" | "isBoutique" | "createdAt", ExtArgs["result"]["stockLocation"]>
   export type StockLocationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    packagedStock?: boolean | StockLocation$packagedStockArgs<ExtArgs>
     shelfStock?: boolean | StockLocation$shelfStockArgs<ExtArgs>
-    shipmentsIn?: boolean | StockLocation$shipmentsInArgs<ExtArgs>
+    packagedStock?: boolean | StockLocation$packagedStockArgs<ExtArgs>
+    movements?: boolean | StockLocation$movementsArgs<ExtArgs>
+    reservations?: boolean | StockLocation$reservationsArgs<ExtArgs>
     _count?: boolean | StockLocationCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type StockLocationIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -6139,9 +7677,10 @@ export namespace Prisma {
   export type $StockLocationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "StockLocation"
     objects: {
-      packagedStock: Prisma.$PackagedStockPayload<ExtArgs>[]
       shelfStock: Prisma.$ShelfStockPayload<ExtArgs>[]
-      shipmentsIn: Prisma.$ShipmentPayload<ExtArgs>[]
+      packagedStock: Prisma.$PackagedStockPayload<ExtArgs>[]
+      movements: Prisma.$InventoryMovementPayload<ExtArgs>[]
+      reservations: Prisma.$InventoryReservationPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -6543,9 +8082,10 @@ export namespace Prisma {
    */
   export interface Prisma__StockLocationClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
-    packagedStock<T extends StockLocation$packagedStockArgs<ExtArgs> = {}>(args?: Subset<T, StockLocation$packagedStockArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     shelfStock<T extends StockLocation$shelfStockArgs<ExtArgs> = {}>(args?: Subset<T, StockLocation$shelfStockArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShelfStockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-    shipmentsIn<T extends StockLocation$shipmentsInArgs<ExtArgs> = {}>(args?: Subset<T, StockLocation$shipmentsInArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    packagedStock<T extends StockLocation$packagedStockArgs<ExtArgs> = {}>(args?: Subset<T, StockLocation$packagedStockArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    movements<T extends StockLocation$movementsArgs<ExtArgs> = {}>(args?: Subset<T, StockLocation$movementsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$InventoryMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reservations<T extends StockLocation$reservationsArgs<ExtArgs> = {}>(args?: Subset<T, StockLocation$reservationsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$InventoryReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6973,30 +8513,6 @@ export namespace Prisma {
   }
 
   /**
-   * StockLocation.packagedStock
-   */
-  export type StockLocation$packagedStockArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockInclude<ExtArgs> | null
-    where?: PackagedStockWhereInput
-    orderBy?: PackagedStockOrderByWithRelationInput | PackagedStockOrderByWithRelationInput[]
-    cursor?: PackagedStockWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: PackagedStockScalarFieldEnum | PackagedStockScalarFieldEnum[]
-  }
-
-  /**
    * StockLocation.shelfStock
    */
   export type StockLocation$shelfStockArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -7021,27 +8537,75 @@ export namespace Prisma {
   }
 
   /**
-   * StockLocation.shipmentsIn
+   * StockLocation.packagedStock
    */
-  export type StockLocation$shipmentsInArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+  export type StockLocation$packagedStockArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     /**
-     * Select specific fields to fetch from the Shipment
+     * Select specific fields to fetch from the PackagedStock
      */
-    select?: ShipmentSelect<ExtArgs> | null
+    select?: PackagedStockSelect<ExtArgs> | null
     /**
-     * Omit specific fields from the Shipment
+     * Omit specific fields from the PackagedStock
      */
-    omit?: ShipmentOmit<ExtArgs> | null
+    omit?: PackagedStockOmit<ExtArgs> | null
     /**
      * Choose, which related nodes to fetch as well
      */
-    include?: ShipmentInclude<ExtArgs> | null
-    where?: ShipmentWhereInput
-    orderBy?: ShipmentOrderByWithRelationInput | ShipmentOrderByWithRelationInput[]
-    cursor?: ShipmentWhereUniqueInput
+    include?: PackagedStockInclude<ExtArgs> | null
+    where?: PackagedStockWhereInput
+    orderBy?: PackagedStockOrderByWithRelationInput | PackagedStockOrderByWithRelationInput[]
+    cursor?: PackagedStockWhereUniqueInput
     take?: number
     skip?: number
-    distinct?: ShipmentScalarFieldEnum | ShipmentScalarFieldEnum[]
+    distinct?: PackagedStockScalarFieldEnum | PackagedStockScalarFieldEnum[]
+  }
+
+  /**
+   * StockLocation.movements
+   */
+  export type StockLocation$movementsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the InventoryMovement
+     */
+    select?: InventoryMovementSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the InventoryMovement
+     */
+    omit?: InventoryMovementOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: InventoryMovementInclude<ExtArgs> | null
+    where?: InventoryMovementWhereInput
+    orderBy?: InventoryMovementOrderByWithRelationInput | InventoryMovementOrderByWithRelationInput[]
+    cursor?: InventoryMovementWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: InventoryMovementScalarFieldEnum | InventoryMovementScalarFieldEnum[]
+  }
+
+  /**
+   * StockLocation.reservations
+   */
+  export type StockLocation$reservationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the InventoryReservation
+     */
+    select?: InventoryReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the InventoryReservation
+     */
+    omit?: InventoryReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: InventoryReservationInclude<ExtArgs> | null
+    where?: InventoryReservationWhereInput
+    orderBy?: InventoryReservationOrderByWithRelationInput | InventoryReservationOrderByWithRelationInput[]
+    cursor?: InventoryReservationWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: InventoryReservationScalarFieldEnum | InventoryReservationScalarFieldEnum[]
   }
 
   /**
@@ -7060,1149 +8624,6 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: StockLocationInclude<ExtArgs> | null
-  }
-
-
-  /**
-   * Model PackagedStock
-   */
-
-  export type AggregatePackagedStock = {
-    _count: PackagedStockCountAggregateOutputType | null
-    _avg: PackagedStockAvgAggregateOutputType | null
-    _sum: PackagedStockSumAggregateOutputType | null
-    _min: PackagedStockMinAggregateOutputType | null
-    _max: PackagedStockMaxAggregateOutputType | null
-  }
-
-  export type PackagedStockAvgAggregateOutputType = {
-    unitCount: number | null
-    reservedUnits: number | null
-  }
-
-  export type PackagedStockSumAggregateOutputType = {
-    unitCount: number | null
-    reservedUnits: number | null
-  }
-
-  export type PackagedStockMinAggregateOutputType = {
-    id: string | null
-    locationId: string | null
-    variantId: string | null
-    unitId: string | null
-    unitCount: number | null
-    reservedUnits: number | null
-    updatedAt: Date | null
-  }
-
-  export type PackagedStockMaxAggregateOutputType = {
-    id: string | null
-    locationId: string | null
-    variantId: string | null
-    unitId: string | null
-    unitCount: number | null
-    reservedUnits: number | null
-    updatedAt: Date | null
-  }
-
-  export type PackagedStockCountAggregateOutputType = {
-    id: number
-    locationId: number
-    variantId: number
-    unitId: number
-    unitCount: number
-    reservedUnits: number
-    updatedAt: number
-    _all: number
-  }
-
-
-  export type PackagedStockAvgAggregateInputType = {
-    unitCount?: true
-    reservedUnits?: true
-  }
-
-  export type PackagedStockSumAggregateInputType = {
-    unitCount?: true
-    reservedUnits?: true
-  }
-
-  export type PackagedStockMinAggregateInputType = {
-    id?: true
-    locationId?: true
-    variantId?: true
-    unitId?: true
-    unitCount?: true
-    reservedUnits?: true
-    updatedAt?: true
-  }
-
-  export type PackagedStockMaxAggregateInputType = {
-    id?: true
-    locationId?: true
-    variantId?: true
-    unitId?: true
-    unitCount?: true
-    reservedUnits?: true
-    updatedAt?: true
-  }
-
-  export type PackagedStockCountAggregateInputType = {
-    id?: true
-    locationId?: true
-    variantId?: true
-    unitId?: true
-    unitCount?: true
-    reservedUnits?: true
-    updatedAt?: true
-    _all?: true
-  }
-
-  export type PackagedStockAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which PackagedStock to aggregate.
-     */
-    where?: PackagedStockWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of PackagedStocks to fetch.
-     */
-    orderBy?: PackagedStockOrderByWithRelationInput | PackagedStockOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the start position
-     */
-    cursor?: PackagedStockWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` PackagedStocks from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` PackagedStocks.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Count returned PackagedStocks
-    **/
-    _count?: true | PackagedStockCountAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to average
-    **/
-    _avg?: PackagedStockAvgAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to sum
-    **/
-    _sum?: PackagedStockSumAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the minimum value
-    **/
-    _min?: PackagedStockMinAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the maximum value
-    **/
-    _max?: PackagedStockMaxAggregateInputType
-  }
-
-  export type GetPackagedStockAggregateType<T extends PackagedStockAggregateArgs> = {
-        [P in keyof T & keyof AggregatePackagedStock]: P extends '_count' | 'count'
-      ? T[P] extends true
-        ? number
-        : GetScalarType<T[P], AggregatePackagedStock[P]>
-      : GetScalarType<T[P], AggregatePackagedStock[P]>
-  }
-
-
-
-
-  export type PackagedStockGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: PackagedStockWhereInput
-    orderBy?: PackagedStockOrderByWithAggregationInput | PackagedStockOrderByWithAggregationInput[]
-    by: PackagedStockScalarFieldEnum[] | PackagedStockScalarFieldEnum
-    having?: PackagedStockScalarWhereWithAggregatesInput
-    take?: number
-    skip?: number
-    _count?: PackagedStockCountAggregateInputType | true
-    _avg?: PackagedStockAvgAggregateInputType
-    _sum?: PackagedStockSumAggregateInputType
-    _min?: PackagedStockMinAggregateInputType
-    _max?: PackagedStockMaxAggregateInputType
-  }
-
-  export type PackagedStockGroupByOutputType = {
-    id: string
-    locationId: string
-    variantId: string
-    unitId: string
-    unitCount: number
-    reservedUnits: number
-    updatedAt: Date
-    _count: PackagedStockCountAggregateOutputType | null
-    _avg: PackagedStockAvgAggregateOutputType | null
-    _sum: PackagedStockSumAggregateOutputType | null
-    _min: PackagedStockMinAggregateOutputType | null
-    _max: PackagedStockMaxAggregateOutputType | null
-  }
-
-  type GetPackagedStockGroupByPayload<T extends PackagedStockGroupByArgs> = Prisma.PrismaPromise<
-    Array<
-      PickEnumerable<PackagedStockGroupByOutputType, T['by']> &
-        {
-          [P in ((keyof T) & (keyof PackagedStockGroupByOutputType))]: P extends '_count'
-            ? T[P] extends boolean
-              ? number
-              : GetScalarType<T[P], PackagedStockGroupByOutputType[P]>
-            : GetScalarType<T[P], PackagedStockGroupByOutputType[P]>
-        }
-      >
-    >
-
-
-  export type PackagedStockSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    locationId?: boolean
-    variantId?: boolean
-    unitId?: boolean
-    unitCount?: boolean
-    reservedUnits?: boolean
-    updatedAt?: boolean
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-  }, ExtArgs["result"]["packagedStock"]>
-
-  export type PackagedStockSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    locationId?: boolean
-    variantId?: boolean
-    unitId?: boolean
-    unitCount?: boolean
-    reservedUnits?: boolean
-    updatedAt?: boolean
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-  }, ExtArgs["result"]["packagedStock"]>
-
-  export type PackagedStockSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    locationId?: boolean
-    variantId?: boolean
-    unitId?: boolean
-    unitCount?: boolean
-    reservedUnits?: boolean
-    updatedAt?: boolean
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-  }, ExtArgs["result"]["packagedStock"]>
-
-  export type PackagedStockSelectScalar = {
-    id?: boolean
-    locationId?: boolean
-    variantId?: boolean
-    unitId?: boolean
-    unitCount?: boolean
-    reservedUnits?: boolean
-    updatedAt?: boolean
-  }
-
-  export type PackagedStockOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "locationId" | "variantId" | "unitId" | "unitCount" | "reservedUnits" | "updatedAt", ExtArgs["result"]["packagedStock"]>
-  export type PackagedStockInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-  }
-  export type PackagedStockIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-  }
-  export type PackagedStockIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-  }
-
-  export type $PackagedStockPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    name: "PackagedStock"
-    objects: {
-      location: Prisma.$StockLocationPayload<ExtArgs>
-      variant: Prisma.$ProductVariantPayload<ExtArgs>
-      unit: Prisma.$PackagingUnitPayload<ExtArgs>
-    }
-    scalars: $Extensions.GetPayloadResult<{
-      id: string
-      locationId: string
-      variantId: string
-      unitId: string
-      unitCount: number
-      reservedUnits: number
-      updatedAt: Date
-    }, ExtArgs["result"]["packagedStock"]>
-    composites: {}
-  }
-
-  type PackagedStockGetPayload<S extends boolean | null | undefined | PackagedStockDefaultArgs> = $Result.GetResult<Prisma.$PackagedStockPayload, S>
-
-  type PackagedStockCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
-    Omit<PackagedStockFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
-      select?: PackagedStockCountAggregateInputType | true
-    }
-
-  export interface PackagedStockDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
-    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PackagedStock'], meta: { name: 'PackagedStock' } }
-    /**
-     * Find zero or one PackagedStock that matches the filter.
-     * @param {PackagedStockFindUniqueArgs} args - Arguments to find a PackagedStock
-     * @example
-     * // Get one PackagedStock
-     * const packagedStock = await prisma.packagedStock.findUnique({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUnique<T extends PackagedStockFindUniqueArgs>(args: SelectSubset<T, PackagedStockFindUniqueArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find one PackagedStock that matches the filter or throw an error with `error.code='P2025'`
-     * if no matches were found.
-     * @param {PackagedStockFindUniqueOrThrowArgs} args - Arguments to find a PackagedStock
-     * @example
-     * // Get one PackagedStock
-     * const packagedStock = await prisma.packagedStock.findUniqueOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUniqueOrThrow<T extends PackagedStockFindUniqueOrThrowArgs>(args: SelectSubset<T, PackagedStockFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first PackagedStock that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {PackagedStockFindFirstArgs} args - Arguments to find a PackagedStock
-     * @example
-     * // Get one PackagedStock
-     * const packagedStock = await prisma.packagedStock.findFirst({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirst<T extends PackagedStockFindFirstArgs>(args?: SelectSubset<T, PackagedStockFindFirstArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first PackagedStock that matches the filter or
-     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {PackagedStockFindFirstOrThrowArgs} args - Arguments to find a PackagedStock
-     * @example
-     * // Get one PackagedStock
-     * const packagedStock = await prisma.packagedStock.findFirstOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirstOrThrow<T extends PackagedStockFindFirstOrThrowArgs>(args?: SelectSubset<T, PackagedStockFindFirstOrThrowArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find zero or more PackagedStocks that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {PackagedStockFindManyArgs} args - Arguments to filter and select certain fields only.
-     * @example
-     * // Get all PackagedStocks
-     * const packagedStocks = await prisma.packagedStock.findMany()
-     * 
-     * // Get first 10 PackagedStocks
-     * const packagedStocks = await prisma.packagedStock.findMany({ take: 10 })
-     * 
-     * // Only select the `id`
-     * const packagedStockWithIdOnly = await prisma.packagedStock.findMany({ select: { id: true } })
-     * 
-     */
-    findMany<T extends PackagedStockFindManyArgs>(args?: SelectSubset<T, PackagedStockFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
-
-    /**
-     * Create a PackagedStock.
-     * @param {PackagedStockCreateArgs} args - Arguments to create a PackagedStock.
-     * @example
-     * // Create one PackagedStock
-     * const PackagedStock = await prisma.packagedStock.create({
-     *   data: {
-     *     // ... data to create a PackagedStock
-     *   }
-     * })
-     * 
-     */
-    create<T extends PackagedStockCreateArgs>(args: SelectSubset<T, PackagedStockCreateArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Create many PackagedStocks.
-     * @param {PackagedStockCreateManyArgs} args - Arguments to create many PackagedStocks.
-     * @example
-     * // Create many PackagedStocks
-     * const packagedStock = await prisma.packagedStock.createMany({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     *     
-     */
-    createMany<T extends PackagedStockCreateManyArgs>(args?: SelectSubset<T, PackagedStockCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Create many PackagedStocks and returns the data saved in the database.
-     * @param {PackagedStockCreateManyAndReturnArgs} args - Arguments to create many PackagedStocks.
-     * @example
-     * // Create many PackagedStocks
-     * const packagedStock = await prisma.packagedStock.createManyAndReturn({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * 
-     * // Create many PackagedStocks and only return the `id`
-     * const packagedStockWithIdOnly = await prisma.packagedStock.createManyAndReturn({
-     *   select: { id: true },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * 
-     */
-    createManyAndReturn<T extends PackagedStockCreateManyAndReturnArgs>(args?: SelectSubset<T, PackagedStockCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
-
-    /**
-     * Delete a PackagedStock.
-     * @param {PackagedStockDeleteArgs} args - Arguments to delete one PackagedStock.
-     * @example
-     * // Delete one PackagedStock
-     * const PackagedStock = await prisma.packagedStock.delete({
-     *   where: {
-     *     // ... filter to delete one PackagedStock
-     *   }
-     * })
-     * 
-     */
-    delete<T extends PackagedStockDeleteArgs>(args: SelectSubset<T, PackagedStockDeleteArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Update one PackagedStock.
-     * @param {PackagedStockUpdateArgs} args - Arguments to update one PackagedStock.
-     * @example
-     * // Update one PackagedStock
-     * const packagedStock = await prisma.packagedStock.update({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    update<T extends PackagedStockUpdateArgs>(args: SelectSubset<T, PackagedStockUpdateArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Delete zero or more PackagedStocks.
-     * @param {PackagedStockDeleteManyArgs} args - Arguments to filter PackagedStocks to delete.
-     * @example
-     * // Delete a few PackagedStocks
-     * const { count } = await prisma.packagedStock.deleteMany({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     * 
-     */
-    deleteMany<T extends PackagedStockDeleteManyArgs>(args?: SelectSubset<T, PackagedStockDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more PackagedStocks.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {PackagedStockUpdateManyArgs} args - Arguments to update one or more rows.
-     * @example
-     * // Update many PackagedStocks
-     * const packagedStock = await prisma.packagedStock.updateMany({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    updateMany<T extends PackagedStockUpdateManyArgs>(args: SelectSubset<T, PackagedStockUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more PackagedStocks and returns the data updated in the database.
-     * @param {PackagedStockUpdateManyAndReturnArgs} args - Arguments to update many PackagedStocks.
-     * @example
-     * // Update many PackagedStocks
-     * const packagedStock = await prisma.packagedStock.updateManyAndReturn({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * 
-     * // Update zero or more PackagedStocks and only return the `id`
-     * const packagedStockWithIdOnly = await prisma.packagedStock.updateManyAndReturn({
-     *   select: { id: true },
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * 
-     */
-    updateManyAndReturn<T extends PackagedStockUpdateManyAndReturnArgs>(args: SelectSubset<T, PackagedStockUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
-
-    /**
-     * Create or update one PackagedStock.
-     * @param {PackagedStockUpsertArgs} args - Arguments to update or create a PackagedStock.
-     * @example
-     * // Update or create a PackagedStock
-     * const packagedStock = await prisma.packagedStock.upsert({
-     *   create: {
-     *     // ... data to create a PackagedStock
-     *   },
-     *   update: {
-     *     // ... in case it already exists, update
-     *   },
-     *   where: {
-     *     // ... the filter for the PackagedStock we want to update
-     *   }
-     * })
-     */
-    upsert<T extends PackagedStockUpsertArgs>(args: SelectSubset<T, PackagedStockUpsertArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-
-    /**
-     * Count the number of PackagedStocks.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {PackagedStockCountArgs} args - Arguments to filter PackagedStocks to count.
-     * @example
-     * // Count the number of PackagedStocks
-     * const count = await prisma.packagedStock.count({
-     *   where: {
-     *     // ... the filter for the PackagedStocks we want to count
-     *   }
-     * })
-    **/
-    count<T extends PackagedStockCountArgs>(
-      args?: Subset<T, PackagedStockCountArgs>,
-    ): Prisma.PrismaPromise<
-      T extends $Utils.Record<'select', any>
-        ? T['select'] extends true
-          ? number
-          : GetScalarType<T['select'], PackagedStockCountAggregateOutputType>
-        : number
-    >
-
-    /**
-     * Allows you to perform aggregations operations on a PackagedStock.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {PackagedStockAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
-     * @example
-     * // Ordered by age ascending
-     * // Where email contains prisma.io
-     * // Limited to the 10 users
-     * const aggregations = await prisma.user.aggregate({
-     *   _avg: {
-     *     age: true,
-     *   },
-     *   where: {
-     *     email: {
-     *       contains: "prisma.io",
-     *     },
-     *   },
-     *   orderBy: {
-     *     age: "asc",
-     *   },
-     *   take: 10,
-     * })
-    **/
-    aggregate<T extends PackagedStockAggregateArgs>(args: Subset<T, PackagedStockAggregateArgs>): Prisma.PrismaPromise<GetPackagedStockAggregateType<T>>
-
-    /**
-     * Group by PackagedStock.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {PackagedStockGroupByArgs} args - Group by arguments.
-     * @example
-     * // Group by city, order by createdAt, get count
-     * const result = await prisma.user.groupBy({
-     *   by: ['city', 'createdAt'],
-     *   orderBy: {
-     *     createdAt: true
-     *   },
-     *   _count: {
-     *     _all: true
-     *   },
-     * })
-     * 
-    **/
-    groupBy<
-      T extends PackagedStockGroupByArgs,
-      HasSelectOrTake extends Or<
-        Extends<'skip', Keys<T>>,
-        Extends<'take', Keys<T>>
-      >,
-      OrderByArg extends True extends HasSelectOrTake
-        ? { orderBy: PackagedStockGroupByArgs['orderBy'] }
-        : { orderBy?: PackagedStockGroupByArgs['orderBy'] },
-      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
-      ByFields extends MaybeTupleToUnion<T['by']>,
-      ByValid extends Has<ByFields, OrderFields>,
-      HavingFields extends GetHavingFields<T['having']>,
-      HavingValid extends Has<ByFields, HavingFields>,
-      ByEmpty extends T['by'] extends never[] ? True : False,
-      InputErrors extends ByEmpty extends True
-      ? `Error: "by" must not be empty.`
-      : HavingValid extends False
-      ? {
-          [P in HavingFields]: P extends ByFields
-            ? never
-            : P extends string
-            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
-            : [
-                Error,
-                'Field ',
-                P,
-                ` in "having" needs to be provided in "by"`,
-              ]
-        }[HavingFields]
-      : 'take' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "take", you also need to provide "orderBy"'
-      : 'skip' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "skip", you also need to provide "orderBy"'
-      : ByValid extends True
-      ? {}
-      : {
-          [P in OrderFields]: P extends ByFields
-            ? never
-            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-        }[OrderFields]
-    >(args: SubsetIntersection<T, PackagedStockGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPackagedStockGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
-  /**
-   * Fields of the PackagedStock model
-   */
-  readonly fields: PackagedStockFieldRefs;
-  }
-
-  /**
-   * The delegate class that acts as a "Promise-like" for PackagedStock.
-   * Why is this prefixed with `Prisma__`?
-   * Because we want to prevent naming conflicts as mentioned in
-   * https://github.com/prisma/prisma-client-js/issues/707
-   */
-  export interface Prisma__PackagedStockClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
-    readonly [Symbol.toStringTag]: "PrismaPromise"
-    location<T extends StockLocationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StockLocationDefaultArgs<ExtArgs>>): Prisma__StockLocationClient<$Result.GetResult<Prisma.$StockLocationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    variant<T extends ProductVariantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariantDefaultArgs<ExtArgs>>): Prisma__ProductVariantClient<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    unit<T extends PackagingUnitDefaultArgs<ExtArgs> = {}>(args?: Subset<T, PackagingUnitDefaultArgs<ExtArgs>>): Prisma__PackagingUnitClient<$Result.GetResult<Prisma.$PackagingUnitPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    /**
-     * Attaches callbacks for the resolution and/or rejection of the Promise.
-     * @param onfulfilled The callback to execute when the Promise is resolved.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of which ever callback is executed.
-     */
-    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
-    /**
-     * Attaches a callback for only the rejection of the Promise.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of the callback.
-     */
-    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
-    /**
-     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
-     * resolved value cannot be modified from the callback.
-     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
-     * @returns A Promise for the completion of the callback.
-     */
-    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
-  }
-
-
-
-
-  /**
-   * Fields of the PackagedStock model
-   */
-  interface PackagedStockFieldRefs {
-    readonly id: FieldRef<"PackagedStock", 'String'>
-    readonly locationId: FieldRef<"PackagedStock", 'String'>
-    readonly variantId: FieldRef<"PackagedStock", 'String'>
-    readonly unitId: FieldRef<"PackagedStock", 'String'>
-    readonly unitCount: FieldRef<"PackagedStock", 'Int'>
-    readonly reservedUnits: FieldRef<"PackagedStock", 'Int'>
-    readonly updatedAt: FieldRef<"PackagedStock", 'DateTime'>
-  }
-    
-
-  // Custom InputTypes
-  /**
-   * PackagedStock findUnique
-   */
-  export type PackagedStockFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockInclude<ExtArgs> | null
-    /**
-     * Filter, which PackagedStock to fetch.
-     */
-    where: PackagedStockWhereUniqueInput
-  }
-
-  /**
-   * PackagedStock findUniqueOrThrow
-   */
-  export type PackagedStockFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockInclude<ExtArgs> | null
-    /**
-     * Filter, which PackagedStock to fetch.
-     */
-    where: PackagedStockWhereUniqueInput
-  }
-
-  /**
-   * PackagedStock findFirst
-   */
-  export type PackagedStockFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockInclude<ExtArgs> | null
-    /**
-     * Filter, which PackagedStock to fetch.
-     */
-    where?: PackagedStockWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of PackagedStocks to fetch.
-     */
-    orderBy?: PackagedStockOrderByWithRelationInput | PackagedStockOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for PackagedStocks.
-     */
-    cursor?: PackagedStockWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` PackagedStocks from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` PackagedStocks.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of PackagedStocks.
-     */
-    distinct?: PackagedStockScalarFieldEnum | PackagedStockScalarFieldEnum[]
-  }
-
-  /**
-   * PackagedStock findFirstOrThrow
-   */
-  export type PackagedStockFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockInclude<ExtArgs> | null
-    /**
-     * Filter, which PackagedStock to fetch.
-     */
-    where?: PackagedStockWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of PackagedStocks to fetch.
-     */
-    orderBy?: PackagedStockOrderByWithRelationInput | PackagedStockOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for PackagedStocks.
-     */
-    cursor?: PackagedStockWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` PackagedStocks from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` PackagedStocks.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of PackagedStocks.
-     */
-    distinct?: PackagedStockScalarFieldEnum | PackagedStockScalarFieldEnum[]
-  }
-
-  /**
-   * PackagedStock findMany
-   */
-  export type PackagedStockFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockInclude<ExtArgs> | null
-    /**
-     * Filter, which PackagedStocks to fetch.
-     */
-    where?: PackagedStockWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of PackagedStocks to fetch.
-     */
-    orderBy?: PackagedStockOrderByWithRelationInput | PackagedStockOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for listing PackagedStocks.
-     */
-    cursor?: PackagedStockWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` PackagedStocks from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` PackagedStocks.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of PackagedStocks.
-     */
-    distinct?: PackagedStockScalarFieldEnum | PackagedStockScalarFieldEnum[]
-  }
-
-  /**
-   * PackagedStock create
-   */
-  export type PackagedStockCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockInclude<ExtArgs> | null
-    /**
-     * The data needed to create a PackagedStock.
-     */
-    data: XOR<PackagedStockCreateInput, PackagedStockUncheckedCreateInput>
-  }
-
-  /**
-   * PackagedStock createMany
-   */
-  export type PackagedStockCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to create many PackagedStocks.
-     */
-    data: PackagedStockCreateManyInput | PackagedStockCreateManyInput[]
-    skipDuplicates?: boolean
-  }
-
-  /**
-   * PackagedStock createManyAndReturn
-   */
-  export type PackagedStockCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelectCreateManyAndReturn<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * The data used to create many PackagedStocks.
-     */
-    data: PackagedStockCreateManyInput | PackagedStockCreateManyInput[]
-    skipDuplicates?: boolean
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockIncludeCreateManyAndReturn<ExtArgs> | null
-  }
-
-  /**
-   * PackagedStock update
-   */
-  export type PackagedStockUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockInclude<ExtArgs> | null
-    /**
-     * The data needed to update a PackagedStock.
-     */
-    data: XOR<PackagedStockUpdateInput, PackagedStockUncheckedUpdateInput>
-    /**
-     * Choose, which PackagedStock to update.
-     */
-    where: PackagedStockWhereUniqueInput
-  }
-
-  /**
-   * PackagedStock updateMany
-   */
-  export type PackagedStockUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to update PackagedStocks.
-     */
-    data: XOR<PackagedStockUpdateManyMutationInput, PackagedStockUncheckedUpdateManyInput>
-    /**
-     * Filter which PackagedStocks to update
-     */
-    where?: PackagedStockWhereInput
-    /**
-     * Limit how many PackagedStocks to update.
-     */
-    limit?: number
-  }
-
-  /**
-   * PackagedStock updateManyAndReturn
-   */
-  export type PackagedStockUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelectUpdateManyAndReturn<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * The data used to update PackagedStocks.
-     */
-    data: XOR<PackagedStockUpdateManyMutationInput, PackagedStockUncheckedUpdateManyInput>
-    /**
-     * Filter which PackagedStocks to update
-     */
-    where?: PackagedStockWhereInput
-    /**
-     * Limit how many PackagedStocks to update.
-     */
-    limit?: number
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockIncludeUpdateManyAndReturn<ExtArgs> | null
-  }
-
-  /**
-   * PackagedStock upsert
-   */
-  export type PackagedStockUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockInclude<ExtArgs> | null
-    /**
-     * The filter to search for the PackagedStock to update in case it exists.
-     */
-    where: PackagedStockWhereUniqueInput
-    /**
-     * In case the PackagedStock found by the `where` argument doesn't exist, create a new PackagedStock with this data.
-     */
-    create: XOR<PackagedStockCreateInput, PackagedStockUncheckedCreateInput>
-    /**
-     * In case the PackagedStock was found with the provided `where` argument, update it with this data.
-     */
-    update: XOR<PackagedStockUpdateInput, PackagedStockUncheckedUpdateInput>
-  }
-
-  /**
-   * PackagedStock delete
-   */
-  export type PackagedStockDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockInclude<ExtArgs> | null
-    /**
-     * Filter which PackagedStock to delete.
-     */
-    where: PackagedStockWhereUniqueInput
-  }
-
-  /**
-   * PackagedStock deleteMany
-   */
-  export type PackagedStockDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which PackagedStocks to delete
-     */
-    where?: PackagedStockWhereInput
-    /**
-     * Limit how many PackagedStocks to delete.
-     */
-    limit?: number
-  }
-
-  /**
-   * PackagedStock without action
-   */
-  export type PackagedStockDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the PackagedStock
-     */
-    select?: PackagedStockSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the PackagedStock
-     */
-    omit?: PackagedStockOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: PackagedStockInclude<ExtArgs> | null
   }
 
 
@@ -8237,6 +8658,7 @@ export namespace Prisma {
     pairCount: number | null
     reservedPairs: number | null
     lowStockThreshold: number | null
+    createdAt: Date | null
     updatedAt: Date | null
   }
 
@@ -8247,6 +8669,7 @@ export namespace Prisma {
     pairCount: number | null
     reservedPairs: number | null
     lowStockThreshold: number | null
+    createdAt: Date | null
     updatedAt: Date | null
   }
 
@@ -8257,6 +8680,7 @@ export namespace Prisma {
     pairCount: number
     reservedPairs: number
     lowStockThreshold: number
+    createdAt: number
     updatedAt: number
     _all: number
   }
@@ -8281,6 +8705,7 @@ export namespace Prisma {
     pairCount?: true
     reservedPairs?: true
     lowStockThreshold?: true
+    createdAt?: true
     updatedAt?: true
   }
 
@@ -8291,6 +8716,7 @@ export namespace Prisma {
     pairCount?: true
     reservedPairs?: true
     lowStockThreshold?: true
+    createdAt?: true
     updatedAt?: true
   }
 
@@ -8301,6 +8727,7 @@ export namespace Prisma {
     pairCount?: true
     reservedPairs?: true
     lowStockThreshold?: true
+    createdAt?: true
     updatedAt?: true
     _all?: true
   }
@@ -8398,6 +8825,7 @@ export namespace Prisma {
     pairCount: number
     reservedPairs: number
     lowStockThreshold: number
+    createdAt: Date
     updatedAt: Date
     _count: ShelfStockCountAggregateOutputType | null
     _avg: ShelfStockAvgAggregateOutputType | null
@@ -8427,6 +8855,7 @@ export namespace Prisma {
     pairCount?: boolean
     reservedPairs?: boolean
     lowStockThreshold?: boolean
+    createdAt?: boolean
     updatedAt?: boolean
     location?: boolean | StockLocationDefaultArgs<ExtArgs>
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
@@ -8441,6 +8870,7 @@ export namespace Prisma {
     pairCount?: boolean
     reservedPairs?: boolean
     lowStockThreshold?: boolean
+    createdAt?: boolean
     updatedAt?: boolean
     location?: boolean | StockLocationDefaultArgs<ExtArgs>
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
@@ -8453,6 +8883,7 @@ export namespace Prisma {
     pairCount?: boolean
     reservedPairs?: boolean
     lowStockThreshold?: boolean
+    createdAt?: boolean
     updatedAt?: boolean
     location?: boolean | StockLocationDefaultArgs<ExtArgs>
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
@@ -8465,10 +8896,11 @@ export namespace Prisma {
     pairCount?: boolean
     reservedPairs?: boolean
     lowStockThreshold?: boolean
+    createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type ShelfStockOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "locationId" | "variantId" | "pairCount" | "reservedPairs" | "lowStockThreshold" | "updatedAt", ExtArgs["result"]["shelfStock"]>
+  export type ShelfStockOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "locationId" | "variantId" | "pairCount" | "reservedPairs" | "lowStockThreshold" | "createdAt" | "updatedAt", ExtArgs["result"]["shelfStock"]>
   export type ShelfStockInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     location?: boolean | StockLocationDefaultArgs<ExtArgs>
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
@@ -8498,6 +8930,7 @@ export namespace Prisma {
       pairCount: number
       reservedPairs: number
       lowStockThreshold: number
+      createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["shelfStock"]>
     composites: {}
@@ -8931,6 +9364,7 @@ export namespace Prisma {
     readonly pairCount: FieldRef<"ShelfStock", 'Int'>
     readonly reservedPairs: FieldRef<"ShelfStock", 'Int'>
     readonly lowStockThreshold: FieldRef<"ShelfStock", 'Int'>
+    readonly createdAt: FieldRef<"ShelfStock", 'DateTime'>
     readonly updatedAt: FieldRef<"ShelfStock", 'DateTime'>
   }
     
@@ -9376,6 +9810,1145 @@ export namespace Prisma {
 
 
   /**
+   * Model PackagedStock
+   */
+
+  export type AggregatePackagedStock = {
+    _count: PackagedStockCountAggregateOutputType | null
+    _avg: PackagedStockAvgAggregateOutputType | null
+    _sum: PackagedStockSumAggregateOutputType | null
+    _min: PackagedStockMinAggregateOutputType | null
+    _max: PackagedStockMaxAggregateOutputType | null
+  }
+
+  export type PackagedStockAvgAggregateOutputType = {
+    unitCount: number | null
+  }
+
+  export type PackagedStockSumAggregateOutputType = {
+    unitCount: number | null
+  }
+
+  export type PackagedStockMinAggregateOutputType = {
+    id: string | null
+    locationId: string | null
+    variantId: string | null
+    unitId: string | null
+    unitCount: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type PackagedStockMaxAggregateOutputType = {
+    id: string | null
+    locationId: string | null
+    variantId: string | null
+    unitId: string | null
+    unitCount: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type PackagedStockCountAggregateOutputType = {
+    id: number
+    locationId: number
+    variantId: number
+    unitId: number
+    unitCount: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type PackagedStockAvgAggregateInputType = {
+    unitCount?: true
+  }
+
+  export type PackagedStockSumAggregateInputType = {
+    unitCount?: true
+  }
+
+  export type PackagedStockMinAggregateInputType = {
+    id?: true
+    locationId?: true
+    variantId?: true
+    unitId?: true
+    unitCount?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type PackagedStockMaxAggregateInputType = {
+    id?: true
+    locationId?: true
+    variantId?: true
+    unitId?: true
+    unitCount?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type PackagedStockCountAggregateInputType = {
+    id?: true
+    locationId?: true
+    variantId?: true
+    unitId?: true
+    unitCount?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type PackagedStockAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PackagedStock to aggregate.
+     */
+    where?: PackagedStockWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PackagedStocks to fetch.
+     */
+    orderBy?: PackagedStockOrderByWithRelationInput | PackagedStockOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PackagedStockWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PackagedStocks from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PackagedStocks.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PackagedStocks
+    **/
+    _count?: true | PackagedStockCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: PackagedStockAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: PackagedStockSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PackagedStockMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PackagedStockMaxAggregateInputType
+  }
+
+  export type GetPackagedStockAggregateType<T extends PackagedStockAggregateArgs> = {
+        [P in keyof T & keyof AggregatePackagedStock]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePackagedStock[P]>
+      : GetScalarType<T[P], AggregatePackagedStock[P]>
+  }
+
+
+
+
+  export type PackagedStockGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PackagedStockWhereInput
+    orderBy?: PackagedStockOrderByWithAggregationInput | PackagedStockOrderByWithAggregationInput[]
+    by: PackagedStockScalarFieldEnum[] | PackagedStockScalarFieldEnum
+    having?: PackagedStockScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PackagedStockCountAggregateInputType | true
+    _avg?: PackagedStockAvgAggregateInputType
+    _sum?: PackagedStockSumAggregateInputType
+    _min?: PackagedStockMinAggregateInputType
+    _max?: PackagedStockMaxAggregateInputType
+  }
+
+  export type PackagedStockGroupByOutputType = {
+    id: string
+    locationId: string
+    variantId: string
+    unitId: string
+    unitCount: number
+    createdAt: Date
+    updatedAt: Date
+    _count: PackagedStockCountAggregateOutputType | null
+    _avg: PackagedStockAvgAggregateOutputType | null
+    _sum: PackagedStockSumAggregateOutputType | null
+    _min: PackagedStockMinAggregateOutputType | null
+    _max: PackagedStockMaxAggregateOutputType | null
+  }
+
+  type GetPackagedStockGroupByPayload<T extends PackagedStockGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PackagedStockGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PackagedStockGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PackagedStockGroupByOutputType[P]>
+            : GetScalarType<T[P], PackagedStockGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PackagedStockSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    locationId?: boolean
+    variantId?: boolean
+    unitId?: boolean
+    unitCount?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["packagedStock"]>
+
+  export type PackagedStockSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    locationId?: boolean
+    variantId?: boolean
+    unitId?: boolean
+    unitCount?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["packagedStock"]>
+
+  export type PackagedStockSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    locationId?: boolean
+    variantId?: boolean
+    unitId?: boolean
+    unitCount?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["packagedStock"]>
+
+  export type PackagedStockSelectScalar = {
+    id?: boolean
+    locationId?: boolean
+    variantId?: boolean
+    unitId?: boolean
+    unitCount?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type PackagedStockOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "locationId" | "variantId" | "unitId" | "unitCount" | "createdAt" | "updatedAt", ExtArgs["result"]["packagedStock"]>
+  export type PackagedStockInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
+  }
+  export type PackagedStockIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
+  }
+  export type PackagedStockIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    unit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
+  }
+
+  export type $PackagedStockPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PackagedStock"
+    objects: {
+      location: Prisma.$StockLocationPayload<ExtArgs>
+      variant: Prisma.$ProductVariantPayload<ExtArgs>
+      unit: Prisma.$PackagingUnitPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      locationId: string
+      variantId: string
+      unitId: string
+      unitCount: number
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["packagedStock"]>
+    composites: {}
+  }
+
+  type PackagedStockGetPayload<S extends boolean | null | undefined | PackagedStockDefaultArgs> = $Result.GetResult<Prisma.$PackagedStockPayload, S>
+
+  type PackagedStockCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PackagedStockFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PackagedStockCountAggregateInputType | true
+    }
+
+  export interface PackagedStockDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PackagedStock'], meta: { name: 'PackagedStock' } }
+    /**
+     * Find zero or one PackagedStock that matches the filter.
+     * @param {PackagedStockFindUniqueArgs} args - Arguments to find a PackagedStock
+     * @example
+     * // Get one PackagedStock
+     * const packagedStock = await prisma.packagedStock.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PackagedStockFindUniqueArgs>(args: SelectSubset<T, PackagedStockFindUniqueArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PackagedStock that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PackagedStockFindUniqueOrThrowArgs} args - Arguments to find a PackagedStock
+     * @example
+     * // Get one PackagedStock
+     * const packagedStock = await prisma.packagedStock.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PackagedStockFindUniqueOrThrowArgs>(args: SelectSubset<T, PackagedStockFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PackagedStock that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PackagedStockFindFirstArgs} args - Arguments to find a PackagedStock
+     * @example
+     * // Get one PackagedStock
+     * const packagedStock = await prisma.packagedStock.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PackagedStockFindFirstArgs>(args?: SelectSubset<T, PackagedStockFindFirstArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PackagedStock that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PackagedStockFindFirstOrThrowArgs} args - Arguments to find a PackagedStock
+     * @example
+     * // Get one PackagedStock
+     * const packagedStock = await prisma.packagedStock.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PackagedStockFindFirstOrThrowArgs>(args?: SelectSubset<T, PackagedStockFindFirstOrThrowArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PackagedStocks that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PackagedStockFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PackagedStocks
+     * const packagedStocks = await prisma.packagedStock.findMany()
+     * 
+     * // Get first 10 PackagedStocks
+     * const packagedStocks = await prisma.packagedStock.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const packagedStockWithIdOnly = await prisma.packagedStock.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PackagedStockFindManyArgs>(args?: SelectSubset<T, PackagedStockFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PackagedStock.
+     * @param {PackagedStockCreateArgs} args - Arguments to create a PackagedStock.
+     * @example
+     * // Create one PackagedStock
+     * const PackagedStock = await prisma.packagedStock.create({
+     *   data: {
+     *     // ... data to create a PackagedStock
+     *   }
+     * })
+     * 
+     */
+    create<T extends PackagedStockCreateArgs>(args: SelectSubset<T, PackagedStockCreateArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PackagedStocks.
+     * @param {PackagedStockCreateManyArgs} args - Arguments to create many PackagedStocks.
+     * @example
+     * // Create many PackagedStocks
+     * const packagedStock = await prisma.packagedStock.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PackagedStockCreateManyArgs>(args?: SelectSubset<T, PackagedStockCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PackagedStocks and returns the data saved in the database.
+     * @param {PackagedStockCreateManyAndReturnArgs} args - Arguments to create many PackagedStocks.
+     * @example
+     * // Create many PackagedStocks
+     * const packagedStock = await prisma.packagedStock.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PackagedStocks and only return the `id`
+     * const packagedStockWithIdOnly = await prisma.packagedStock.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PackagedStockCreateManyAndReturnArgs>(args?: SelectSubset<T, PackagedStockCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PackagedStock.
+     * @param {PackagedStockDeleteArgs} args - Arguments to delete one PackagedStock.
+     * @example
+     * // Delete one PackagedStock
+     * const PackagedStock = await prisma.packagedStock.delete({
+     *   where: {
+     *     // ... filter to delete one PackagedStock
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PackagedStockDeleteArgs>(args: SelectSubset<T, PackagedStockDeleteArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PackagedStock.
+     * @param {PackagedStockUpdateArgs} args - Arguments to update one PackagedStock.
+     * @example
+     * // Update one PackagedStock
+     * const packagedStock = await prisma.packagedStock.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PackagedStockUpdateArgs>(args: SelectSubset<T, PackagedStockUpdateArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PackagedStocks.
+     * @param {PackagedStockDeleteManyArgs} args - Arguments to filter PackagedStocks to delete.
+     * @example
+     * // Delete a few PackagedStocks
+     * const { count } = await prisma.packagedStock.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PackagedStockDeleteManyArgs>(args?: SelectSubset<T, PackagedStockDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PackagedStocks.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PackagedStockUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PackagedStocks
+     * const packagedStock = await prisma.packagedStock.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PackagedStockUpdateManyArgs>(args: SelectSubset<T, PackagedStockUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PackagedStocks and returns the data updated in the database.
+     * @param {PackagedStockUpdateManyAndReturnArgs} args - Arguments to update many PackagedStocks.
+     * @example
+     * // Update many PackagedStocks
+     * const packagedStock = await prisma.packagedStock.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PackagedStocks and only return the `id`
+     * const packagedStockWithIdOnly = await prisma.packagedStock.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PackagedStockUpdateManyAndReturnArgs>(args: SelectSubset<T, PackagedStockUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PackagedStock.
+     * @param {PackagedStockUpsertArgs} args - Arguments to update or create a PackagedStock.
+     * @example
+     * // Update or create a PackagedStock
+     * const packagedStock = await prisma.packagedStock.upsert({
+     *   create: {
+     *     // ... data to create a PackagedStock
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PackagedStock we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PackagedStockUpsertArgs>(args: SelectSubset<T, PackagedStockUpsertArgs<ExtArgs>>): Prisma__PackagedStockClient<$Result.GetResult<Prisma.$PackagedStockPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PackagedStocks.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PackagedStockCountArgs} args - Arguments to filter PackagedStocks to count.
+     * @example
+     * // Count the number of PackagedStocks
+     * const count = await prisma.packagedStock.count({
+     *   where: {
+     *     // ... the filter for the PackagedStocks we want to count
+     *   }
+     * })
+    **/
+    count<T extends PackagedStockCountArgs>(
+      args?: Subset<T, PackagedStockCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PackagedStockCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PackagedStock.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PackagedStockAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PackagedStockAggregateArgs>(args: Subset<T, PackagedStockAggregateArgs>): Prisma.PrismaPromise<GetPackagedStockAggregateType<T>>
+
+    /**
+     * Group by PackagedStock.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PackagedStockGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PackagedStockGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PackagedStockGroupByArgs['orderBy'] }
+        : { orderBy?: PackagedStockGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PackagedStockGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPackagedStockGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PackagedStock model
+   */
+  readonly fields: PackagedStockFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PackagedStock.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PackagedStockClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    location<T extends StockLocationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StockLocationDefaultArgs<ExtArgs>>): Prisma__StockLocationClient<$Result.GetResult<Prisma.$StockLocationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    variant<T extends ProductVariantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariantDefaultArgs<ExtArgs>>): Prisma__ProductVariantClient<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    unit<T extends PackagingUnitDefaultArgs<ExtArgs> = {}>(args?: Subset<T, PackagingUnitDefaultArgs<ExtArgs>>): Prisma__PackagingUnitClient<$Result.GetResult<Prisma.$PackagingUnitPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PackagedStock model
+   */
+  interface PackagedStockFieldRefs {
+    readonly id: FieldRef<"PackagedStock", 'String'>
+    readonly locationId: FieldRef<"PackagedStock", 'String'>
+    readonly variantId: FieldRef<"PackagedStock", 'String'>
+    readonly unitId: FieldRef<"PackagedStock", 'String'>
+    readonly unitCount: FieldRef<"PackagedStock", 'Int'>
+    readonly createdAt: FieldRef<"PackagedStock", 'DateTime'>
+    readonly updatedAt: FieldRef<"PackagedStock", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PackagedStock findUnique
+   */
+  export type PackagedStockFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockInclude<ExtArgs> | null
+    /**
+     * Filter, which PackagedStock to fetch.
+     */
+    where: PackagedStockWhereUniqueInput
+  }
+
+  /**
+   * PackagedStock findUniqueOrThrow
+   */
+  export type PackagedStockFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockInclude<ExtArgs> | null
+    /**
+     * Filter, which PackagedStock to fetch.
+     */
+    where: PackagedStockWhereUniqueInput
+  }
+
+  /**
+   * PackagedStock findFirst
+   */
+  export type PackagedStockFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockInclude<ExtArgs> | null
+    /**
+     * Filter, which PackagedStock to fetch.
+     */
+    where?: PackagedStockWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PackagedStocks to fetch.
+     */
+    orderBy?: PackagedStockOrderByWithRelationInput | PackagedStockOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PackagedStocks.
+     */
+    cursor?: PackagedStockWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PackagedStocks from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PackagedStocks.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PackagedStocks.
+     */
+    distinct?: PackagedStockScalarFieldEnum | PackagedStockScalarFieldEnum[]
+  }
+
+  /**
+   * PackagedStock findFirstOrThrow
+   */
+  export type PackagedStockFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockInclude<ExtArgs> | null
+    /**
+     * Filter, which PackagedStock to fetch.
+     */
+    where?: PackagedStockWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PackagedStocks to fetch.
+     */
+    orderBy?: PackagedStockOrderByWithRelationInput | PackagedStockOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PackagedStocks.
+     */
+    cursor?: PackagedStockWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PackagedStocks from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PackagedStocks.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PackagedStocks.
+     */
+    distinct?: PackagedStockScalarFieldEnum | PackagedStockScalarFieldEnum[]
+  }
+
+  /**
+   * PackagedStock findMany
+   */
+  export type PackagedStockFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockInclude<ExtArgs> | null
+    /**
+     * Filter, which PackagedStocks to fetch.
+     */
+    where?: PackagedStockWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PackagedStocks to fetch.
+     */
+    orderBy?: PackagedStockOrderByWithRelationInput | PackagedStockOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PackagedStocks.
+     */
+    cursor?: PackagedStockWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PackagedStocks from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PackagedStocks.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PackagedStocks.
+     */
+    distinct?: PackagedStockScalarFieldEnum | PackagedStockScalarFieldEnum[]
+  }
+
+  /**
+   * PackagedStock create
+   */
+  export type PackagedStockCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockInclude<ExtArgs> | null
+    /**
+     * The data needed to create a PackagedStock.
+     */
+    data: XOR<PackagedStockCreateInput, PackagedStockUncheckedCreateInput>
+  }
+
+  /**
+   * PackagedStock createMany
+   */
+  export type PackagedStockCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PackagedStocks.
+     */
+    data: PackagedStockCreateManyInput | PackagedStockCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PackagedStock createManyAndReturn
+   */
+  export type PackagedStockCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * The data used to create many PackagedStocks.
+     */
+    data: PackagedStockCreateManyInput | PackagedStockCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PackagedStock update
+   */
+  export type PackagedStockUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockInclude<ExtArgs> | null
+    /**
+     * The data needed to update a PackagedStock.
+     */
+    data: XOR<PackagedStockUpdateInput, PackagedStockUncheckedUpdateInput>
+    /**
+     * Choose, which PackagedStock to update.
+     */
+    where: PackagedStockWhereUniqueInput
+  }
+
+  /**
+   * PackagedStock updateMany
+   */
+  export type PackagedStockUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PackagedStocks.
+     */
+    data: XOR<PackagedStockUpdateManyMutationInput, PackagedStockUncheckedUpdateManyInput>
+    /**
+     * Filter which PackagedStocks to update
+     */
+    where?: PackagedStockWhereInput
+    /**
+     * Limit how many PackagedStocks to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PackagedStock updateManyAndReturn
+   */
+  export type PackagedStockUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * The data used to update PackagedStocks.
+     */
+    data: XOR<PackagedStockUpdateManyMutationInput, PackagedStockUncheckedUpdateManyInput>
+    /**
+     * Filter which PackagedStocks to update
+     */
+    where?: PackagedStockWhereInput
+    /**
+     * Limit how many PackagedStocks to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PackagedStock upsert
+   */
+  export type PackagedStockUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockInclude<ExtArgs> | null
+    /**
+     * The filter to search for the PackagedStock to update in case it exists.
+     */
+    where: PackagedStockWhereUniqueInput
+    /**
+     * In case the PackagedStock found by the `where` argument doesn't exist, create a new PackagedStock with this data.
+     */
+    create: XOR<PackagedStockCreateInput, PackagedStockUncheckedCreateInput>
+    /**
+     * In case the PackagedStock was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PackagedStockUpdateInput, PackagedStockUncheckedUpdateInput>
+  }
+
+  /**
+   * PackagedStock delete
+   */
+  export type PackagedStockDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockInclude<ExtArgs> | null
+    /**
+     * Filter which PackagedStock to delete.
+     */
+    where: PackagedStockWhereUniqueInput
+  }
+
+  /**
+   * PackagedStock deleteMany
+   */
+  export type PackagedStockDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PackagedStocks to delete
+     */
+    where?: PackagedStockWhereInput
+    /**
+     * Limit how many PackagedStocks to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PackagedStock without action
+   */
+  export type PackagedStockDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagedStock
+     */
+    select?: PackagedStockSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagedStock
+     */
+    omit?: PackagedStockOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagedStockInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Model BoutiqueColorCount
    */
 
@@ -9400,7 +10973,6 @@ export namespace Prisma {
     shelfStockId: string | null
     color: string | null
     pairCount: number | null
-    updatedAt: Date | null
   }
 
   export type BoutiqueColorCountMaxAggregateOutputType = {
@@ -9408,7 +10980,6 @@ export namespace Prisma {
     shelfStockId: string | null
     color: string | null
     pairCount: number | null
-    updatedAt: Date | null
   }
 
   export type BoutiqueColorCountCountAggregateOutputType = {
@@ -9416,7 +10987,6 @@ export namespace Prisma {
     shelfStockId: number
     color: number
     pairCount: number
-    updatedAt: number
     _all: number
   }
 
@@ -9434,7 +11004,6 @@ export namespace Prisma {
     shelfStockId?: true
     color?: true
     pairCount?: true
-    updatedAt?: true
   }
 
   export type BoutiqueColorCountMaxAggregateInputType = {
@@ -9442,7 +11011,6 @@ export namespace Prisma {
     shelfStockId?: true
     color?: true
     pairCount?: true
-    updatedAt?: true
   }
 
   export type BoutiqueColorCountCountAggregateInputType = {
@@ -9450,7 +11018,6 @@ export namespace Prisma {
     shelfStockId?: true
     color?: true
     pairCount?: true
-    updatedAt?: true
     _all?: true
   }
 
@@ -9545,7 +11112,6 @@ export namespace Prisma {
     shelfStockId: string
     color: string
     pairCount: number
-    updatedAt: Date
     _count: BoutiqueColorCountCountAggregateOutputType | null
     _avg: BoutiqueColorCountAvgAggregateOutputType | null
     _sum: BoutiqueColorCountSumAggregateOutputType | null
@@ -9572,7 +11138,6 @@ export namespace Prisma {
     shelfStockId?: boolean
     color?: boolean
     pairCount?: boolean
-    updatedAt?: boolean
     shelfStock?: boolean | ShelfStockDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["boutiqueColorCount"]>
 
@@ -9581,7 +11146,6 @@ export namespace Prisma {
     shelfStockId?: boolean
     color?: boolean
     pairCount?: boolean
-    updatedAt?: boolean
     shelfStock?: boolean | ShelfStockDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["boutiqueColorCount"]>
 
@@ -9590,7 +11154,6 @@ export namespace Prisma {
     shelfStockId?: boolean
     color?: boolean
     pairCount?: boolean
-    updatedAt?: boolean
     shelfStock?: boolean | ShelfStockDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["boutiqueColorCount"]>
 
@@ -9599,10 +11162,9 @@ export namespace Prisma {
     shelfStockId?: boolean
     color?: boolean
     pairCount?: boolean
-    updatedAt?: boolean
   }
 
-  export type BoutiqueColorCountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "shelfStockId" | "color" | "pairCount" | "updatedAt", ExtArgs["result"]["boutiqueColorCount"]>
+  export type BoutiqueColorCountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "shelfStockId" | "color" | "pairCount", ExtArgs["result"]["boutiqueColorCount"]>
   export type BoutiqueColorCountInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     shelfStock?: boolean | ShelfStockDefaultArgs<ExtArgs>
   }
@@ -9623,7 +11185,6 @@ export namespace Prisma {
       shelfStockId: string
       color: string
       pairCount: number
-      updatedAt: Date
     }, ExtArgs["result"]["boutiqueColorCount"]>
     composites: {}
   }
@@ -10052,7 +11613,6 @@ export namespace Prisma {
     readonly shelfStockId: FieldRef<"BoutiqueColorCount", 'String'>
     readonly color: FieldRef<"BoutiqueColorCount", 'String'>
     readonly pairCount: FieldRef<"BoutiqueColorCount", 'Int'>
-    readonly updatedAt: FieldRef<"BoutiqueColorCount", 'DateTime'>
   }
     
 
@@ -10473,2259 +12033,6 @@ export namespace Prisma {
 
 
   /**
-   * Model Shipment
-   */
-
-  export type AggregateShipment = {
-    _count: ShipmentCountAggregateOutputType | null
-    _min: ShipmentMinAggregateOutputType | null
-    _max: ShipmentMaxAggregateOutputType | null
-  }
-
-  export type ShipmentMinAggregateOutputType = {
-    id: string | null
-    productId: string | null
-    locationId: string | null
-    packagingUnitId: string | null
-    status: $Enums.ShipmentStatus | null
-    reference: string | null
-    receivedBy: string | null
-    receivedAt: Date | null
-    notes: string | null
-  }
-
-  export type ShipmentMaxAggregateOutputType = {
-    id: string | null
-    productId: string | null
-    locationId: string | null
-    packagingUnitId: string | null
-    status: $Enums.ShipmentStatus | null
-    reference: string | null
-    receivedBy: string | null
-    receivedAt: Date | null
-    notes: string | null
-  }
-
-  export type ShipmentCountAggregateOutputType = {
-    id: number
-    productId: number
-    locationId: number
-    packagingUnitId: number
-    status: number
-    reference: number
-    receivedBy: number
-    receivedAt: number
-    notes: number
-    _all: number
-  }
-
-
-  export type ShipmentMinAggregateInputType = {
-    id?: true
-    productId?: true
-    locationId?: true
-    packagingUnitId?: true
-    status?: true
-    reference?: true
-    receivedBy?: true
-    receivedAt?: true
-    notes?: true
-  }
-
-  export type ShipmentMaxAggregateInputType = {
-    id?: true
-    productId?: true
-    locationId?: true
-    packagingUnitId?: true
-    status?: true
-    reference?: true
-    receivedBy?: true
-    receivedAt?: true
-    notes?: true
-  }
-
-  export type ShipmentCountAggregateInputType = {
-    id?: true
-    productId?: true
-    locationId?: true
-    packagingUnitId?: true
-    status?: true
-    reference?: true
-    receivedBy?: true
-    receivedAt?: true
-    notes?: true
-    _all?: true
-  }
-
-  export type ShipmentAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which Shipment to aggregate.
-     */
-    where?: ShipmentWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of Shipments to fetch.
-     */
-    orderBy?: ShipmentOrderByWithRelationInput | ShipmentOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the start position
-     */
-    cursor?: ShipmentWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` Shipments from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` Shipments.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Count returned Shipments
-    **/
-    _count?: true | ShipmentCountAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the minimum value
-    **/
-    _min?: ShipmentMinAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the maximum value
-    **/
-    _max?: ShipmentMaxAggregateInputType
-  }
-
-  export type GetShipmentAggregateType<T extends ShipmentAggregateArgs> = {
-        [P in keyof T & keyof AggregateShipment]: P extends '_count' | 'count'
-      ? T[P] extends true
-        ? number
-        : GetScalarType<T[P], AggregateShipment[P]>
-      : GetScalarType<T[P], AggregateShipment[P]>
-  }
-
-
-
-
-  export type ShipmentGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: ShipmentWhereInput
-    orderBy?: ShipmentOrderByWithAggregationInput | ShipmentOrderByWithAggregationInput[]
-    by: ShipmentScalarFieldEnum[] | ShipmentScalarFieldEnum
-    having?: ShipmentScalarWhereWithAggregatesInput
-    take?: number
-    skip?: number
-    _count?: ShipmentCountAggregateInputType | true
-    _min?: ShipmentMinAggregateInputType
-    _max?: ShipmentMaxAggregateInputType
-  }
-
-  export type ShipmentGroupByOutputType = {
-    id: string
-    productId: string
-    locationId: string
-    packagingUnitId: string
-    status: $Enums.ShipmentStatus
-    reference: string | null
-    receivedBy: string
-    receivedAt: Date
-    notes: string | null
-    _count: ShipmentCountAggregateOutputType | null
-    _min: ShipmentMinAggregateOutputType | null
-    _max: ShipmentMaxAggregateOutputType | null
-  }
-
-  type GetShipmentGroupByPayload<T extends ShipmentGroupByArgs> = Prisma.PrismaPromise<
-    Array<
-      PickEnumerable<ShipmentGroupByOutputType, T['by']> &
-        {
-          [P in ((keyof T) & (keyof ShipmentGroupByOutputType))]: P extends '_count'
-            ? T[P] extends boolean
-              ? number
-              : GetScalarType<T[P], ShipmentGroupByOutputType[P]>
-            : GetScalarType<T[P], ShipmentGroupByOutputType[P]>
-        }
-      >
-    >
-
-
-  export type ShipmentSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    productId?: boolean
-    locationId?: boolean
-    packagingUnitId?: boolean
-    status?: boolean
-    reference?: boolean
-    receivedBy?: boolean
-    receivedAt?: boolean
-    notes?: boolean
-    product?: boolean | ProductDefaultArgs<ExtArgs>
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    packagingUnit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-    lines?: boolean | Shipment$linesArgs<ExtArgs>
-    _count?: boolean | ShipmentCountOutputTypeDefaultArgs<ExtArgs>
-  }, ExtArgs["result"]["shipment"]>
-
-  export type ShipmentSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    productId?: boolean
-    locationId?: boolean
-    packagingUnitId?: boolean
-    status?: boolean
-    reference?: boolean
-    receivedBy?: boolean
-    receivedAt?: boolean
-    notes?: boolean
-    product?: boolean | ProductDefaultArgs<ExtArgs>
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    packagingUnit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-  }, ExtArgs["result"]["shipment"]>
-
-  export type ShipmentSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    productId?: boolean
-    locationId?: boolean
-    packagingUnitId?: boolean
-    status?: boolean
-    reference?: boolean
-    receivedBy?: boolean
-    receivedAt?: boolean
-    notes?: boolean
-    product?: boolean | ProductDefaultArgs<ExtArgs>
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    packagingUnit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-  }, ExtArgs["result"]["shipment"]>
-
-  export type ShipmentSelectScalar = {
-    id?: boolean
-    productId?: boolean
-    locationId?: boolean
-    packagingUnitId?: boolean
-    status?: boolean
-    reference?: boolean
-    receivedBy?: boolean
-    receivedAt?: boolean
-    notes?: boolean
-  }
-
-  export type ShipmentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "locationId" | "packagingUnitId" | "status" | "reference" | "receivedBy" | "receivedAt" | "notes", ExtArgs["result"]["shipment"]>
-  export type ShipmentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    product?: boolean | ProductDefaultArgs<ExtArgs>
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    packagingUnit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-    lines?: boolean | Shipment$linesArgs<ExtArgs>
-    _count?: boolean | ShipmentCountOutputTypeDefaultArgs<ExtArgs>
-  }
-  export type ShipmentIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    product?: boolean | ProductDefaultArgs<ExtArgs>
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    packagingUnit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-  }
-  export type ShipmentIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    product?: boolean | ProductDefaultArgs<ExtArgs>
-    location?: boolean | StockLocationDefaultArgs<ExtArgs>
-    packagingUnit?: boolean | PackagingUnitDefaultArgs<ExtArgs>
-  }
-
-  export type $ShipmentPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    name: "Shipment"
-    objects: {
-      product: Prisma.$ProductPayload<ExtArgs>
-      location: Prisma.$StockLocationPayload<ExtArgs>
-      packagingUnit: Prisma.$PackagingUnitPayload<ExtArgs>
-      lines: Prisma.$ShipmentLinePayload<ExtArgs>[]
-    }
-    scalars: $Extensions.GetPayloadResult<{
-      id: string
-      productId: string
-      locationId: string
-      packagingUnitId: string
-      status: $Enums.ShipmentStatus
-      reference: string | null
-      receivedBy: string
-      receivedAt: Date
-      notes: string | null
-    }, ExtArgs["result"]["shipment"]>
-    composites: {}
-  }
-
-  type ShipmentGetPayload<S extends boolean | null | undefined | ShipmentDefaultArgs> = $Result.GetResult<Prisma.$ShipmentPayload, S>
-
-  type ShipmentCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
-    Omit<ShipmentFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
-      select?: ShipmentCountAggregateInputType | true
-    }
-
-  export interface ShipmentDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
-    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Shipment'], meta: { name: 'Shipment' } }
-    /**
-     * Find zero or one Shipment that matches the filter.
-     * @param {ShipmentFindUniqueArgs} args - Arguments to find a Shipment
-     * @example
-     * // Get one Shipment
-     * const shipment = await prisma.shipment.findUnique({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUnique<T extends ShipmentFindUniqueArgs>(args: SelectSubset<T, ShipmentFindUniqueArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find one Shipment that matches the filter or throw an error with `error.code='P2025'`
-     * if no matches were found.
-     * @param {ShipmentFindUniqueOrThrowArgs} args - Arguments to find a Shipment
-     * @example
-     * // Get one Shipment
-     * const shipment = await prisma.shipment.findUniqueOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUniqueOrThrow<T extends ShipmentFindUniqueOrThrowArgs>(args: SelectSubset<T, ShipmentFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first Shipment that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentFindFirstArgs} args - Arguments to find a Shipment
-     * @example
-     * // Get one Shipment
-     * const shipment = await prisma.shipment.findFirst({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirst<T extends ShipmentFindFirstArgs>(args?: SelectSubset<T, ShipmentFindFirstArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first Shipment that matches the filter or
-     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentFindFirstOrThrowArgs} args - Arguments to find a Shipment
-     * @example
-     * // Get one Shipment
-     * const shipment = await prisma.shipment.findFirstOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirstOrThrow<T extends ShipmentFindFirstOrThrowArgs>(args?: SelectSubset<T, ShipmentFindFirstOrThrowArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find zero or more Shipments that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentFindManyArgs} args - Arguments to filter and select certain fields only.
-     * @example
-     * // Get all Shipments
-     * const shipments = await prisma.shipment.findMany()
-     * 
-     * // Get first 10 Shipments
-     * const shipments = await prisma.shipment.findMany({ take: 10 })
-     * 
-     * // Only select the `id`
-     * const shipmentWithIdOnly = await prisma.shipment.findMany({ select: { id: true } })
-     * 
-     */
-    findMany<T extends ShipmentFindManyArgs>(args?: SelectSubset<T, ShipmentFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
-
-    /**
-     * Create a Shipment.
-     * @param {ShipmentCreateArgs} args - Arguments to create a Shipment.
-     * @example
-     * // Create one Shipment
-     * const Shipment = await prisma.shipment.create({
-     *   data: {
-     *     // ... data to create a Shipment
-     *   }
-     * })
-     * 
-     */
-    create<T extends ShipmentCreateArgs>(args: SelectSubset<T, ShipmentCreateArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Create many Shipments.
-     * @param {ShipmentCreateManyArgs} args - Arguments to create many Shipments.
-     * @example
-     * // Create many Shipments
-     * const shipment = await prisma.shipment.createMany({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     *     
-     */
-    createMany<T extends ShipmentCreateManyArgs>(args?: SelectSubset<T, ShipmentCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Create many Shipments and returns the data saved in the database.
-     * @param {ShipmentCreateManyAndReturnArgs} args - Arguments to create many Shipments.
-     * @example
-     * // Create many Shipments
-     * const shipment = await prisma.shipment.createManyAndReturn({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * 
-     * // Create many Shipments and only return the `id`
-     * const shipmentWithIdOnly = await prisma.shipment.createManyAndReturn({
-     *   select: { id: true },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * 
-     */
-    createManyAndReturn<T extends ShipmentCreateManyAndReturnArgs>(args?: SelectSubset<T, ShipmentCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
-
-    /**
-     * Delete a Shipment.
-     * @param {ShipmentDeleteArgs} args - Arguments to delete one Shipment.
-     * @example
-     * // Delete one Shipment
-     * const Shipment = await prisma.shipment.delete({
-     *   where: {
-     *     // ... filter to delete one Shipment
-     *   }
-     * })
-     * 
-     */
-    delete<T extends ShipmentDeleteArgs>(args: SelectSubset<T, ShipmentDeleteArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Update one Shipment.
-     * @param {ShipmentUpdateArgs} args - Arguments to update one Shipment.
-     * @example
-     * // Update one Shipment
-     * const shipment = await prisma.shipment.update({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    update<T extends ShipmentUpdateArgs>(args: SelectSubset<T, ShipmentUpdateArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Delete zero or more Shipments.
-     * @param {ShipmentDeleteManyArgs} args - Arguments to filter Shipments to delete.
-     * @example
-     * // Delete a few Shipments
-     * const { count } = await prisma.shipment.deleteMany({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     * 
-     */
-    deleteMany<T extends ShipmentDeleteManyArgs>(args?: SelectSubset<T, ShipmentDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more Shipments.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentUpdateManyArgs} args - Arguments to update one or more rows.
-     * @example
-     * // Update many Shipments
-     * const shipment = await prisma.shipment.updateMany({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    updateMany<T extends ShipmentUpdateManyArgs>(args: SelectSubset<T, ShipmentUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more Shipments and returns the data updated in the database.
-     * @param {ShipmentUpdateManyAndReturnArgs} args - Arguments to update many Shipments.
-     * @example
-     * // Update many Shipments
-     * const shipment = await prisma.shipment.updateManyAndReturn({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * 
-     * // Update zero or more Shipments and only return the `id`
-     * const shipmentWithIdOnly = await prisma.shipment.updateManyAndReturn({
-     *   select: { id: true },
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * 
-     */
-    updateManyAndReturn<T extends ShipmentUpdateManyAndReturnArgs>(args: SelectSubset<T, ShipmentUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
-
-    /**
-     * Create or update one Shipment.
-     * @param {ShipmentUpsertArgs} args - Arguments to update or create a Shipment.
-     * @example
-     * // Update or create a Shipment
-     * const shipment = await prisma.shipment.upsert({
-     *   create: {
-     *     // ... data to create a Shipment
-     *   },
-     *   update: {
-     *     // ... in case it already exists, update
-     *   },
-     *   where: {
-     *     // ... the filter for the Shipment we want to update
-     *   }
-     * })
-     */
-    upsert<T extends ShipmentUpsertArgs>(args: SelectSubset<T, ShipmentUpsertArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-
-    /**
-     * Count the number of Shipments.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentCountArgs} args - Arguments to filter Shipments to count.
-     * @example
-     * // Count the number of Shipments
-     * const count = await prisma.shipment.count({
-     *   where: {
-     *     // ... the filter for the Shipments we want to count
-     *   }
-     * })
-    **/
-    count<T extends ShipmentCountArgs>(
-      args?: Subset<T, ShipmentCountArgs>,
-    ): Prisma.PrismaPromise<
-      T extends $Utils.Record<'select', any>
-        ? T['select'] extends true
-          ? number
-          : GetScalarType<T['select'], ShipmentCountAggregateOutputType>
-        : number
-    >
-
-    /**
-     * Allows you to perform aggregations operations on a Shipment.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
-     * @example
-     * // Ordered by age ascending
-     * // Where email contains prisma.io
-     * // Limited to the 10 users
-     * const aggregations = await prisma.user.aggregate({
-     *   _avg: {
-     *     age: true,
-     *   },
-     *   where: {
-     *     email: {
-     *       contains: "prisma.io",
-     *     },
-     *   },
-     *   orderBy: {
-     *     age: "asc",
-     *   },
-     *   take: 10,
-     * })
-    **/
-    aggregate<T extends ShipmentAggregateArgs>(args: Subset<T, ShipmentAggregateArgs>): Prisma.PrismaPromise<GetShipmentAggregateType<T>>
-
-    /**
-     * Group by Shipment.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentGroupByArgs} args - Group by arguments.
-     * @example
-     * // Group by city, order by createdAt, get count
-     * const result = await prisma.user.groupBy({
-     *   by: ['city', 'createdAt'],
-     *   orderBy: {
-     *     createdAt: true
-     *   },
-     *   _count: {
-     *     _all: true
-     *   },
-     * })
-     * 
-    **/
-    groupBy<
-      T extends ShipmentGroupByArgs,
-      HasSelectOrTake extends Or<
-        Extends<'skip', Keys<T>>,
-        Extends<'take', Keys<T>>
-      >,
-      OrderByArg extends True extends HasSelectOrTake
-        ? { orderBy: ShipmentGroupByArgs['orderBy'] }
-        : { orderBy?: ShipmentGroupByArgs['orderBy'] },
-      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
-      ByFields extends MaybeTupleToUnion<T['by']>,
-      ByValid extends Has<ByFields, OrderFields>,
-      HavingFields extends GetHavingFields<T['having']>,
-      HavingValid extends Has<ByFields, HavingFields>,
-      ByEmpty extends T['by'] extends never[] ? True : False,
-      InputErrors extends ByEmpty extends True
-      ? `Error: "by" must not be empty.`
-      : HavingValid extends False
-      ? {
-          [P in HavingFields]: P extends ByFields
-            ? never
-            : P extends string
-            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
-            : [
-                Error,
-                'Field ',
-                P,
-                ` in "having" needs to be provided in "by"`,
-              ]
-        }[HavingFields]
-      : 'take' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "take", you also need to provide "orderBy"'
-      : 'skip' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "skip", you also need to provide "orderBy"'
-      : ByValid extends True
-      ? {}
-      : {
-          [P in OrderFields]: P extends ByFields
-            ? never
-            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-        }[OrderFields]
-    >(args: SubsetIntersection<T, ShipmentGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetShipmentGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
-  /**
-   * Fields of the Shipment model
-   */
-  readonly fields: ShipmentFieldRefs;
-  }
-
-  /**
-   * The delegate class that acts as a "Promise-like" for Shipment.
-   * Why is this prefixed with `Prisma__`?
-   * Because we want to prevent naming conflicts as mentioned in
-   * https://github.com/prisma/prisma-client-js/issues/707
-   */
-  export interface Prisma__ShipmentClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
-    readonly [Symbol.toStringTag]: "PrismaPromise"
-    product<T extends ProductDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductDefaultArgs<ExtArgs>>): Prisma__ProductClient<$Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    location<T extends StockLocationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StockLocationDefaultArgs<ExtArgs>>): Prisma__StockLocationClient<$Result.GetResult<Prisma.$StockLocationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    packagingUnit<T extends PackagingUnitDefaultArgs<ExtArgs> = {}>(args?: Subset<T, PackagingUnitDefaultArgs<ExtArgs>>): Prisma__PackagingUnitClient<$Result.GetResult<Prisma.$PackagingUnitPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    lines<T extends Shipment$linesArgs<ExtArgs> = {}>(args?: Subset<T, Shipment$linesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-    /**
-     * Attaches callbacks for the resolution and/or rejection of the Promise.
-     * @param onfulfilled The callback to execute when the Promise is resolved.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of which ever callback is executed.
-     */
-    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
-    /**
-     * Attaches a callback for only the rejection of the Promise.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of the callback.
-     */
-    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
-    /**
-     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
-     * resolved value cannot be modified from the callback.
-     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
-     * @returns A Promise for the completion of the callback.
-     */
-    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
-  }
-
-
-
-
-  /**
-   * Fields of the Shipment model
-   */
-  interface ShipmentFieldRefs {
-    readonly id: FieldRef<"Shipment", 'String'>
-    readonly productId: FieldRef<"Shipment", 'String'>
-    readonly locationId: FieldRef<"Shipment", 'String'>
-    readonly packagingUnitId: FieldRef<"Shipment", 'String'>
-    readonly status: FieldRef<"Shipment", 'ShipmentStatus'>
-    readonly reference: FieldRef<"Shipment", 'String'>
-    readonly receivedBy: FieldRef<"Shipment", 'String'>
-    readonly receivedAt: FieldRef<"Shipment", 'DateTime'>
-    readonly notes: FieldRef<"Shipment", 'String'>
-  }
-    
-
-  // Custom InputTypes
-  /**
-   * Shipment findUnique
-   */
-  export type ShipmentFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentInclude<ExtArgs> | null
-    /**
-     * Filter, which Shipment to fetch.
-     */
-    where: ShipmentWhereUniqueInput
-  }
-
-  /**
-   * Shipment findUniqueOrThrow
-   */
-  export type ShipmentFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentInclude<ExtArgs> | null
-    /**
-     * Filter, which Shipment to fetch.
-     */
-    where: ShipmentWhereUniqueInput
-  }
-
-  /**
-   * Shipment findFirst
-   */
-  export type ShipmentFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentInclude<ExtArgs> | null
-    /**
-     * Filter, which Shipment to fetch.
-     */
-    where?: ShipmentWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of Shipments to fetch.
-     */
-    orderBy?: ShipmentOrderByWithRelationInput | ShipmentOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for Shipments.
-     */
-    cursor?: ShipmentWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` Shipments from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` Shipments.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of Shipments.
-     */
-    distinct?: ShipmentScalarFieldEnum | ShipmentScalarFieldEnum[]
-  }
-
-  /**
-   * Shipment findFirstOrThrow
-   */
-  export type ShipmentFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentInclude<ExtArgs> | null
-    /**
-     * Filter, which Shipment to fetch.
-     */
-    where?: ShipmentWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of Shipments to fetch.
-     */
-    orderBy?: ShipmentOrderByWithRelationInput | ShipmentOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for Shipments.
-     */
-    cursor?: ShipmentWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` Shipments from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` Shipments.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of Shipments.
-     */
-    distinct?: ShipmentScalarFieldEnum | ShipmentScalarFieldEnum[]
-  }
-
-  /**
-   * Shipment findMany
-   */
-  export type ShipmentFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentInclude<ExtArgs> | null
-    /**
-     * Filter, which Shipments to fetch.
-     */
-    where?: ShipmentWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of Shipments to fetch.
-     */
-    orderBy?: ShipmentOrderByWithRelationInput | ShipmentOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for listing Shipments.
-     */
-    cursor?: ShipmentWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` Shipments from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` Shipments.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of Shipments.
-     */
-    distinct?: ShipmentScalarFieldEnum | ShipmentScalarFieldEnum[]
-  }
-
-  /**
-   * Shipment create
-   */
-  export type ShipmentCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentInclude<ExtArgs> | null
-    /**
-     * The data needed to create a Shipment.
-     */
-    data: XOR<ShipmentCreateInput, ShipmentUncheckedCreateInput>
-  }
-
-  /**
-   * Shipment createMany
-   */
-  export type ShipmentCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to create many Shipments.
-     */
-    data: ShipmentCreateManyInput | ShipmentCreateManyInput[]
-    skipDuplicates?: boolean
-  }
-
-  /**
-   * Shipment createManyAndReturn
-   */
-  export type ShipmentCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelectCreateManyAndReturn<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * The data used to create many Shipments.
-     */
-    data: ShipmentCreateManyInput | ShipmentCreateManyInput[]
-    skipDuplicates?: boolean
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentIncludeCreateManyAndReturn<ExtArgs> | null
-  }
-
-  /**
-   * Shipment update
-   */
-  export type ShipmentUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentInclude<ExtArgs> | null
-    /**
-     * The data needed to update a Shipment.
-     */
-    data: XOR<ShipmentUpdateInput, ShipmentUncheckedUpdateInput>
-    /**
-     * Choose, which Shipment to update.
-     */
-    where: ShipmentWhereUniqueInput
-  }
-
-  /**
-   * Shipment updateMany
-   */
-  export type ShipmentUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to update Shipments.
-     */
-    data: XOR<ShipmentUpdateManyMutationInput, ShipmentUncheckedUpdateManyInput>
-    /**
-     * Filter which Shipments to update
-     */
-    where?: ShipmentWhereInput
-    /**
-     * Limit how many Shipments to update.
-     */
-    limit?: number
-  }
-
-  /**
-   * Shipment updateManyAndReturn
-   */
-  export type ShipmentUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelectUpdateManyAndReturn<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * The data used to update Shipments.
-     */
-    data: XOR<ShipmentUpdateManyMutationInput, ShipmentUncheckedUpdateManyInput>
-    /**
-     * Filter which Shipments to update
-     */
-    where?: ShipmentWhereInput
-    /**
-     * Limit how many Shipments to update.
-     */
-    limit?: number
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentIncludeUpdateManyAndReturn<ExtArgs> | null
-  }
-
-  /**
-   * Shipment upsert
-   */
-  export type ShipmentUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentInclude<ExtArgs> | null
-    /**
-     * The filter to search for the Shipment to update in case it exists.
-     */
-    where: ShipmentWhereUniqueInput
-    /**
-     * In case the Shipment found by the `where` argument doesn't exist, create a new Shipment with this data.
-     */
-    create: XOR<ShipmentCreateInput, ShipmentUncheckedCreateInput>
-    /**
-     * In case the Shipment was found with the provided `where` argument, update it with this data.
-     */
-    update: XOR<ShipmentUpdateInput, ShipmentUncheckedUpdateInput>
-  }
-
-  /**
-   * Shipment delete
-   */
-  export type ShipmentDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentInclude<ExtArgs> | null
-    /**
-     * Filter which Shipment to delete.
-     */
-    where: ShipmentWhereUniqueInput
-  }
-
-  /**
-   * Shipment deleteMany
-   */
-  export type ShipmentDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which Shipments to delete
-     */
-    where?: ShipmentWhereInput
-    /**
-     * Limit how many Shipments to delete.
-     */
-    limit?: number
-  }
-
-  /**
-   * Shipment.lines
-   */
-  export type Shipment$linesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineInclude<ExtArgs> | null
-    where?: ShipmentLineWhereInput
-    orderBy?: ShipmentLineOrderByWithRelationInput | ShipmentLineOrderByWithRelationInput[]
-    cursor?: ShipmentLineWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: ShipmentLineScalarFieldEnum | ShipmentLineScalarFieldEnum[]
-  }
-
-  /**
-   * Shipment without action
-   */
-  export type ShipmentDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Shipment
-     */
-    select?: ShipmentSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Shipment
-     */
-    omit?: ShipmentOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentInclude<ExtArgs> | null
-  }
-
-
-  /**
-   * Model ShipmentLine
-   */
-
-  export type AggregateShipmentLine = {
-    _count: ShipmentLineCountAggregateOutputType | null
-    _avg: ShipmentLineAvgAggregateOutputType | null
-    _sum: ShipmentLineSumAggregateOutputType | null
-    _min: ShipmentLineMinAggregateOutputType | null
-    _max: ShipmentLineMaxAggregateOutputType | null
-  }
-
-  export type ShipmentLineAvgAggregateOutputType = {
-    pairCount: number | null
-  }
-
-  export type ShipmentLineSumAggregateOutputType = {
-    pairCount: number | null
-  }
-
-  export type ShipmentLineMinAggregateOutputType = {
-    id: string | null
-    shipmentId: string | null
-    variantId: string | null
-    pairCount: number | null
-  }
-
-  export type ShipmentLineMaxAggregateOutputType = {
-    id: string | null
-    shipmentId: string | null
-    variantId: string | null
-    pairCount: number | null
-  }
-
-  export type ShipmentLineCountAggregateOutputType = {
-    id: number
-    shipmentId: number
-    variantId: number
-    pairCount: number
-    _all: number
-  }
-
-
-  export type ShipmentLineAvgAggregateInputType = {
-    pairCount?: true
-  }
-
-  export type ShipmentLineSumAggregateInputType = {
-    pairCount?: true
-  }
-
-  export type ShipmentLineMinAggregateInputType = {
-    id?: true
-    shipmentId?: true
-    variantId?: true
-    pairCount?: true
-  }
-
-  export type ShipmentLineMaxAggregateInputType = {
-    id?: true
-    shipmentId?: true
-    variantId?: true
-    pairCount?: true
-  }
-
-  export type ShipmentLineCountAggregateInputType = {
-    id?: true
-    shipmentId?: true
-    variantId?: true
-    pairCount?: true
-    _all?: true
-  }
-
-  export type ShipmentLineAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which ShipmentLine to aggregate.
-     */
-    where?: ShipmentLineWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of ShipmentLines to fetch.
-     */
-    orderBy?: ShipmentLineOrderByWithRelationInput | ShipmentLineOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the start position
-     */
-    cursor?: ShipmentLineWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` ShipmentLines from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` ShipmentLines.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Count returned ShipmentLines
-    **/
-    _count?: true | ShipmentLineCountAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to average
-    **/
-    _avg?: ShipmentLineAvgAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to sum
-    **/
-    _sum?: ShipmentLineSumAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the minimum value
-    **/
-    _min?: ShipmentLineMinAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the maximum value
-    **/
-    _max?: ShipmentLineMaxAggregateInputType
-  }
-
-  export type GetShipmentLineAggregateType<T extends ShipmentLineAggregateArgs> = {
-        [P in keyof T & keyof AggregateShipmentLine]: P extends '_count' | 'count'
-      ? T[P] extends true
-        ? number
-        : GetScalarType<T[P], AggregateShipmentLine[P]>
-      : GetScalarType<T[P], AggregateShipmentLine[P]>
-  }
-
-
-
-
-  export type ShipmentLineGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: ShipmentLineWhereInput
-    orderBy?: ShipmentLineOrderByWithAggregationInput | ShipmentLineOrderByWithAggregationInput[]
-    by: ShipmentLineScalarFieldEnum[] | ShipmentLineScalarFieldEnum
-    having?: ShipmentLineScalarWhereWithAggregatesInput
-    take?: number
-    skip?: number
-    _count?: ShipmentLineCountAggregateInputType | true
-    _avg?: ShipmentLineAvgAggregateInputType
-    _sum?: ShipmentLineSumAggregateInputType
-    _min?: ShipmentLineMinAggregateInputType
-    _max?: ShipmentLineMaxAggregateInputType
-  }
-
-  export type ShipmentLineGroupByOutputType = {
-    id: string
-    shipmentId: string
-    variantId: string
-    pairCount: number
-    _count: ShipmentLineCountAggregateOutputType | null
-    _avg: ShipmentLineAvgAggregateOutputType | null
-    _sum: ShipmentLineSumAggregateOutputType | null
-    _min: ShipmentLineMinAggregateOutputType | null
-    _max: ShipmentLineMaxAggregateOutputType | null
-  }
-
-  type GetShipmentLineGroupByPayload<T extends ShipmentLineGroupByArgs> = Prisma.PrismaPromise<
-    Array<
-      PickEnumerable<ShipmentLineGroupByOutputType, T['by']> &
-        {
-          [P in ((keyof T) & (keyof ShipmentLineGroupByOutputType))]: P extends '_count'
-            ? T[P] extends boolean
-              ? number
-              : GetScalarType<T[P], ShipmentLineGroupByOutputType[P]>
-            : GetScalarType<T[P], ShipmentLineGroupByOutputType[P]>
-        }
-      >
-    >
-
-
-  export type ShipmentLineSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    shipmentId?: boolean
-    variantId?: boolean
-    pairCount?: boolean
-    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-  }, ExtArgs["result"]["shipmentLine"]>
-
-  export type ShipmentLineSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    shipmentId?: boolean
-    variantId?: boolean
-    pairCount?: boolean
-    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-  }, ExtArgs["result"]["shipmentLine"]>
-
-  export type ShipmentLineSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    shipmentId?: boolean
-    variantId?: boolean
-    pairCount?: boolean
-    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-  }, ExtArgs["result"]["shipmentLine"]>
-
-  export type ShipmentLineSelectScalar = {
-    id?: boolean
-    shipmentId?: boolean
-    variantId?: boolean
-    pairCount?: boolean
-  }
-
-  export type ShipmentLineOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "shipmentId" | "variantId" | "pairCount", ExtArgs["result"]["shipmentLine"]>
-  export type ShipmentLineInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-  }
-  export type ShipmentLineIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-  }
-  export type ShipmentLineIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
-    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
-  }
-
-  export type $ShipmentLinePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    name: "ShipmentLine"
-    objects: {
-      shipment: Prisma.$ShipmentPayload<ExtArgs>
-      variant: Prisma.$ProductVariantPayload<ExtArgs>
-    }
-    scalars: $Extensions.GetPayloadResult<{
-      id: string
-      shipmentId: string
-      variantId: string
-      pairCount: number
-    }, ExtArgs["result"]["shipmentLine"]>
-    composites: {}
-  }
-
-  type ShipmentLineGetPayload<S extends boolean | null | undefined | ShipmentLineDefaultArgs> = $Result.GetResult<Prisma.$ShipmentLinePayload, S>
-
-  type ShipmentLineCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
-    Omit<ShipmentLineFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
-      select?: ShipmentLineCountAggregateInputType | true
-    }
-
-  export interface ShipmentLineDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
-    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ShipmentLine'], meta: { name: 'ShipmentLine' } }
-    /**
-     * Find zero or one ShipmentLine that matches the filter.
-     * @param {ShipmentLineFindUniqueArgs} args - Arguments to find a ShipmentLine
-     * @example
-     * // Get one ShipmentLine
-     * const shipmentLine = await prisma.shipmentLine.findUnique({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUnique<T extends ShipmentLineFindUniqueArgs>(args: SelectSubset<T, ShipmentLineFindUniqueArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find one ShipmentLine that matches the filter or throw an error with `error.code='P2025'`
-     * if no matches were found.
-     * @param {ShipmentLineFindUniqueOrThrowArgs} args - Arguments to find a ShipmentLine
-     * @example
-     * // Get one ShipmentLine
-     * const shipmentLine = await prisma.shipmentLine.findUniqueOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUniqueOrThrow<T extends ShipmentLineFindUniqueOrThrowArgs>(args: SelectSubset<T, ShipmentLineFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first ShipmentLine that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentLineFindFirstArgs} args - Arguments to find a ShipmentLine
-     * @example
-     * // Get one ShipmentLine
-     * const shipmentLine = await prisma.shipmentLine.findFirst({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirst<T extends ShipmentLineFindFirstArgs>(args?: SelectSubset<T, ShipmentLineFindFirstArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first ShipmentLine that matches the filter or
-     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentLineFindFirstOrThrowArgs} args - Arguments to find a ShipmentLine
-     * @example
-     * // Get one ShipmentLine
-     * const shipmentLine = await prisma.shipmentLine.findFirstOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirstOrThrow<T extends ShipmentLineFindFirstOrThrowArgs>(args?: SelectSubset<T, ShipmentLineFindFirstOrThrowArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find zero or more ShipmentLines that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentLineFindManyArgs} args - Arguments to filter and select certain fields only.
-     * @example
-     * // Get all ShipmentLines
-     * const shipmentLines = await prisma.shipmentLine.findMany()
-     * 
-     * // Get first 10 ShipmentLines
-     * const shipmentLines = await prisma.shipmentLine.findMany({ take: 10 })
-     * 
-     * // Only select the `id`
-     * const shipmentLineWithIdOnly = await prisma.shipmentLine.findMany({ select: { id: true } })
-     * 
-     */
-    findMany<T extends ShipmentLineFindManyArgs>(args?: SelectSubset<T, ShipmentLineFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
-
-    /**
-     * Create a ShipmentLine.
-     * @param {ShipmentLineCreateArgs} args - Arguments to create a ShipmentLine.
-     * @example
-     * // Create one ShipmentLine
-     * const ShipmentLine = await prisma.shipmentLine.create({
-     *   data: {
-     *     // ... data to create a ShipmentLine
-     *   }
-     * })
-     * 
-     */
-    create<T extends ShipmentLineCreateArgs>(args: SelectSubset<T, ShipmentLineCreateArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Create many ShipmentLines.
-     * @param {ShipmentLineCreateManyArgs} args - Arguments to create many ShipmentLines.
-     * @example
-     * // Create many ShipmentLines
-     * const shipmentLine = await prisma.shipmentLine.createMany({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     *     
-     */
-    createMany<T extends ShipmentLineCreateManyArgs>(args?: SelectSubset<T, ShipmentLineCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Create many ShipmentLines and returns the data saved in the database.
-     * @param {ShipmentLineCreateManyAndReturnArgs} args - Arguments to create many ShipmentLines.
-     * @example
-     * // Create many ShipmentLines
-     * const shipmentLine = await prisma.shipmentLine.createManyAndReturn({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * 
-     * // Create many ShipmentLines and only return the `id`
-     * const shipmentLineWithIdOnly = await prisma.shipmentLine.createManyAndReturn({
-     *   select: { id: true },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * 
-     */
-    createManyAndReturn<T extends ShipmentLineCreateManyAndReturnArgs>(args?: SelectSubset<T, ShipmentLineCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
-
-    /**
-     * Delete a ShipmentLine.
-     * @param {ShipmentLineDeleteArgs} args - Arguments to delete one ShipmentLine.
-     * @example
-     * // Delete one ShipmentLine
-     * const ShipmentLine = await prisma.shipmentLine.delete({
-     *   where: {
-     *     // ... filter to delete one ShipmentLine
-     *   }
-     * })
-     * 
-     */
-    delete<T extends ShipmentLineDeleteArgs>(args: SelectSubset<T, ShipmentLineDeleteArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Update one ShipmentLine.
-     * @param {ShipmentLineUpdateArgs} args - Arguments to update one ShipmentLine.
-     * @example
-     * // Update one ShipmentLine
-     * const shipmentLine = await prisma.shipmentLine.update({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    update<T extends ShipmentLineUpdateArgs>(args: SelectSubset<T, ShipmentLineUpdateArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Delete zero or more ShipmentLines.
-     * @param {ShipmentLineDeleteManyArgs} args - Arguments to filter ShipmentLines to delete.
-     * @example
-     * // Delete a few ShipmentLines
-     * const { count } = await prisma.shipmentLine.deleteMany({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     * 
-     */
-    deleteMany<T extends ShipmentLineDeleteManyArgs>(args?: SelectSubset<T, ShipmentLineDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more ShipmentLines.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentLineUpdateManyArgs} args - Arguments to update one or more rows.
-     * @example
-     * // Update many ShipmentLines
-     * const shipmentLine = await prisma.shipmentLine.updateMany({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    updateMany<T extends ShipmentLineUpdateManyArgs>(args: SelectSubset<T, ShipmentLineUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more ShipmentLines and returns the data updated in the database.
-     * @param {ShipmentLineUpdateManyAndReturnArgs} args - Arguments to update many ShipmentLines.
-     * @example
-     * // Update many ShipmentLines
-     * const shipmentLine = await prisma.shipmentLine.updateManyAndReturn({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * 
-     * // Update zero or more ShipmentLines and only return the `id`
-     * const shipmentLineWithIdOnly = await prisma.shipmentLine.updateManyAndReturn({
-     *   select: { id: true },
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * 
-     */
-    updateManyAndReturn<T extends ShipmentLineUpdateManyAndReturnArgs>(args: SelectSubset<T, ShipmentLineUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
-
-    /**
-     * Create or update one ShipmentLine.
-     * @param {ShipmentLineUpsertArgs} args - Arguments to update or create a ShipmentLine.
-     * @example
-     * // Update or create a ShipmentLine
-     * const shipmentLine = await prisma.shipmentLine.upsert({
-     *   create: {
-     *     // ... data to create a ShipmentLine
-     *   },
-     *   update: {
-     *     // ... in case it already exists, update
-     *   },
-     *   where: {
-     *     // ... the filter for the ShipmentLine we want to update
-     *   }
-     * })
-     */
-    upsert<T extends ShipmentLineUpsertArgs>(args: SelectSubset<T, ShipmentLineUpsertArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-
-    /**
-     * Count the number of ShipmentLines.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentLineCountArgs} args - Arguments to filter ShipmentLines to count.
-     * @example
-     * // Count the number of ShipmentLines
-     * const count = await prisma.shipmentLine.count({
-     *   where: {
-     *     // ... the filter for the ShipmentLines we want to count
-     *   }
-     * })
-    **/
-    count<T extends ShipmentLineCountArgs>(
-      args?: Subset<T, ShipmentLineCountArgs>,
-    ): Prisma.PrismaPromise<
-      T extends $Utils.Record<'select', any>
-        ? T['select'] extends true
-          ? number
-          : GetScalarType<T['select'], ShipmentLineCountAggregateOutputType>
-        : number
-    >
-
-    /**
-     * Allows you to perform aggregations operations on a ShipmentLine.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentLineAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
-     * @example
-     * // Ordered by age ascending
-     * // Where email contains prisma.io
-     * // Limited to the 10 users
-     * const aggregations = await prisma.user.aggregate({
-     *   _avg: {
-     *     age: true,
-     *   },
-     *   where: {
-     *     email: {
-     *       contains: "prisma.io",
-     *     },
-     *   },
-     *   orderBy: {
-     *     age: "asc",
-     *   },
-     *   take: 10,
-     * })
-    **/
-    aggregate<T extends ShipmentLineAggregateArgs>(args: Subset<T, ShipmentLineAggregateArgs>): Prisma.PrismaPromise<GetShipmentLineAggregateType<T>>
-
-    /**
-     * Group by ShipmentLine.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {ShipmentLineGroupByArgs} args - Group by arguments.
-     * @example
-     * // Group by city, order by createdAt, get count
-     * const result = await prisma.user.groupBy({
-     *   by: ['city', 'createdAt'],
-     *   orderBy: {
-     *     createdAt: true
-     *   },
-     *   _count: {
-     *     _all: true
-     *   },
-     * })
-     * 
-    **/
-    groupBy<
-      T extends ShipmentLineGroupByArgs,
-      HasSelectOrTake extends Or<
-        Extends<'skip', Keys<T>>,
-        Extends<'take', Keys<T>>
-      >,
-      OrderByArg extends True extends HasSelectOrTake
-        ? { orderBy: ShipmentLineGroupByArgs['orderBy'] }
-        : { orderBy?: ShipmentLineGroupByArgs['orderBy'] },
-      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
-      ByFields extends MaybeTupleToUnion<T['by']>,
-      ByValid extends Has<ByFields, OrderFields>,
-      HavingFields extends GetHavingFields<T['having']>,
-      HavingValid extends Has<ByFields, HavingFields>,
-      ByEmpty extends T['by'] extends never[] ? True : False,
-      InputErrors extends ByEmpty extends True
-      ? `Error: "by" must not be empty.`
-      : HavingValid extends False
-      ? {
-          [P in HavingFields]: P extends ByFields
-            ? never
-            : P extends string
-            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
-            : [
-                Error,
-                'Field ',
-                P,
-                ` in "having" needs to be provided in "by"`,
-              ]
-        }[HavingFields]
-      : 'take' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "take", you also need to provide "orderBy"'
-      : 'skip' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "skip", you also need to provide "orderBy"'
-      : ByValid extends True
-      ? {}
-      : {
-          [P in OrderFields]: P extends ByFields
-            ? never
-            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-        }[OrderFields]
-    >(args: SubsetIntersection<T, ShipmentLineGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetShipmentLineGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
-  /**
-   * Fields of the ShipmentLine model
-   */
-  readonly fields: ShipmentLineFieldRefs;
-  }
-
-  /**
-   * The delegate class that acts as a "Promise-like" for ShipmentLine.
-   * Why is this prefixed with `Prisma__`?
-   * Because we want to prevent naming conflicts as mentioned in
-   * https://github.com/prisma/prisma-client-js/issues/707
-   */
-  export interface Prisma__ShipmentLineClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
-    readonly [Symbol.toStringTag]: "PrismaPromise"
-    shipment<T extends ShipmentDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ShipmentDefaultArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    variant<T extends ProductVariantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariantDefaultArgs<ExtArgs>>): Prisma__ProductVariantClient<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    /**
-     * Attaches callbacks for the resolution and/or rejection of the Promise.
-     * @param onfulfilled The callback to execute when the Promise is resolved.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of which ever callback is executed.
-     */
-    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
-    /**
-     * Attaches a callback for only the rejection of the Promise.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of the callback.
-     */
-    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
-    /**
-     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
-     * resolved value cannot be modified from the callback.
-     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
-     * @returns A Promise for the completion of the callback.
-     */
-    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
-  }
-
-
-
-
-  /**
-   * Fields of the ShipmentLine model
-   */
-  interface ShipmentLineFieldRefs {
-    readonly id: FieldRef<"ShipmentLine", 'String'>
-    readonly shipmentId: FieldRef<"ShipmentLine", 'String'>
-    readonly variantId: FieldRef<"ShipmentLine", 'String'>
-    readonly pairCount: FieldRef<"ShipmentLine", 'Int'>
-  }
-    
-
-  // Custom InputTypes
-  /**
-   * ShipmentLine findUnique
-   */
-  export type ShipmentLineFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineInclude<ExtArgs> | null
-    /**
-     * Filter, which ShipmentLine to fetch.
-     */
-    where: ShipmentLineWhereUniqueInput
-  }
-
-  /**
-   * ShipmentLine findUniqueOrThrow
-   */
-  export type ShipmentLineFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineInclude<ExtArgs> | null
-    /**
-     * Filter, which ShipmentLine to fetch.
-     */
-    where: ShipmentLineWhereUniqueInput
-  }
-
-  /**
-   * ShipmentLine findFirst
-   */
-  export type ShipmentLineFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineInclude<ExtArgs> | null
-    /**
-     * Filter, which ShipmentLine to fetch.
-     */
-    where?: ShipmentLineWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of ShipmentLines to fetch.
-     */
-    orderBy?: ShipmentLineOrderByWithRelationInput | ShipmentLineOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for ShipmentLines.
-     */
-    cursor?: ShipmentLineWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` ShipmentLines from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` ShipmentLines.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of ShipmentLines.
-     */
-    distinct?: ShipmentLineScalarFieldEnum | ShipmentLineScalarFieldEnum[]
-  }
-
-  /**
-   * ShipmentLine findFirstOrThrow
-   */
-  export type ShipmentLineFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineInclude<ExtArgs> | null
-    /**
-     * Filter, which ShipmentLine to fetch.
-     */
-    where?: ShipmentLineWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of ShipmentLines to fetch.
-     */
-    orderBy?: ShipmentLineOrderByWithRelationInput | ShipmentLineOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for ShipmentLines.
-     */
-    cursor?: ShipmentLineWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` ShipmentLines from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` ShipmentLines.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of ShipmentLines.
-     */
-    distinct?: ShipmentLineScalarFieldEnum | ShipmentLineScalarFieldEnum[]
-  }
-
-  /**
-   * ShipmentLine findMany
-   */
-  export type ShipmentLineFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineInclude<ExtArgs> | null
-    /**
-     * Filter, which ShipmentLines to fetch.
-     */
-    where?: ShipmentLineWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of ShipmentLines to fetch.
-     */
-    orderBy?: ShipmentLineOrderByWithRelationInput | ShipmentLineOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for listing ShipmentLines.
-     */
-    cursor?: ShipmentLineWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` ShipmentLines from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` ShipmentLines.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of ShipmentLines.
-     */
-    distinct?: ShipmentLineScalarFieldEnum | ShipmentLineScalarFieldEnum[]
-  }
-
-  /**
-   * ShipmentLine create
-   */
-  export type ShipmentLineCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineInclude<ExtArgs> | null
-    /**
-     * The data needed to create a ShipmentLine.
-     */
-    data: XOR<ShipmentLineCreateInput, ShipmentLineUncheckedCreateInput>
-  }
-
-  /**
-   * ShipmentLine createMany
-   */
-  export type ShipmentLineCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to create many ShipmentLines.
-     */
-    data: ShipmentLineCreateManyInput | ShipmentLineCreateManyInput[]
-    skipDuplicates?: boolean
-  }
-
-  /**
-   * ShipmentLine createManyAndReturn
-   */
-  export type ShipmentLineCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelectCreateManyAndReturn<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * The data used to create many ShipmentLines.
-     */
-    data: ShipmentLineCreateManyInput | ShipmentLineCreateManyInput[]
-    skipDuplicates?: boolean
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineIncludeCreateManyAndReturn<ExtArgs> | null
-  }
-
-  /**
-   * ShipmentLine update
-   */
-  export type ShipmentLineUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineInclude<ExtArgs> | null
-    /**
-     * The data needed to update a ShipmentLine.
-     */
-    data: XOR<ShipmentLineUpdateInput, ShipmentLineUncheckedUpdateInput>
-    /**
-     * Choose, which ShipmentLine to update.
-     */
-    where: ShipmentLineWhereUniqueInput
-  }
-
-  /**
-   * ShipmentLine updateMany
-   */
-  export type ShipmentLineUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to update ShipmentLines.
-     */
-    data: XOR<ShipmentLineUpdateManyMutationInput, ShipmentLineUncheckedUpdateManyInput>
-    /**
-     * Filter which ShipmentLines to update
-     */
-    where?: ShipmentLineWhereInput
-    /**
-     * Limit how many ShipmentLines to update.
-     */
-    limit?: number
-  }
-
-  /**
-   * ShipmentLine updateManyAndReturn
-   */
-  export type ShipmentLineUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelectUpdateManyAndReturn<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * The data used to update ShipmentLines.
-     */
-    data: XOR<ShipmentLineUpdateManyMutationInput, ShipmentLineUncheckedUpdateManyInput>
-    /**
-     * Filter which ShipmentLines to update
-     */
-    where?: ShipmentLineWhereInput
-    /**
-     * Limit how many ShipmentLines to update.
-     */
-    limit?: number
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineIncludeUpdateManyAndReturn<ExtArgs> | null
-  }
-
-  /**
-   * ShipmentLine upsert
-   */
-  export type ShipmentLineUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineInclude<ExtArgs> | null
-    /**
-     * The filter to search for the ShipmentLine to update in case it exists.
-     */
-    where: ShipmentLineWhereUniqueInput
-    /**
-     * In case the ShipmentLine found by the `where` argument doesn't exist, create a new ShipmentLine with this data.
-     */
-    create: XOR<ShipmentLineCreateInput, ShipmentLineUncheckedCreateInput>
-    /**
-     * In case the ShipmentLine was found with the provided `where` argument, update it with this data.
-     */
-    update: XOR<ShipmentLineUpdateInput, ShipmentLineUncheckedUpdateInput>
-  }
-
-  /**
-   * ShipmentLine delete
-   */
-  export type ShipmentLineDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineInclude<ExtArgs> | null
-    /**
-     * Filter which ShipmentLine to delete.
-     */
-    where: ShipmentLineWhereUniqueInput
-  }
-
-  /**
-   * ShipmentLine deleteMany
-   */
-  export type ShipmentLineDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which ShipmentLines to delete
-     */
-    where?: ShipmentLineWhereInput
-    /**
-     * Limit how many ShipmentLines to delete.
-     */
-    limit?: number
-  }
-
-  /**
-   * ShipmentLine without action
-   */
-  export type ShipmentLineDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the ShipmentLine
-     */
-    select?: ShipmentLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the ShipmentLine
-     */
-    omit?: ShipmentLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: ShipmentLineInclude<ExtArgs> | null
-  }
-
-
-  /**
    * Model InventoryMovement
    */
 
@@ -12976,6 +12283,7 @@ export namespace Prisma {
     referenceId?: boolean
     createdAt?: boolean
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["inventoryMovement"]>
 
   export type InventoryMovementSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -12991,6 +12299,7 @@ export namespace Prisma {
     referenceId?: boolean
     createdAt?: boolean
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["inventoryMovement"]>
 
   export type InventoryMovementSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -13006,6 +12315,7 @@ export namespace Prisma {
     referenceId?: boolean
     createdAt?: boolean
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["inventoryMovement"]>
 
   export type InventoryMovementSelectScalar = {
@@ -13025,18 +12335,22 @@ export namespace Prisma {
   export type InventoryMovementOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "variantId" | "locationId" | "type" | "quantity" | "packagingUnitId" | "packagingQty" | "reason" | "performedBy" | "referenceId" | "createdAt", ExtArgs["result"]["inventoryMovement"]>
   export type InventoryMovementInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }
   export type InventoryMovementIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }
   export type InventoryMovementIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }
 
   export type $InventoryMovementPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "InventoryMovement"
     objects: {
       variant: Prisma.$ProductVariantPayload<ExtArgs>
+      location: Prisma.$StockLocationPayload<ExtArgs>
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -13445,6 +12759,7 @@ export namespace Prisma {
   export interface Prisma__InventoryMovementClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     variant<T extends ProductVariantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariantDefaultArgs<ExtArgs>>): Prisma__ProductVariantClient<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    location<T extends StockLocationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StockLocationDefaultArgs<ExtArgs>>): Prisma__StockLocationClient<$Result.GetResult<Prisma.$StockLocationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -13930,9 +13245,9 @@ export namespace Prisma {
     locationId: string | null
     quantity: number | null
     referenceId: string | null
+    createdBy: string | null
     expiresAt: Date | null
     status: $Enums.ReservationStatus | null
-    createdBy: string | null
     releasedAt: Date | null
     completedAt: Date | null
     createdAt: Date | null
@@ -13944,9 +13259,9 @@ export namespace Prisma {
     locationId: string | null
     quantity: number | null
     referenceId: string | null
+    createdBy: string | null
     expiresAt: Date | null
     status: $Enums.ReservationStatus | null
-    createdBy: string | null
     releasedAt: Date | null
     completedAt: Date | null
     createdAt: Date | null
@@ -13958,9 +13273,9 @@ export namespace Prisma {
     locationId: number
     quantity: number
     referenceId: number
+    createdBy: number
     expiresAt: number
     status: number
-    createdBy: number
     releasedAt: number
     completedAt: number
     createdAt: number
@@ -13982,9 +13297,9 @@ export namespace Prisma {
     locationId?: true
     quantity?: true
     referenceId?: true
+    createdBy?: true
     expiresAt?: true
     status?: true
-    createdBy?: true
     releasedAt?: true
     completedAt?: true
     createdAt?: true
@@ -13996,9 +13311,9 @@ export namespace Prisma {
     locationId?: true
     quantity?: true
     referenceId?: true
+    createdBy?: true
     expiresAt?: true
     status?: true
-    createdBy?: true
     releasedAt?: true
     completedAt?: true
     createdAt?: true
@@ -14010,9 +13325,9 @@ export namespace Prisma {
     locationId?: true
     quantity?: true
     referenceId?: true
+    createdBy?: true
     expiresAt?: true
     status?: true
-    createdBy?: true
     releasedAt?: true
     completedAt?: true
     createdAt?: true
@@ -14111,9 +13426,9 @@ export namespace Prisma {
     locationId: string
     quantity: number
     referenceId: string
+    createdBy: string
     expiresAt: Date
     status: $Enums.ReservationStatus
-    createdBy: string
     releasedAt: Date | null
     completedAt: Date | null
     createdAt: Date
@@ -14144,13 +13459,14 @@ export namespace Prisma {
     locationId?: boolean
     quantity?: boolean
     referenceId?: boolean
+    createdBy?: boolean
     expiresAt?: boolean
     status?: boolean
-    createdBy?: boolean
     releasedAt?: boolean
     completedAt?: boolean
     createdAt?: boolean
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["inventoryReservation"]>
 
   export type InventoryReservationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -14159,13 +13475,14 @@ export namespace Prisma {
     locationId?: boolean
     quantity?: boolean
     referenceId?: boolean
+    createdBy?: boolean
     expiresAt?: boolean
     status?: boolean
-    createdBy?: boolean
     releasedAt?: boolean
     completedAt?: boolean
     createdAt?: boolean
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["inventoryReservation"]>
 
   export type InventoryReservationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -14174,13 +13491,14 @@ export namespace Prisma {
     locationId?: boolean
     quantity?: boolean
     referenceId?: boolean
+    createdBy?: boolean
     expiresAt?: boolean
     status?: boolean
-    createdBy?: boolean
     releasedAt?: boolean
     completedAt?: boolean
     createdAt?: boolean
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["inventoryReservation"]>
 
   export type InventoryReservationSelectScalar = {
@@ -14189,29 +13507,33 @@ export namespace Prisma {
     locationId?: boolean
     quantity?: boolean
     referenceId?: boolean
+    createdBy?: boolean
     expiresAt?: boolean
     status?: boolean
-    createdBy?: boolean
     releasedAt?: boolean
     completedAt?: boolean
     createdAt?: boolean
   }
 
-  export type InventoryReservationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "variantId" | "locationId" | "quantity" | "referenceId" | "expiresAt" | "status" | "createdBy" | "releasedAt" | "completedAt" | "createdAt", ExtArgs["result"]["inventoryReservation"]>
+  export type InventoryReservationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "variantId" | "locationId" | "quantity" | "referenceId" | "createdBy" | "expiresAt" | "status" | "releasedAt" | "completedAt" | "createdAt", ExtArgs["result"]["inventoryReservation"]>
   export type InventoryReservationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }
   export type InventoryReservationIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }
   export type InventoryReservationIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+    location?: boolean | StockLocationDefaultArgs<ExtArgs>
   }
 
   export type $InventoryReservationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "InventoryReservation"
     objects: {
       variant: Prisma.$ProductVariantPayload<ExtArgs>
+      location: Prisma.$StockLocationPayload<ExtArgs>
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -14219,9 +13541,9 @@ export namespace Prisma {
       locationId: string
       quantity: number
       referenceId: string
+      createdBy: string
       expiresAt: Date
       status: $Enums.ReservationStatus
-      createdBy: string
       releasedAt: Date | null
       completedAt: Date | null
       createdAt: Date
@@ -14620,6 +13942,7 @@ export namespace Prisma {
   export interface Prisma__InventoryReservationClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     variant<T extends ProductVariantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariantDefaultArgs<ExtArgs>>): Prisma__ProductVariantClient<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    location<T extends StockLocationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StockLocationDefaultArgs<ExtArgs>>): Prisma__StockLocationClient<$Result.GetResult<Prisma.$StockLocationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -14654,9 +13977,9 @@ export namespace Prisma {
     readonly locationId: FieldRef<"InventoryReservation", 'String'>
     readonly quantity: FieldRef<"InventoryReservation", 'Int'>
     readonly referenceId: FieldRef<"InventoryReservation", 'String'>
+    readonly createdBy: FieldRef<"InventoryReservation", 'String'>
     readonly expiresAt: FieldRef<"InventoryReservation", 'DateTime'>
     readonly status: FieldRef<"InventoryReservation", 'ReservationStatus'>
-    readonly createdBy: FieldRef<"InventoryReservation", 'String'>
     readonly releasedAt: FieldRef<"InventoryReservation", 'DateTime'>
     readonly completedAt: FieldRef<"InventoryReservation", 'DateTime'>
     readonly createdAt: FieldRef<"InventoryReservation", 'DateTime'>
@@ -15080,6 +14403,2323 @@ export namespace Prisma {
 
 
   /**
+   * Model Shipment
+   */
+
+  export type AggregateShipment = {
+    _count: ShipmentCountAggregateOutputType | null
+    _min: ShipmentMinAggregateOutputType | null
+    _max: ShipmentMaxAggregateOutputType | null
+  }
+
+  export type ShipmentMinAggregateOutputType = {
+    id: string | null
+    productId: string | null
+    sizeGroupId: string | null
+    packagingUnitId: string | null
+    status: $Enums.ShipmentStatus | null
+    receivedAt: Date | null
+    supplierRef: string | null
+    notes: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ShipmentMaxAggregateOutputType = {
+    id: string | null
+    productId: string | null
+    sizeGroupId: string | null
+    packagingUnitId: string | null
+    status: $Enums.ShipmentStatus | null
+    receivedAt: Date | null
+    supplierRef: string | null
+    notes: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ShipmentCountAggregateOutputType = {
+    id: number
+    productId: number
+    sizeGroupId: number
+    packagingUnitId: number
+    status: number
+    receivedAt: number
+    supplierRef: number
+    notes: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type ShipmentMinAggregateInputType = {
+    id?: true
+    productId?: true
+    sizeGroupId?: true
+    packagingUnitId?: true
+    status?: true
+    receivedAt?: true
+    supplierRef?: true
+    notes?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ShipmentMaxAggregateInputType = {
+    id?: true
+    productId?: true
+    sizeGroupId?: true
+    packagingUnitId?: true
+    status?: true
+    receivedAt?: true
+    supplierRef?: true
+    notes?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ShipmentCountAggregateInputType = {
+    id?: true
+    productId?: true
+    sizeGroupId?: true
+    packagingUnitId?: true
+    status?: true
+    receivedAt?: true
+    supplierRef?: true
+    notes?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type ShipmentAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Shipment to aggregate.
+     */
+    where?: ShipmentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Shipments to fetch.
+     */
+    orderBy?: ShipmentOrderByWithRelationInput | ShipmentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ShipmentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Shipments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Shipments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Shipments
+    **/
+    _count?: true | ShipmentCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ShipmentMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ShipmentMaxAggregateInputType
+  }
+
+  export type GetShipmentAggregateType<T extends ShipmentAggregateArgs> = {
+        [P in keyof T & keyof AggregateShipment]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateShipment[P]>
+      : GetScalarType<T[P], AggregateShipment[P]>
+  }
+
+
+
+
+  export type ShipmentGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ShipmentWhereInput
+    orderBy?: ShipmentOrderByWithAggregationInput | ShipmentOrderByWithAggregationInput[]
+    by: ShipmentScalarFieldEnum[] | ShipmentScalarFieldEnum
+    having?: ShipmentScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ShipmentCountAggregateInputType | true
+    _min?: ShipmentMinAggregateInputType
+    _max?: ShipmentMaxAggregateInputType
+  }
+
+  export type ShipmentGroupByOutputType = {
+    id: string
+    productId: string
+    sizeGroupId: string | null
+    packagingUnitId: string | null
+    status: $Enums.ShipmentStatus
+    receivedAt: Date | null
+    supplierRef: string | null
+    notes: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: ShipmentCountAggregateOutputType | null
+    _min: ShipmentMinAggregateOutputType | null
+    _max: ShipmentMaxAggregateOutputType | null
+  }
+
+  type GetShipmentGroupByPayload<T extends ShipmentGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ShipmentGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ShipmentGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ShipmentGroupByOutputType[P]>
+            : GetScalarType<T[P], ShipmentGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ShipmentSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    productId?: boolean
+    sizeGroupId?: boolean
+    packagingUnitId?: boolean
+    status?: boolean
+    receivedAt?: boolean
+    supplierRef?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | Shipment$sizeGroupArgs<ExtArgs>
+    packagingUnit?: boolean | Shipment$packagingUnitArgs<ExtArgs>
+    lines?: boolean | Shipment$linesArgs<ExtArgs>
+    _count?: boolean | ShipmentCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["shipment"]>
+
+  export type ShipmentSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    productId?: boolean
+    sizeGroupId?: boolean
+    packagingUnitId?: boolean
+    status?: boolean
+    receivedAt?: boolean
+    supplierRef?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | Shipment$sizeGroupArgs<ExtArgs>
+    packagingUnit?: boolean | Shipment$packagingUnitArgs<ExtArgs>
+  }, ExtArgs["result"]["shipment"]>
+
+  export type ShipmentSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    productId?: boolean
+    sizeGroupId?: boolean
+    packagingUnitId?: boolean
+    status?: boolean
+    receivedAt?: boolean
+    supplierRef?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | Shipment$sizeGroupArgs<ExtArgs>
+    packagingUnit?: boolean | Shipment$packagingUnitArgs<ExtArgs>
+  }, ExtArgs["result"]["shipment"]>
+
+  export type ShipmentSelectScalar = {
+    id?: boolean
+    productId?: boolean
+    sizeGroupId?: boolean
+    packagingUnitId?: boolean
+    status?: boolean
+    receivedAt?: boolean
+    supplierRef?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type ShipmentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "sizeGroupId" | "packagingUnitId" | "status" | "receivedAt" | "supplierRef" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["shipment"]>
+  export type ShipmentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | Shipment$sizeGroupArgs<ExtArgs>
+    packagingUnit?: boolean | Shipment$packagingUnitArgs<ExtArgs>
+    lines?: boolean | Shipment$linesArgs<ExtArgs>
+    _count?: boolean | ShipmentCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type ShipmentIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | Shipment$sizeGroupArgs<ExtArgs>
+    packagingUnit?: boolean | Shipment$packagingUnitArgs<ExtArgs>
+  }
+  export type ShipmentIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    sizeGroup?: boolean | Shipment$sizeGroupArgs<ExtArgs>
+    packagingUnit?: boolean | Shipment$packagingUnitArgs<ExtArgs>
+  }
+
+  export type $ShipmentPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Shipment"
+    objects: {
+      product: Prisma.$ProductPayload<ExtArgs>
+      sizeGroup: Prisma.$ProductSizeGroupPayload<ExtArgs> | null
+      packagingUnit: Prisma.$PackagingUnitPayload<ExtArgs> | null
+      lines: Prisma.$ShipmentLinePayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      productId: string
+      sizeGroupId: string | null
+      packagingUnitId: string | null
+      status: $Enums.ShipmentStatus
+      receivedAt: Date | null
+      supplierRef: string | null
+      notes: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["shipment"]>
+    composites: {}
+  }
+
+  type ShipmentGetPayload<S extends boolean | null | undefined | ShipmentDefaultArgs> = $Result.GetResult<Prisma.$ShipmentPayload, S>
+
+  type ShipmentCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ShipmentFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ShipmentCountAggregateInputType | true
+    }
+
+  export interface ShipmentDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Shipment'], meta: { name: 'Shipment' } }
+    /**
+     * Find zero or one Shipment that matches the filter.
+     * @param {ShipmentFindUniqueArgs} args - Arguments to find a Shipment
+     * @example
+     * // Get one Shipment
+     * const shipment = await prisma.shipment.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ShipmentFindUniqueArgs>(args: SelectSubset<T, ShipmentFindUniqueArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Shipment that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ShipmentFindUniqueOrThrowArgs} args - Arguments to find a Shipment
+     * @example
+     * // Get one Shipment
+     * const shipment = await prisma.shipment.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ShipmentFindUniqueOrThrowArgs>(args: SelectSubset<T, ShipmentFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Shipment that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentFindFirstArgs} args - Arguments to find a Shipment
+     * @example
+     * // Get one Shipment
+     * const shipment = await prisma.shipment.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ShipmentFindFirstArgs>(args?: SelectSubset<T, ShipmentFindFirstArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Shipment that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentFindFirstOrThrowArgs} args - Arguments to find a Shipment
+     * @example
+     * // Get one Shipment
+     * const shipment = await prisma.shipment.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ShipmentFindFirstOrThrowArgs>(args?: SelectSubset<T, ShipmentFindFirstOrThrowArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Shipments that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Shipments
+     * const shipments = await prisma.shipment.findMany()
+     * 
+     * // Get first 10 Shipments
+     * const shipments = await prisma.shipment.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const shipmentWithIdOnly = await prisma.shipment.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ShipmentFindManyArgs>(args?: SelectSubset<T, ShipmentFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Shipment.
+     * @param {ShipmentCreateArgs} args - Arguments to create a Shipment.
+     * @example
+     * // Create one Shipment
+     * const Shipment = await prisma.shipment.create({
+     *   data: {
+     *     // ... data to create a Shipment
+     *   }
+     * })
+     * 
+     */
+    create<T extends ShipmentCreateArgs>(args: SelectSubset<T, ShipmentCreateArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Shipments.
+     * @param {ShipmentCreateManyArgs} args - Arguments to create many Shipments.
+     * @example
+     * // Create many Shipments
+     * const shipment = await prisma.shipment.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ShipmentCreateManyArgs>(args?: SelectSubset<T, ShipmentCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Shipments and returns the data saved in the database.
+     * @param {ShipmentCreateManyAndReturnArgs} args - Arguments to create many Shipments.
+     * @example
+     * // Create many Shipments
+     * const shipment = await prisma.shipment.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Shipments and only return the `id`
+     * const shipmentWithIdOnly = await prisma.shipment.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ShipmentCreateManyAndReturnArgs>(args?: SelectSubset<T, ShipmentCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Shipment.
+     * @param {ShipmentDeleteArgs} args - Arguments to delete one Shipment.
+     * @example
+     * // Delete one Shipment
+     * const Shipment = await prisma.shipment.delete({
+     *   where: {
+     *     // ... filter to delete one Shipment
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ShipmentDeleteArgs>(args: SelectSubset<T, ShipmentDeleteArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Shipment.
+     * @param {ShipmentUpdateArgs} args - Arguments to update one Shipment.
+     * @example
+     * // Update one Shipment
+     * const shipment = await prisma.shipment.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ShipmentUpdateArgs>(args: SelectSubset<T, ShipmentUpdateArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Shipments.
+     * @param {ShipmentDeleteManyArgs} args - Arguments to filter Shipments to delete.
+     * @example
+     * // Delete a few Shipments
+     * const { count } = await prisma.shipment.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ShipmentDeleteManyArgs>(args?: SelectSubset<T, ShipmentDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Shipments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Shipments
+     * const shipment = await prisma.shipment.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ShipmentUpdateManyArgs>(args: SelectSubset<T, ShipmentUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Shipments and returns the data updated in the database.
+     * @param {ShipmentUpdateManyAndReturnArgs} args - Arguments to update many Shipments.
+     * @example
+     * // Update many Shipments
+     * const shipment = await prisma.shipment.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Shipments and only return the `id`
+     * const shipmentWithIdOnly = await prisma.shipment.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ShipmentUpdateManyAndReturnArgs>(args: SelectSubset<T, ShipmentUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Shipment.
+     * @param {ShipmentUpsertArgs} args - Arguments to update or create a Shipment.
+     * @example
+     * // Update or create a Shipment
+     * const shipment = await prisma.shipment.upsert({
+     *   create: {
+     *     // ... data to create a Shipment
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Shipment we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ShipmentUpsertArgs>(args: SelectSubset<T, ShipmentUpsertArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Shipments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentCountArgs} args - Arguments to filter Shipments to count.
+     * @example
+     * // Count the number of Shipments
+     * const count = await prisma.shipment.count({
+     *   where: {
+     *     // ... the filter for the Shipments we want to count
+     *   }
+     * })
+    **/
+    count<T extends ShipmentCountArgs>(
+      args?: Subset<T, ShipmentCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ShipmentCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Shipment.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ShipmentAggregateArgs>(args: Subset<T, ShipmentAggregateArgs>): Prisma.PrismaPromise<GetShipmentAggregateType<T>>
+
+    /**
+     * Group by Shipment.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ShipmentGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ShipmentGroupByArgs['orderBy'] }
+        : { orderBy?: ShipmentGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ShipmentGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetShipmentGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Shipment model
+   */
+  readonly fields: ShipmentFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Shipment.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ShipmentClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    product<T extends ProductDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductDefaultArgs<ExtArgs>>): Prisma__ProductClient<$Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    sizeGroup<T extends Shipment$sizeGroupArgs<ExtArgs> = {}>(args?: Subset<T, Shipment$sizeGroupArgs<ExtArgs>>): Prisma__ProductSizeGroupClient<$Result.GetResult<Prisma.$ProductSizeGroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    packagingUnit<T extends Shipment$packagingUnitArgs<ExtArgs> = {}>(args?: Subset<T, Shipment$packagingUnitArgs<ExtArgs>>): Prisma__PackagingUnitClient<$Result.GetResult<Prisma.$PackagingUnitPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    lines<T extends Shipment$linesArgs<ExtArgs> = {}>(args?: Subset<T, Shipment$linesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Shipment model
+   */
+  interface ShipmentFieldRefs {
+    readonly id: FieldRef<"Shipment", 'String'>
+    readonly productId: FieldRef<"Shipment", 'String'>
+    readonly sizeGroupId: FieldRef<"Shipment", 'String'>
+    readonly packagingUnitId: FieldRef<"Shipment", 'String'>
+    readonly status: FieldRef<"Shipment", 'ShipmentStatus'>
+    readonly receivedAt: FieldRef<"Shipment", 'DateTime'>
+    readonly supplierRef: FieldRef<"Shipment", 'String'>
+    readonly notes: FieldRef<"Shipment", 'String'>
+    readonly createdAt: FieldRef<"Shipment", 'DateTime'>
+    readonly updatedAt: FieldRef<"Shipment", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Shipment findUnique
+   */
+  export type ShipmentFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentInclude<ExtArgs> | null
+    /**
+     * Filter, which Shipment to fetch.
+     */
+    where: ShipmentWhereUniqueInput
+  }
+
+  /**
+   * Shipment findUniqueOrThrow
+   */
+  export type ShipmentFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentInclude<ExtArgs> | null
+    /**
+     * Filter, which Shipment to fetch.
+     */
+    where: ShipmentWhereUniqueInput
+  }
+
+  /**
+   * Shipment findFirst
+   */
+  export type ShipmentFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentInclude<ExtArgs> | null
+    /**
+     * Filter, which Shipment to fetch.
+     */
+    where?: ShipmentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Shipments to fetch.
+     */
+    orderBy?: ShipmentOrderByWithRelationInput | ShipmentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Shipments.
+     */
+    cursor?: ShipmentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Shipments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Shipments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Shipments.
+     */
+    distinct?: ShipmentScalarFieldEnum | ShipmentScalarFieldEnum[]
+  }
+
+  /**
+   * Shipment findFirstOrThrow
+   */
+  export type ShipmentFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentInclude<ExtArgs> | null
+    /**
+     * Filter, which Shipment to fetch.
+     */
+    where?: ShipmentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Shipments to fetch.
+     */
+    orderBy?: ShipmentOrderByWithRelationInput | ShipmentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Shipments.
+     */
+    cursor?: ShipmentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Shipments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Shipments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Shipments.
+     */
+    distinct?: ShipmentScalarFieldEnum | ShipmentScalarFieldEnum[]
+  }
+
+  /**
+   * Shipment findMany
+   */
+  export type ShipmentFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentInclude<ExtArgs> | null
+    /**
+     * Filter, which Shipments to fetch.
+     */
+    where?: ShipmentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Shipments to fetch.
+     */
+    orderBy?: ShipmentOrderByWithRelationInput | ShipmentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Shipments.
+     */
+    cursor?: ShipmentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Shipments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Shipments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Shipments.
+     */
+    distinct?: ShipmentScalarFieldEnum | ShipmentScalarFieldEnum[]
+  }
+
+  /**
+   * Shipment create
+   */
+  export type ShipmentCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentInclude<ExtArgs> | null
+    /**
+     * The data needed to create a Shipment.
+     */
+    data: XOR<ShipmentCreateInput, ShipmentUncheckedCreateInput>
+  }
+
+  /**
+   * Shipment createMany
+   */
+  export type ShipmentCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Shipments.
+     */
+    data: ShipmentCreateManyInput | ShipmentCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Shipment createManyAndReturn
+   */
+  export type ShipmentCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * The data used to create many Shipments.
+     */
+    data: ShipmentCreateManyInput | ShipmentCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * Shipment update
+   */
+  export type ShipmentUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentInclude<ExtArgs> | null
+    /**
+     * The data needed to update a Shipment.
+     */
+    data: XOR<ShipmentUpdateInput, ShipmentUncheckedUpdateInput>
+    /**
+     * Choose, which Shipment to update.
+     */
+    where: ShipmentWhereUniqueInput
+  }
+
+  /**
+   * Shipment updateMany
+   */
+  export type ShipmentUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Shipments.
+     */
+    data: XOR<ShipmentUpdateManyMutationInput, ShipmentUncheckedUpdateManyInput>
+    /**
+     * Filter which Shipments to update
+     */
+    where?: ShipmentWhereInput
+    /**
+     * Limit how many Shipments to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Shipment updateManyAndReturn
+   */
+  export type ShipmentUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * The data used to update Shipments.
+     */
+    data: XOR<ShipmentUpdateManyMutationInput, ShipmentUncheckedUpdateManyInput>
+    /**
+     * Filter which Shipments to update
+     */
+    where?: ShipmentWhereInput
+    /**
+     * Limit how many Shipments to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * Shipment upsert
+   */
+  export type ShipmentUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentInclude<ExtArgs> | null
+    /**
+     * The filter to search for the Shipment to update in case it exists.
+     */
+    where: ShipmentWhereUniqueInput
+    /**
+     * In case the Shipment found by the `where` argument doesn't exist, create a new Shipment with this data.
+     */
+    create: XOR<ShipmentCreateInput, ShipmentUncheckedCreateInput>
+    /**
+     * In case the Shipment was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ShipmentUpdateInput, ShipmentUncheckedUpdateInput>
+  }
+
+  /**
+   * Shipment delete
+   */
+  export type ShipmentDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentInclude<ExtArgs> | null
+    /**
+     * Filter which Shipment to delete.
+     */
+    where: ShipmentWhereUniqueInput
+  }
+
+  /**
+   * Shipment deleteMany
+   */
+  export type ShipmentDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Shipments to delete
+     */
+    where?: ShipmentWhereInput
+    /**
+     * Limit how many Shipments to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Shipment.sizeGroup
+   */
+  export type Shipment$sizeGroupArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductSizeGroup
+     */
+    select?: ProductSizeGroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductSizeGroup
+     */
+    omit?: ProductSizeGroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductSizeGroupInclude<ExtArgs> | null
+    where?: ProductSizeGroupWhereInput
+  }
+
+  /**
+   * Shipment.packagingUnit
+   */
+  export type Shipment$packagingUnitArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PackagingUnit
+     */
+    select?: PackagingUnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PackagingUnit
+     */
+    omit?: PackagingUnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PackagingUnitInclude<ExtArgs> | null
+    where?: PackagingUnitWhereInput
+  }
+
+  /**
+   * Shipment.lines
+   */
+  export type Shipment$linesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineInclude<ExtArgs> | null
+    where?: ShipmentLineWhereInput
+    orderBy?: ShipmentLineOrderByWithRelationInput | ShipmentLineOrderByWithRelationInput[]
+    cursor?: ShipmentLineWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ShipmentLineScalarFieldEnum | ShipmentLineScalarFieldEnum[]
+  }
+
+  /**
+   * Shipment without action
+   */
+  export type ShipmentDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Shipment
+     */
+    select?: ShipmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Shipment
+     */
+    omit?: ShipmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model ShipmentLine
+   */
+
+  export type AggregateShipmentLine = {
+    _count: ShipmentLineCountAggregateOutputType | null
+    _avg: ShipmentLineAvgAggregateOutputType | null
+    _sum: ShipmentLineSumAggregateOutputType | null
+    _min: ShipmentLineMinAggregateOutputType | null
+    _max: ShipmentLineMaxAggregateOutputType | null
+  }
+
+  export type ShipmentLineAvgAggregateOutputType = {
+    quantityPairs: number | null
+  }
+
+  export type ShipmentLineSumAggregateOutputType = {
+    quantityPairs: number | null
+  }
+
+  export type ShipmentLineMinAggregateOutputType = {
+    id: string | null
+    shipmentId: string | null
+    variantId: string | null
+    quantityPairs: number | null
+    notes: string | null
+  }
+
+  export type ShipmentLineMaxAggregateOutputType = {
+    id: string | null
+    shipmentId: string | null
+    variantId: string | null
+    quantityPairs: number | null
+    notes: string | null
+  }
+
+  export type ShipmentLineCountAggregateOutputType = {
+    id: number
+    shipmentId: number
+    variantId: number
+    quantityPairs: number
+    notes: number
+    _all: number
+  }
+
+
+  export type ShipmentLineAvgAggregateInputType = {
+    quantityPairs?: true
+  }
+
+  export type ShipmentLineSumAggregateInputType = {
+    quantityPairs?: true
+  }
+
+  export type ShipmentLineMinAggregateInputType = {
+    id?: true
+    shipmentId?: true
+    variantId?: true
+    quantityPairs?: true
+    notes?: true
+  }
+
+  export type ShipmentLineMaxAggregateInputType = {
+    id?: true
+    shipmentId?: true
+    variantId?: true
+    quantityPairs?: true
+    notes?: true
+  }
+
+  export type ShipmentLineCountAggregateInputType = {
+    id?: true
+    shipmentId?: true
+    variantId?: true
+    quantityPairs?: true
+    notes?: true
+    _all?: true
+  }
+
+  export type ShipmentLineAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ShipmentLine to aggregate.
+     */
+    where?: ShipmentLineWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ShipmentLines to fetch.
+     */
+    orderBy?: ShipmentLineOrderByWithRelationInput | ShipmentLineOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ShipmentLineWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ShipmentLines from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ShipmentLines.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ShipmentLines
+    **/
+    _count?: true | ShipmentLineCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: ShipmentLineAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ShipmentLineSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ShipmentLineMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ShipmentLineMaxAggregateInputType
+  }
+
+  export type GetShipmentLineAggregateType<T extends ShipmentLineAggregateArgs> = {
+        [P in keyof T & keyof AggregateShipmentLine]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateShipmentLine[P]>
+      : GetScalarType<T[P], AggregateShipmentLine[P]>
+  }
+
+
+
+
+  export type ShipmentLineGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ShipmentLineWhereInput
+    orderBy?: ShipmentLineOrderByWithAggregationInput | ShipmentLineOrderByWithAggregationInput[]
+    by: ShipmentLineScalarFieldEnum[] | ShipmentLineScalarFieldEnum
+    having?: ShipmentLineScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ShipmentLineCountAggregateInputType | true
+    _avg?: ShipmentLineAvgAggregateInputType
+    _sum?: ShipmentLineSumAggregateInputType
+    _min?: ShipmentLineMinAggregateInputType
+    _max?: ShipmentLineMaxAggregateInputType
+  }
+
+  export type ShipmentLineGroupByOutputType = {
+    id: string
+    shipmentId: string
+    variantId: string
+    quantityPairs: number
+    notes: string | null
+    _count: ShipmentLineCountAggregateOutputType | null
+    _avg: ShipmentLineAvgAggregateOutputType | null
+    _sum: ShipmentLineSumAggregateOutputType | null
+    _min: ShipmentLineMinAggregateOutputType | null
+    _max: ShipmentLineMaxAggregateOutputType | null
+  }
+
+  type GetShipmentLineGroupByPayload<T extends ShipmentLineGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ShipmentLineGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ShipmentLineGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ShipmentLineGroupByOutputType[P]>
+            : GetScalarType<T[P], ShipmentLineGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ShipmentLineSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    shipmentId?: boolean
+    variantId?: boolean
+    quantityPairs?: boolean
+    notes?: boolean
+    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["shipmentLine"]>
+
+  export type ShipmentLineSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    shipmentId?: boolean
+    variantId?: boolean
+    quantityPairs?: boolean
+    notes?: boolean
+    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["shipmentLine"]>
+
+  export type ShipmentLineSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    shipmentId?: boolean
+    variantId?: boolean
+    quantityPairs?: boolean
+    notes?: boolean
+    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["shipmentLine"]>
+
+  export type ShipmentLineSelectScalar = {
+    id?: boolean
+    shipmentId?: boolean
+    variantId?: boolean
+    quantityPairs?: boolean
+    notes?: boolean
+  }
+
+  export type ShipmentLineOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "shipmentId" | "variantId" | "quantityPairs" | "notes", ExtArgs["result"]["shipmentLine"]>
+  export type ShipmentLineInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }
+  export type ShipmentLineIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }
+  export type ShipmentLineIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    shipment?: boolean | ShipmentDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }
+
+  export type $ShipmentLinePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ShipmentLine"
+    objects: {
+      shipment: Prisma.$ShipmentPayload<ExtArgs>
+      variant: Prisma.$ProductVariantPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      shipmentId: string
+      variantId: string
+      quantityPairs: number
+      notes: string | null
+    }, ExtArgs["result"]["shipmentLine"]>
+    composites: {}
+  }
+
+  type ShipmentLineGetPayload<S extends boolean | null | undefined | ShipmentLineDefaultArgs> = $Result.GetResult<Prisma.$ShipmentLinePayload, S>
+
+  type ShipmentLineCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ShipmentLineFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ShipmentLineCountAggregateInputType | true
+    }
+
+  export interface ShipmentLineDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ShipmentLine'], meta: { name: 'ShipmentLine' } }
+    /**
+     * Find zero or one ShipmentLine that matches the filter.
+     * @param {ShipmentLineFindUniqueArgs} args - Arguments to find a ShipmentLine
+     * @example
+     * // Get one ShipmentLine
+     * const shipmentLine = await prisma.shipmentLine.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ShipmentLineFindUniqueArgs>(args: SelectSubset<T, ShipmentLineFindUniqueArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ShipmentLine that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ShipmentLineFindUniqueOrThrowArgs} args - Arguments to find a ShipmentLine
+     * @example
+     * // Get one ShipmentLine
+     * const shipmentLine = await prisma.shipmentLine.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ShipmentLineFindUniqueOrThrowArgs>(args: SelectSubset<T, ShipmentLineFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ShipmentLine that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentLineFindFirstArgs} args - Arguments to find a ShipmentLine
+     * @example
+     * // Get one ShipmentLine
+     * const shipmentLine = await prisma.shipmentLine.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ShipmentLineFindFirstArgs>(args?: SelectSubset<T, ShipmentLineFindFirstArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ShipmentLine that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentLineFindFirstOrThrowArgs} args - Arguments to find a ShipmentLine
+     * @example
+     * // Get one ShipmentLine
+     * const shipmentLine = await prisma.shipmentLine.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ShipmentLineFindFirstOrThrowArgs>(args?: SelectSubset<T, ShipmentLineFindFirstOrThrowArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ShipmentLines that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentLineFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ShipmentLines
+     * const shipmentLines = await prisma.shipmentLine.findMany()
+     * 
+     * // Get first 10 ShipmentLines
+     * const shipmentLines = await prisma.shipmentLine.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const shipmentLineWithIdOnly = await prisma.shipmentLine.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ShipmentLineFindManyArgs>(args?: SelectSubset<T, ShipmentLineFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ShipmentLine.
+     * @param {ShipmentLineCreateArgs} args - Arguments to create a ShipmentLine.
+     * @example
+     * // Create one ShipmentLine
+     * const ShipmentLine = await prisma.shipmentLine.create({
+     *   data: {
+     *     // ... data to create a ShipmentLine
+     *   }
+     * })
+     * 
+     */
+    create<T extends ShipmentLineCreateArgs>(args: SelectSubset<T, ShipmentLineCreateArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ShipmentLines.
+     * @param {ShipmentLineCreateManyArgs} args - Arguments to create many ShipmentLines.
+     * @example
+     * // Create many ShipmentLines
+     * const shipmentLine = await prisma.shipmentLine.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ShipmentLineCreateManyArgs>(args?: SelectSubset<T, ShipmentLineCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ShipmentLines and returns the data saved in the database.
+     * @param {ShipmentLineCreateManyAndReturnArgs} args - Arguments to create many ShipmentLines.
+     * @example
+     * // Create many ShipmentLines
+     * const shipmentLine = await prisma.shipmentLine.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ShipmentLines and only return the `id`
+     * const shipmentLineWithIdOnly = await prisma.shipmentLine.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ShipmentLineCreateManyAndReturnArgs>(args?: SelectSubset<T, ShipmentLineCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ShipmentLine.
+     * @param {ShipmentLineDeleteArgs} args - Arguments to delete one ShipmentLine.
+     * @example
+     * // Delete one ShipmentLine
+     * const ShipmentLine = await prisma.shipmentLine.delete({
+     *   where: {
+     *     // ... filter to delete one ShipmentLine
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ShipmentLineDeleteArgs>(args: SelectSubset<T, ShipmentLineDeleteArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ShipmentLine.
+     * @param {ShipmentLineUpdateArgs} args - Arguments to update one ShipmentLine.
+     * @example
+     * // Update one ShipmentLine
+     * const shipmentLine = await prisma.shipmentLine.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ShipmentLineUpdateArgs>(args: SelectSubset<T, ShipmentLineUpdateArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ShipmentLines.
+     * @param {ShipmentLineDeleteManyArgs} args - Arguments to filter ShipmentLines to delete.
+     * @example
+     * // Delete a few ShipmentLines
+     * const { count } = await prisma.shipmentLine.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ShipmentLineDeleteManyArgs>(args?: SelectSubset<T, ShipmentLineDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ShipmentLines.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentLineUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ShipmentLines
+     * const shipmentLine = await prisma.shipmentLine.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ShipmentLineUpdateManyArgs>(args: SelectSubset<T, ShipmentLineUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ShipmentLines and returns the data updated in the database.
+     * @param {ShipmentLineUpdateManyAndReturnArgs} args - Arguments to update many ShipmentLines.
+     * @example
+     * // Update many ShipmentLines
+     * const shipmentLine = await prisma.shipmentLine.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ShipmentLines and only return the `id`
+     * const shipmentLineWithIdOnly = await prisma.shipmentLine.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ShipmentLineUpdateManyAndReturnArgs>(args: SelectSubset<T, ShipmentLineUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ShipmentLine.
+     * @param {ShipmentLineUpsertArgs} args - Arguments to update or create a ShipmentLine.
+     * @example
+     * // Update or create a ShipmentLine
+     * const shipmentLine = await prisma.shipmentLine.upsert({
+     *   create: {
+     *     // ... data to create a ShipmentLine
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ShipmentLine we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ShipmentLineUpsertArgs>(args: SelectSubset<T, ShipmentLineUpsertArgs<ExtArgs>>): Prisma__ShipmentLineClient<$Result.GetResult<Prisma.$ShipmentLinePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ShipmentLines.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentLineCountArgs} args - Arguments to filter ShipmentLines to count.
+     * @example
+     * // Count the number of ShipmentLines
+     * const count = await prisma.shipmentLine.count({
+     *   where: {
+     *     // ... the filter for the ShipmentLines we want to count
+     *   }
+     * })
+    **/
+    count<T extends ShipmentLineCountArgs>(
+      args?: Subset<T, ShipmentLineCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ShipmentLineCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ShipmentLine.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentLineAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ShipmentLineAggregateArgs>(args: Subset<T, ShipmentLineAggregateArgs>): Prisma.PrismaPromise<GetShipmentLineAggregateType<T>>
+
+    /**
+     * Group by ShipmentLine.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ShipmentLineGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ShipmentLineGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ShipmentLineGroupByArgs['orderBy'] }
+        : { orderBy?: ShipmentLineGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ShipmentLineGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetShipmentLineGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ShipmentLine model
+   */
+  readonly fields: ShipmentLineFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ShipmentLine.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ShipmentLineClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    shipment<T extends ShipmentDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ShipmentDefaultArgs<ExtArgs>>): Prisma__ShipmentClient<$Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    variant<T extends ProductVariantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariantDefaultArgs<ExtArgs>>): Prisma__ProductVariantClient<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ShipmentLine model
+   */
+  interface ShipmentLineFieldRefs {
+    readonly id: FieldRef<"ShipmentLine", 'String'>
+    readonly shipmentId: FieldRef<"ShipmentLine", 'String'>
+    readonly variantId: FieldRef<"ShipmentLine", 'String'>
+    readonly quantityPairs: FieldRef<"ShipmentLine", 'Int'>
+    readonly notes: FieldRef<"ShipmentLine", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ShipmentLine findUnique
+   */
+  export type ShipmentLineFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineInclude<ExtArgs> | null
+    /**
+     * Filter, which ShipmentLine to fetch.
+     */
+    where: ShipmentLineWhereUniqueInput
+  }
+
+  /**
+   * ShipmentLine findUniqueOrThrow
+   */
+  export type ShipmentLineFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineInclude<ExtArgs> | null
+    /**
+     * Filter, which ShipmentLine to fetch.
+     */
+    where: ShipmentLineWhereUniqueInput
+  }
+
+  /**
+   * ShipmentLine findFirst
+   */
+  export type ShipmentLineFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineInclude<ExtArgs> | null
+    /**
+     * Filter, which ShipmentLine to fetch.
+     */
+    where?: ShipmentLineWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ShipmentLines to fetch.
+     */
+    orderBy?: ShipmentLineOrderByWithRelationInput | ShipmentLineOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ShipmentLines.
+     */
+    cursor?: ShipmentLineWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ShipmentLines from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ShipmentLines.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ShipmentLines.
+     */
+    distinct?: ShipmentLineScalarFieldEnum | ShipmentLineScalarFieldEnum[]
+  }
+
+  /**
+   * ShipmentLine findFirstOrThrow
+   */
+  export type ShipmentLineFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineInclude<ExtArgs> | null
+    /**
+     * Filter, which ShipmentLine to fetch.
+     */
+    where?: ShipmentLineWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ShipmentLines to fetch.
+     */
+    orderBy?: ShipmentLineOrderByWithRelationInput | ShipmentLineOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ShipmentLines.
+     */
+    cursor?: ShipmentLineWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ShipmentLines from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ShipmentLines.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ShipmentLines.
+     */
+    distinct?: ShipmentLineScalarFieldEnum | ShipmentLineScalarFieldEnum[]
+  }
+
+  /**
+   * ShipmentLine findMany
+   */
+  export type ShipmentLineFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineInclude<ExtArgs> | null
+    /**
+     * Filter, which ShipmentLines to fetch.
+     */
+    where?: ShipmentLineWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ShipmentLines to fetch.
+     */
+    orderBy?: ShipmentLineOrderByWithRelationInput | ShipmentLineOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ShipmentLines.
+     */
+    cursor?: ShipmentLineWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ShipmentLines from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ShipmentLines.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ShipmentLines.
+     */
+    distinct?: ShipmentLineScalarFieldEnum | ShipmentLineScalarFieldEnum[]
+  }
+
+  /**
+   * ShipmentLine create
+   */
+  export type ShipmentLineCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ShipmentLine.
+     */
+    data: XOR<ShipmentLineCreateInput, ShipmentLineUncheckedCreateInput>
+  }
+
+  /**
+   * ShipmentLine createMany
+   */
+  export type ShipmentLineCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ShipmentLines.
+     */
+    data: ShipmentLineCreateManyInput | ShipmentLineCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ShipmentLine createManyAndReturn
+   */
+  export type ShipmentLineCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * The data used to create many ShipmentLines.
+     */
+    data: ShipmentLineCreateManyInput | ShipmentLineCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ShipmentLine update
+   */
+  export type ShipmentLineUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ShipmentLine.
+     */
+    data: XOR<ShipmentLineUpdateInput, ShipmentLineUncheckedUpdateInput>
+    /**
+     * Choose, which ShipmentLine to update.
+     */
+    where: ShipmentLineWhereUniqueInput
+  }
+
+  /**
+   * ShipmentLine updateMany
+   */
+  export type ShipmentLineUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ShipmentLines.
+     */
+    data: XOR<ShipmentLineUpdateManyMutationInput, ShipmentLineUncheckedUpdateManyInput>
+    /**
+     * Filter which ShipmentLines to update
+     */
+    where?: ShipmentLineWhereInput
+    /**
+     * Limit how many ShipmentLines to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ShipmentLine updateManyAndReturn
+   */
+  export type ShipmentLineUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * The data used to update ShipmentLines.
+     */
+    data: XOR<ShipmentLineUpdateManyMutationInput, ShipmentLineUncheckedUpdateManyInput>
+    /**
+     * Filter which ShipmentLines to update
+     */
+    where?: ShipmentLineWhereInput
+    /**
+     * Limit how many ShipmentLines to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ShipmentLine upsert
+   */
+  export type ShipmentLineUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ShipmentLine to update in case it exists.
+     */
+    where: ShipmentLineWhereUniqueInput
+    /**
+     * In case the ShipmentLine found by the `where` argument doesn't exist, create a new ShipmentLine with this data.
+     */
+    create: XOR<ShipmentLineCreateInput, ShipmentLineUncheckedCreateInput>
+    /**
+     * In case the ShipmentLine was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ShipmentLineUpdateInput, ShipmentLineUncheckedUpdateInput>
+  }
+
+  /**
+   * ShipmentLine delete
+   */
+  export type ShipmentLineDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineInclude<ExtArgs> | null
+    /**
+     * Filter which ShipmentLine to delete.
+     */
+    where: ShipmentLineWhereUniqueInput
+  }
+
+  /**
+   * ShipmentLine deleteMany
+   */
+  export type ShipmentLineDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ShipmentLines to delete
+     */
+    where?: ShipmentLineWhereInput
+    /**
+     * Limit how many ShipmentLines to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ShipmentLine without action
+   */
+  export type ShipmentLineDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ShipmentLine
+     */
+    select?: ShipmentLineSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ShipmentLine
+     */
+    omit?: ShipmentLineOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ShipmentLineInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -15111,12 +16751,30 @@ export namespace Prisma {
   export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
 
 
+  export const ProductSizeGroupScalarFieldEnum: {
+    id: 'id',
+    productId: 'productId',
+    name: 'name',
+    sizeRunMin: 'sizeRunMin',
+    sizeRunMax: 'sizeRunMax',
+    pairingRuleApplies: 'pairingRuleApplies',
+    pairingLeniencyEnabled: 'pairingLeniencyEnabled',
+    leniencyScope: 'leniencyScope',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type ProductSizeGroupScalarFieldEnum = (typeof ProductSizeGroupScalarFieldEnum)[keyof typeof ProductSizeGroupScalarFieldEnum]
+
+
   export const ProductVariantScalarFieldEnum: {
     id: 'id',
     productId: 'productId',
+    sizeGroupId: 'sizeGroupId',
     sku: 'sku',
     size: 'size',
-    price: 'price',
+    wholesalePrice: 'wholesalePrice',
+    retailPrice: 'retailPrice',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -15127,6 +16785,7 @@ export namespace Prisma {
   export const PackagingUnitScalarFieldEnum: {
     id: 'id',
     productId: 'productId',
+    sizeGroupId: 'sizeGroupId',
     unitType: 'unitType',
     name: 'name',
     containsUnitId: 'containsUnitId',
@@ -15148,19 +16807,6 @@ export namespace Prisma {
   export type StockLocationScalarFieldEnum = (typeof StockLocationScalarFieldEnum)[keyof typeof StockLocationScalarFieldEnum]
 
 
-  export const PackagedStockScalarFieldEnum: {
-    id: 'id',
-    locationId: 'locationId',
-    variantId: 'variantId',
-    unitId: 'unitId',
-    unitCount: 'unitCount',
-    reservedUnits: 'reservedUnits',
-    updatedAt: 'updatedAt'
-  };
-
-  export type PackagedStockScalarFieldEnum = (typeof PackagedStockScalarFieldEnum)[keyof typeof PackagedStockScalarFieldEnum]
-
-
   export const ShelfStockScalarFieldEnum: {
     id: 'id',
     locationId: 'locationId',
@@ -15168,46 +16814,34 @@ export namespace Prisma {
     pairCount: 'pairCount',
     reservedPairs: 'reservedPairs',
     lowStockThreshold: 'lowStockThreshold',
+    createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
 
   export type ShelfStockScalarFieldEnum = (typeof ShelfStockScalarFieldEnum)[keyof typeof ShelfStockScalarFieldEnum]
 
 
+  export const PackagedStockScalarFieldEnum: {
+    id: 'id',
+    locationId: 'locationId',
+    variantId: 'variantId',
+    unitId: 'unitId',
+    unitCount: 'unitCount',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type PackagedStockScalarFieldEnum = (typeof PackagedStockScalarFieldEnum)[keyof typeof PackagedStockScalarFieldEnum]
+
+
   export const BoutiqueColorCountScalarFieldEnum: {
     id: 'id',
     shelfStockId: 'shelfStockId',
     color: 'color',
-    pairCount: 'pairCount',
-    updatedAt: 'updatedAt'
-  };
-
-  export type BoutiqueColorCountScalarFieldEnum = (typeof BoutiqueColorCountScalarFieldEnum)[keyof typeof BoutiqueColorCountScalarFieldEnum]
-
-
-  export const ShipmentScalarFieldEnum: {
-    id: 'id',
-    productId: 'productId',
-    locationId: 'locationId',
-    packagingUnitId: 'packagingUnitId',
-    status: 'status',
-    reference: 'reference',
-    receivedBy: 'receivedBy',
-    receivedAt: 'receivedAt',
-    notes: 'notes'
-  };
-
-  export type ShipmentScalarFieldEnum = (typeof ShipmentScalarFieldEnum)[keyof typeof ShipmentScalarFieldEnum]
-
-
-  export const ShipmentLineScalarFieldEnum: {
-    id: 'id',
-    shipmentId: 'shipmentId',
-    variantId: 'variantId',
     pairCount: 'pairCount'
   };
 
-  export type ShipmentLineScalarFieldEnum = (typeof ShipmentLineScalarFieldEnum)[keyof typeof ShipmentLineScalarFieldEnum]
+  export type BoutiqueColorCountScalarFieldEnum = (typeof BoutiqueColorCountScalarFieldEnum)[keyof typeof BoutiqueColorCountScalarFieldEnum]
 
 
   export const InventoryMovementScalarFieldEnum: {
@@ -15233,15 +16867,42 @@ export namespace Prisma {
     locationId: 'locationId',
     quantity: 'quantity',
     referenceId: 'referenceId',
+    createdBy: 'createdBy',
     expiresAt: 'expiresAt',
     status: 'status',
-    createdBy: 'createdBy',
     releasedAt: 'releasedAt',
     completedAt: 'completedAt',
     createdAt: 'createdAt'
   };
 
   export type InventoryReservationScalarFieldEnum = (typeof InventoryReservationScalarFieldEnum)[keyof typeof InventoryReservationScalarFieldEnum]
+
+
+  export const ShipmentScalarFieldEnum: {
+    id: 'id',
+    productId: 'productId',
+    sizeGroupId: 'sizeGroupId',
+    packagingUnitId: 'packagingUnitId',
+    status: 'status',
+    receivedAt: 'receivedAt',
+    supplierRef: 'supplierRef',
+    notes: 'notes',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type ShipmentScalarFieldEnum = (typeof ShipmentScalarFieldEnum)[keyof typeof ShipmentScalarFieldEnum]
+
+
+  export const ShipmentLineScalarFieldEnum: {
+    id: 'id',
+    shipmentId: 'shipmentId',
+    variantId: 'variantId',
+    quantityPairs: 'quantityPairs',
+    notes: 'notes'
+  };
+
+  export type ShipmentLineScalarFieldEnum = (typeof ShipmentLineScalarFieldEnum)[keyof typeof ShipmentLineScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -15407,20 +17068,6 @@ export namespace Prisma {
 
 
   /**
-   * Reference to a field of type 'ShipmentStatus'
-   */
-  export type EnumShipmentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ShipmentStatus'>
-    
-
-
-  /**
-   * Reference to a field of type 'ShipmentStatus[]'
-   */
-  export type ListEnumShipmentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ShipmentStatus[]'>
-    
-
-
-  /**
    * Reference to a field of type 'MovementType'
    */
   export type EnumMovementTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MovementType'>
@@ -15445,6 +17092,20 @@ export namespace Prisma {
    * Reference to a field of type 'ReservationStatus[]'
    */
   export type ListEnumReservationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReservationStatus[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'ShipmentStatus'
+   */
+  export type EnumShipmentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ShipmentStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'ShipmentStatus[]'
+   */
+  export type ListEnumShipmentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ShipmentStatus[]'>
     
 
 
@@ -15482,6 +17143,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Product"> | Date | string
     updatedAt?: DateTimeFilter<"Product"> | Date | string
     variants?: ProductVariantListRelationFilter
+    sizeGroups?: ProductSizeGroupListRelationFilter
     packagingUnits?: PackagingUnitListRelationFilter
     shipments?: ShipmentListRelationFilter
   }
@@ -15500,6 +17162,7 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     variants?: ProductVariantOrderByRelationAggregateInput
+    sizeGroups?: ProductSizeGroupOrderByRelationAggregateInput
     packagingUnits?: PackagingUnitOrderByRelationAggregateInput
     shipments?: ShipmentOrderByRelationAggregateInput
   }
@@ -15521,6 +17184,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Product"> | Date | string
     updatedAt?: DateTimeFilter<"Product"> | Date | string
     variants?: ProductVariantListRelationFilter
+    sizeGroups?: ProductSizeGroupListRelationFilter
     packagingUnits?: PackagingUnitListRelationFilter
     shipments?: ShipmentListRelationFilter
   }, "id">
@@ -15563,18 +17227,113 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"Product"> | Date | string
   }
 
+  export type ProductSizeGroupWhereInput = {
+    AND?: ProductSizeGroupWhereInput | ProductSizeGroupWhereInput[]
+    OR?: ProductSizeGroupWhereInput[]
+    NOT?: ProductSizeGroupWhereInput | ProductSizeGroupWhereInput[]
+    id?: UuidFilter<"ProductSizeGroup"> | string
+    productId?: UuidFilter<"ProductSizeGroup"> | string
+    name?: StringFilter<"ProductSizeGroup"> | string
+    sizeRunMin?: IntFilter<"ProductSizeGroup"> | number
+    sizeRunMax?: IntFilter<"ProductSizeGroup"> | number
+    pairingRuleApplies?: BoolFilter<"ProductSizeGroup"> | boolean
+    pairingLeniencyEnabled?: BoolFilter<"ProductSizeGroup"> | boolean
+    leniencyScope?: EnumLeniencyScopeFilter<"ProductSizeGroup"> | $Enums.LeniencyScope
+    createdAt?: DateTimeFilter<"ProductSizeGroup"> | Date | string
+    updatedAt?: DateTimeFilter<"ProductSizeGroup"> | Date | string
+    product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+    variants?: ProductVariantListRelationFilter
+    packagingUnits?: PackagingUnitListRelationFilter
+    shipments?: ShipmentListRelationFilter
+  }
+
+  export type ProductSizeGroupOrderByWithRelationInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    name?: SortOrder
+    sizeRunMin?: SortOrder
+    sizeRunMax?: SortOrder
+    pairingRuleApplies?: SortOrder
+    pairingLeniencyEnabled?: SortOrder
+    leniencyScope?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    product?: ProductOrderByWithRelationInput
+    variants?: ProductVariantOrderByRelationAggregateInput
+    packagingUnits?: PackagingUnitOrderByRelationAggregateInput
+    shipments?: ShipmentOrderByRelationAggregateInput
+  }
+
+  export type ProductSizeGroupWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    productId_name?: ProductSizeGroupProductIdNameCompoundUniqueInput
+    AND?: ProductSizeGroupWhereInput | ProductSizeGroupWhereInput[]
+    OR?: ProductSizeGroupWhereInput[]
+    NOT?: ProductSizeGroupWhereInput | ProductSizeGroupWhereInput[]
+    productId?: UuidFilter<"ProductSizeGroup"> | string
+    name?: StringFilter<"ProductSizeGroup"> | string
+    sizeRunMin?: IntFilter<"ProductSizeGroup"> | number
+    sizeRunMax?: IntFilter<"ProductSizeGroup"> | number
+    pairingRuleApplies?: BoolFilter<"ProductSizeGroup"> | boolean
+    pairingLeniencyEnabled?: BoolFilter<"ProductSizeGroup"> | boolean
+    leniencyScope?: EnumLeniencyScopeFilter<"ProductSizeGroup"> | $Enums.LeniencyScope
+    createdAt?: DateTimeFilter<"ProductSizeGroup"> | Date | string
+    updatedAt?: DateTimeFilter<"ProductSizeGroup"> | Date | string
+    product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+    variants?: ProductVariantListRelationFilter
+    packagingUnits?: PackagingUnitListRelationFilter
+    shipments?: ShipmentListRelationFilter
+  }, "id" | "productId_name">
+
+  export type ProductSizeGroupOrderByWithAggregationInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    name?: SortOrder
+    sizeRunMin?: SortOrder
+    sizeRunMax?: SortOrder
+    pairingRuleApplies?: SortOrder
+    pairingLeniencyEnabled?: SortOrder
+    leniencyScope?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: ProductSizeGroupCountOrderByAggregateInput
+    _avg?: ProductSizeGroupAvgOrderByAggregateInput
+    _max?: ProductSizeGroupMaxOrderByAggregateInput
+    _min?: ProductSizeGroupMinOrderByAggregateInput
+    _sum?: ProductSizeGroupSumOrderByAggregateInput
+  }
+
+  export type ProductSizeGroupScalarWhereWithAggregatesInput = {
+    AND?: ProductSizeGroupScalarWhereWithAggregatesInput | ProductSizeGroupScalarWhereWithAggregatesInput[]
+    OR?: ProductSizeGroupScalarWhereWithAggregatesInput[]
+    NOT?: ProductSizeGroupScalarWhereWithAggregatesInput | ProductSizeGroupScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"ProductSizeGroup"> | string
+    productId?: UuidWithAggregatesFilter<"ProductSizeGroup"> | string
+    name?: StringWithAggregatesFilter<"ProductSizeGroup"> | string
+    sizeRunMin?: IntWithAggregatesFilter<"ProductSizeGroup"> | number
+    sizeRunMax?: IntWithAggregatesFilter<"ProductSizeGroup"> | number
+    pairingRuleApplies?: BoolWithAggregatesFilter<"ProductSizeGroup"> | boolean
+    pairingLeniencyEnabled?: BoolWithAggregatesFilter<"ProductSizeGroup"> | boolean
+    leniencyScope?: EnumLeniencyScopeWithAggregatesFilter<"ProductSizeGroup"> | $Enums.LeniencyScope
+    createdAt?: DateTimeWithAggregatesFilter<"ProductSizeGroup"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"ProductSizeGroup"> | Date | string
+  }
+
   export type ProductVariantWhereInput = {
     AND?: ProductVariantWhereInput | ProductVariantWhereInput[]
     OR?: ProductVariantWhereInput[]
     NOT?: ProductVariantWhereInput | ProductVariantWhereInput[]
     id?: UuidFilter<"ProductVariant"> | string
     productId?: UuidFilter<"ProductVariant"> | string
+    sizeGroupId?: UuidNullableFilter<"ProductVariant"> | string | null
     sku?: StringFilter<"ProductVariant"> | string
     size?: StringFilter<"ProductVariant"> | string
-    price?: DecimalFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFilter<"ProductVariant"> | Date | string
     updatedAt?: DateTimeFilter<"ProductVariant"> | Date | string
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+    sizeGroup?: XOR<ProductSizeGroupNullableScalarRelationFilter, ProductSizeGroupWhereInput> | null
     shelfStock?: ShelfStockListRelationFilter
     packagedStock?: PackagedStockListRelationFilter
     shipmentLines?: ShipmentLineListRelationFilter
@@ -15585,12 +17344,15 @@ export namespace Prisma {
   export type ProductVariantOrderByWithRelationInput = {
     id?: SortOrder
     productId?: SortOrder
+    sizeGroupId?: SortOrderInput | SortOrder
     sku?: SortOrder
     size?: SortOrder
-    price?: SortOrder
+    wholesalePrice?: SortOrder
+    retailPrice?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     product?: ProductOrderByWithRelationInput
+    sizeGroup?: ProductSizeGroupOrderByWithRelationInput
     shelfStock?: ShelfStockOrderByRelationAggregateInput
     packagedStock?: PackagedStockOrderByRelationAggregateInput
     shipmentLines?: ShipmentLineOrderByRelationAggregateInput
@@ -15601,29 +17363,34 @@ export namespace Prisma {
   export type ProductVariantWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     sku?: string
-    productId_size?: ProductVariantProductIdSizeCompoundUniqueInput
+    sizeGroupId_size?: ProductVariantSizeGroupIdSizeCompoundUniqueInput
     AND?: ProductVariantWhereInput | ProductVariantWhereInput[]
     OR?: ProductVariantWhereInput[]
     NOT?: ProductVariantWhereInput | ProductVariantWhereInput[]
     productId?: UuidFilter<"ProductVariant"> | string
+    sizeGroupId?: UuidNullableFilter<"ProductVariant"> | string | null
     size?: StringFilter<"ProductVariant"> | string
-    price?: DecimalFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFilter<"ProductVariant"> | Date | string
     updatedAt?: DateTimeFilter<"ProductVariant"> | Date | string
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+    sizeGroup?: XOR<ProductSizeGroupNullableScalarRelationFilter, ProductSizeGroupWhereInput> | null
     shelfStock?: ShelfStockListRelationFilter
     packagedStock?: PackagedStockListRelationFilter
     shipmentLines?: ShipmentLineListRelationFilter
     movements?: InventoryMovementListRelationFilter
     reservations?: InventoryReservationListRelationFilter
-  }, "id" | "sku" | "productId_size">
+  }, "id" | "sku" | "sizeGroupId_size">
 
   export type ProductVariantOrderByWithAggregationInput = {
     id?: SortOrder
     productId?: SortOrder
+    sizeGroupId?: SortOrderInput | SortOrder
     sku?: SortOrder
     size?: SortOrder
-    price?: SortOrder
+    wholesalePrice?: SortOrder
+    retailPrice?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: ProductVariantCountOrderByAggregateInput
@@ -15639,9 +17406,11 @@ export namespace Prisma {
     NOT?: ProductVariantScalarWhereWithAggregatesInput | ProductVariantScalarWhereWithAggregatesInput[]
     id?: UuidWithAggregatesFilter<"ProductVariant"> | string
     productId?: UuidWithAggregatesFilter<"ProductVariant"> | string
+    sizeGroupId?: UuidNullableWithAggregatesFilter<"ProductVariant"> | string | null
     sku?: StringWithAggregatesFilter<"ProductVariant"> | string
     size?: StringWithAggregatesFilter<"ProductVariant"> | string
-    price?: DecimalWithAggregatesFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalWithAggregatesFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalWithAggregatesFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeWithAggregatesFilter<"ProductVariant"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"ProductVariant"> | Date | string
   }
@@ -15652,12 +17421,14 @@ export namespace Prisma {
     NOT?: PackagingUnitWhereInput | PackagingUnitWhereInput[]
     id?: UuidFilter<"PackagingUnit"> | string
     productId?: UuidFilter<"PackagingUnit"> | string
+    sizeGroupId?: UuidNullableFilter<"PackagingUnit"> | string | null
     unitType?: EnumPackagingUnitTypeFilter<"PackagingUnit"> | $Enums.PackagingUnitType
     name?: StringFilter<"PackagingUnit"> | string
     containsUnitId?: UuidNullableFilter<"PackagingUnit"> | string | null
     countOfChild?: IntFilter<"PackagingUnit"> | number
     createdAt?: DateTimeFilter<"PackagingUnit"> | Date | string
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+    sizeGroup?: XOR<ProductSizeGroupNullableScalarRelationFilter, ProductSizeGroupWhereInput> | null
     containsUnit?: XOR<PackagingUnitNullableScalarRelationFilter, PackagingUnitWhereInput> | null
     childUnits?: PackagingUnitListRelationFilter
     packagedStock?: PackagedStockListRelationFilter
@@ -15667,12 +17438,14 @@ export namespace Prisma {
   export type PackagingUnitOrderByWithRelationInput = {
     id?: SortOrder
     productId?: SortOrder
+    sizeGroupId?: SortOrderInput | SortOrder
     unitType?: SortOrder
     name?: SortOrder
     containsUnitId?: SortOrderInput | SortOrder
     countOfChild?: SortOrder
     createdAt?: SortOrder
     product?: ProductOrderByWithRelationInput
+    sizeGroup?: ProductSizeGroupOrderByWithRelationInput
     containsUnit?: PackagingUnitOrderByWithRelationInput
     childUnits?: PackagingUnitOrderByRelationAggregateInput
     packagedStock?: PackagedStockOrderByRelationAggregateInput
@@ -15685,12 +17458,14 @@ export namespace Prisma {
     OR?: PackagingUnitWhereInput[]
     NOT?: PackagingUnitWhereInput | PackagingUnitWhereInput[]
     productId?: UuidFilter<"PackagingUnit"> | string
+    sizeGroupId?: UuidNullableFilter<"PackagingUnit"> | string | null
     unitType?: EnumPackagingUnitTypeFilter<"PackagingUnit"> | $Enums.PackagingUnitType
     name?: StringFilter<"PackagingUnit"> | string
     containsUnitId?: UuidNullableFilter<"PackagingUnit"> | string | null
     countOfChild?: IntFilter<"PackagingUnit"> | number
     createdAt?: DateTimeFilter<"PackagingUnit"> | Date | string
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+    sizeGroup?: XOR<ProductSizeGroupNullableScalarRelationFilter, ProductSizeGroupWhereInput> | null
     containsUnit?: XOR<PackagingUnitNullableScalarRelationFilter, PackagingUnitWhereInput> | null
     childUnits?: PackagingUnitListRelationFilter
     packagedStock?: PackagedStockListRelationFilter
@@ -15700,6 +17475,7 @@ export namespace Prisma {
   export type PackagingUnitOrderByWithAggregationInput = {
     id?: SortOrder
     productId?: SortOrder
+    sizeGroupId?: SortOrderInput | SortOrder
     unitType?: SortOrder
     name?: SortOrder
     containsUnitId?: SortOrderInput | SortOrder
@@ -15718,6 +17494,7 @@ export namespace Prisma {
     NOT?: PackagingUnitScalarWhereWithAggregatesInput | PackagingUnitScalarWhereWithAggregatesInput[]
     id?: UuidWithAggregatesFilter<"PackagingUnit"> | string
     productId?: UuidWithAggregatesFilter<"PackagingUnit"> | string
+    sizeGroupId?: UuidNullableWithAggregatesFilter<"PackagingUnit"> | string | null
     unitType?: EnumPackagingUnitTypeWithAggregatesFilter<"PackagingUnit"> | $Enums.PackagingUnitType
     name?: StringWithAggregatesFilter<"PackagingUnit"> | string
     containsUnitId?: UuidNullableWithAggregatesFilter<"PackagingUnit"> | string | null
@@ -15734,9 +17511,10 @@ export namespace Prisma {
     type?: EnumLocationTypeFilter<"StockLocation"> | $Enums.LocationType
     isBoutique?: BoolFilter<"StockLocation"> | boolean
     createdAt?: DateTimeFilter<"StockLocation"> | Date | string
-    packagedStock?: PackagedStockListRelationFilter
     shelfStock?: ShelfStockListRelationFilter
-    shipmentsIn?: ShipmentListRelationFilter
+    packagedStock?: PackagedStockListRelationFilter
+    movements?: InventoryMovementListRelationFilter
+    reservations?: InventoryReservationListRelationFilter
   }
 
   export type StockLocationOrderByWithRelationInput = {
@@ -15745,9 +17523,10 @@ export namespace Prisma {
     type?: SortOrder
     isBoutique?: SortOrder
     createdAt?: SortOrder
-    packagedStock?: PackagedStockOrderByRelationAggregateInput
     shelfStock?: ShelfStockOrderByRelationAggregateInput
-    shipmentsIn?: ShipmentOrderByRelationAggregateInput
+    packagedStock?: PackagedStockOrderByRelationAggregateInput
+    movements?: InventoryMovementOrderByRelationAggregateInput
+    reservations?: InventoryReservationOrderByRelationAggregateInput
   }
 
   export type StockLocationWhereUniqueInput = Prisma.AtLeast<{
@@ -15760,9 +17539,10 @@ export namespace Prisma {
     type?: EnumLocationTypeFilter<"StockLocation"> | $Enums.LocationType
     isBoutique?: BoolFilter<"StockLocation"> | boolean
     createdAt?: DateTimeFilter<"StockLocation"> | Date | string
-    packagedStock?: PackagedStockListRelationFilter
     shelfStock?: ShelfStockListRelationFilter
-    shipmentsIn?: ShipmentListRelationFilter
+    packagedStock?: PackagedStockListRelationFilter
+    movements?: InventoryMovementListRelationFilter
+    reservations?: InventoryReservationListRelationFilter
   }, "id" | "branchId_type">
 
   export type StockLocationOrderByWithAggregationInput = {
@@ -15787,80 +17567,6 @@ export namespace Prisma {
     createdAt?: DateTimeWithAggregatesFilter<"StockLocation"> | Date | string
   }
 
-  export type PackagedStockWhereInput = {
-    AND?: PackagedStockWhereInput | PackagedStockWhereInput[]
-    OR?: PackagedStockWhereInput[]
-    NOT?: PackagedStockWhereInput | PackagedStockWhereInput[]
-    id?: UuidFilter<"PackagedStock"> | string
-    locationId?: UuidFilter<"PackagedStock"> | string
-    variantId?: UuidFilter<"PackagedStock"> | string
-    unitId?: UuidFilter<"PackagedStock"> | string
-    unitCount?: IntFilter<"PackagedStock"> | number
-    reservedUnits?: IntFilter<"PackagedStock"> | number
-    updatedAt?: DateTimeFilter<"PackagedStock"> | Date | string
-    location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
-    variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
-    unit?: XOR<PackagingUnitScalarRelationFilter, PackagingUnitWhereInput>
-  }
-
-  export type PackagedStockOrderByWithRelationInput = {
-    id?: SortOrder
-    locationId?: SortOrder
-    variantId?: SortOrder
-    unitId?: SortOrder
-    unitCount?: SortOrder
-    reservedUnits?: SortOrder
-    updatedAt?: SortOrder
-    location?: StockLocationOrderByWithRelationInput
-    variant?: ProductVariantOrderByWithRelationInput
-    unit?: PackagingUnitOrderByWithRelationInput
-  }
-
-  export type PackagedStockWhereUniqueInput = Prisma.AtLeast<{
-    id?: string
-    locationId_variantId_unitId?: PackagedStockLocationIdVariantIdUnitIdCompoundUniqueInput
-    AND?: PackagedStockWhereInput | PackagedStockWhereInput[]
-    OR?: PackagedStockWhereInput[]
-    NOT?: PackagedStockWhereInput | PackagedStockWhereInput[]
-    locationId?: UuidFilter<"PackagedStock"> | string
-    variantId?: UuidFilter<"PackagedStock"> | string
-    unitId?: UuidFilter<"PackagedStock"> | string
-    unitCount?: IntFilter<"PackagedStock"> | number
-    reservedUnits?: IntFilter<"PackagedStock"> | number
-    updatedAt?: DateTimeFilter<"PackagedStock"> | Date | string
-    location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
-    variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
-    unit?: XOR<PackagingUnitScalarRelationFilter, PackagingUnitWhereInput>
-  }, "id" | "locationId_variantId_unitId">
-
-  export type PackagedStockOrderByWithAggregationInput = {
-    id?: SortOrder
-    locationId?: SortOrder
-    variantId?: SortOrder
-    unitId?: SortOrder
-    unitCount?: SortOrder
-    reservedUnits?: SortOrder
-    updatedAt?: SortOrder
-    _count?: PackagedStockCountOrderByAggregateInput
-    _avg?: PackagedStockAvgOrderByAggregateInput
-    _max?: PackagedStockMaxOrderByAggregateInput
-    _min?: PackagedStockMinOrderByAggregateInput
-    _sum?: PackagedStockSumOrderByAggregateInput
-  }
-
-  export type PackagedStockScalarWhereWithAggregatesInput = {
-    AND?: PackagedStockScalarWhereWithAggregatesInput | PackagedStockScalarWhereWithAggregatesInput[]
-    OR?: PackagedStockScalarWhereWithAggregatesInput[]
-    NOT?: PackagedStockScalarWhereWithAggregatesInput | PackagedStockScalarWhereWithAggregatesInput[]
-    id?: UuidWithAggregatesFilter<"PackagedStock"> | string
-    locationId?: UuidWithAggregatesFilter<"PackagedStock"> | string
-    variantId?: UuidWithAggregatesFilter<"PackagedStock"> | string
-    unitId?: UuidWithAggregatesFilter<"PackagedStock"> | string
-    unitCount?: IntWithAggregatesFilter<"PackagedStock"> | number
-    reservedUnits?: IntWithAggregatesFilter<"PackagedStock"> | number
-    updatedAt?: DateTimeWithAggregatesFilter<"PackagedStock"> | Date | string
-  }
-
   export type ShelfStockWhereInput = {
     AND?: ShelfStockWhereInput | ShelfStockWhereInput[]
     OR?: ShelfStockWhereInput[]
@@ -15871,6 +17577,7 @@ export namespace Prisma {
     pairCount?: IntFilter<"ShelfStock"> | number
     reservedPairs?: IntFilter<"ShelfStock"> | number
     lowStockThreshold?: IntFilter<"ShelfStock"> | number
+    createdAt?: DateTimeFilter<"ShelfStock"> | Date | string
     updatedAt?: DateTimeFilter<"ShelfStock"> | Date | string
     location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
     variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
@@ -15884,6 +17591,7 @@ export namespace Prisma {
     pairCount?: SortOrder
     reservedPairs?: SortOrder
     lowStockThreshold?: SortOrder
+    createdAt?: SortOrder
     updatedAt?: SortOrder
     location?: StockLocationOrderByWithRelationInput
     variant?: ProductVariantOrderByWithRelationInput
@@ -15901,6 +17609,7 @@ export namespace Prisma {
     pairCount?: IntFilter<"ShelfStock"> | number
     reservedPairs?: IntFilter<"ShelfStock"> | number
     lowStockThreshold?: IntFilter<"ShelfStock"> | number
+    createdAt?: DateTimeFilter<"ShelfStock"> | Date | string
     updatedAt?: DateTimeFilter<"ShelfStock"> | Date | string
     location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
     variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
@@ -15914,6 +17623,7 @@ export namespace Prisma {
     pairCount?: SortOrder
     reservedPairs?: SortOrder
     lowStockThreshold?: SortOrder
+    createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: ShelfStockCountOrderByAggregateInput
     _avg?: ShelfStockAvgOrderByAggregateInput
@@ -15932,7 +17642,82 @@ export namespace Prisma {
     pairCount?: IntWithAggregatesFilter<"ShelfStock"> | number
     reservedPairs?: IntWithAggregatesFilter<"ShelfStock"> | number
     lowStockThreshold?: IntWithAggregatesFilter<"ShelfStock"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"ShelfStock"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"ShelfStock"> | Date | string
+  }
+
+  export type PackagedStockWhereInput = {
+    AND?: PackagedStockWhereInput | PackagedStockWhereInput[]
+    OR?: PackagedStockWhereInput[]
+    NOT?: PackagedStockWhereInput | PackagedStockWhereInput[]
+    id?: UuidFilter<"PackagedStock"> | string
+    locationId?: UuidFilter<"PackagedStock"> | string
+    variantId?: UuidFilter<"PackagedStock"> | string
+    unitId?: UuidFilter<"PackagedStock"> | string
+    unitCount?: IntFilter<"PackagedStock"> | number
+    createdAt?: DateTimeFilter<"PackagedStock"> | Date | string
+    updatedAt?: DateTimeFilter<"PackagedStock"> | Date | string
+    location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
+    variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+    unit?: XOR<PackagingUnitScalarRelationFilter, PackagingUnitWhereInput>
+  }
+
+  export type PackagedStockOrderByWithRelationInput = {
+    id?: SortOrder
+    locationId?: SortOrder
+    variantId?: SortOrder
+    unitId?: SortOrder
+    unitCount?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    location?: StockLocationOrderByWithRelationInput
+    variant?: ProductVariantOrderByWithRelationInput
+    unit?: PackagingUnitOrderByWithRelationInput
+  }
+
+  export type PackagedStockWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    locationId_variantId_unitId?: PackagedStockLocationIdVariantIdUnitIdCompoundUniqueInput
+    AND?: PackagedStockWhereInput | PackagedStockWhereInput[]
+    OR?: PackagedStockWhereInput[]
+    NOT?: PackagedStockWhereInput | PackagedStockWhereInput[]
+    locationId?: UuidFilter<"PackagedStock"> | string
+    variantId?: UuidFilter<"PackagedStock"> | string
+    unitId?: UuidFilter<"PackagedStock"> | string
+    unitCount?: IntFilter<"PackagedStock"> | number
+    createdAt?: DateTimeFilter<"PackagedStock"> | Date | string
+    updatedAt?: DateTimeFilter<"PackagedStock"> | Date | string
+    location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
+    variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+    unit?: XOR<PackagingUnitScalarRelationFilter, PackagingUnitWhereInput>
+  }, "id" | "locationId_variantId_unitId">
+
+  export type PackagedStockOrderByWithAggregationInput = {
+    id?: SortOrder
+    locationId?: SortOrder
+    variantId?: SortOrder
+    unitId?: SortOrder
+    unitCount?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: PackagedStockCountOrderByAggregateInput
+    _avg?: PackagedStockAvgOrderByAggregateInput
+    _max?: PackagedStockMaxOrderByAggregateInput
+    _min?: PackagedStockMinOrderByAggregateInput
+    _sum?: PackagedStockSumOrderByAggregateInput
+  }
+
+  export type PackagedStockScalarWhereWithAggregatesInput = {
+    AND?: PackagedStockScalarWhereWithAggregatesInput | PackagedStockScalarWhereWithAggregatesInput[]
+    OR?: PackagedStockScalarWhereWithAggregatesInput[]
+    NOT?: PackagedStockScalarWhereWithAggregatesInput | PackagedStockScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"PackagedStock"> | string
+    locationId?: UuidWithAggregatesFilter<"PackagedStock"> | string
+    variantId?: UuidWithAggregatesFilter<"PackagedStock"> | string
+    unitId?: UuidWithAggregatesFilter<"PackagedStock"> | string
+    unitCount?: IntWithAggregatesFilter<"PackagedStock"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"PackagedStock"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"PackagedStock"> | Date | string
   }
 
   export type BoutiqueColorCountWhereInput = {
@@ -15943,7 +17728,6 @@ export namespace Prisma {
     shelfStockId?: UuidFilter<"BoutiqueColorCount"> | string
     color?: StringFilter<"BoutiqueColorCount"> | string
     pairCount?: IntFilter<"BoutiqueColorCount"> | number
-    updatedAt?: DateTimeFilter<"BoutiqueColorCount"> | Date | string
     shelfStock?: XOR<ShelfStockScalarRelationFilter, ShelfStockWhereInput>
   }
 
@@ -15952,7 +17736,6 @@ export namespace Prisma {
     shelfStockId?: SortOrder
     color?: SortOrder
     pairCount?: SortOrder
-    updatedAt?: SortOrder
     shelfStock?: ShelfStockOrderByWithRelationInput
   }
 
@@ -15965,7 +17748,6 @@ export namespace Prisma {
     shelfStockId?: UuidFilter<"BoutiqueColorCount"> | string
     color?: StringFilter<"BoutiqueColorCount"> | string
     pairCount?: IntFilter<"BoutiqueColorCount"> | number
-    updatedAt?: DateTimeFilter<"BoutiqueColorCount"> | Date | string
     shelfStock?: XOR<ShelfStockScalarRelationFilter, ShelfStockWhereInput>
   }, "id" | "shelfStockId_color">
 
@@ -15974,7 +17756,6 @@ export namespace Prisma {
     shelfStockId?: SortOrder
     color?: SortOrder
     pairCount?: SortOrder
-    updatedAt?: SortOrder
     _count?: BoutiqueColorCountCountOrderByAggregateInput
     _avg?: BoutiqueColorCountAvgOrderByAggregateInput
     _max?: BoutiqueColorCountMaxOrderByAggregateInput
@@ -15990,147 +17771,6 @@ export namespace Prisma {
     shelfStockId?: UuidWithAggregatesFilter<"BoutiqueColorCount"> | string
     color?: StringWithAggregatesFilter<"BoutiqueColorCount"> | string
     pairCount?: IntWithAggregatesFilter<"BoutiqueColorCount"> | number
-    updatedAt?: DateTimeWithAggregatesFilter<"BoutiqueColorCount"> | Date | string
-  }
-
-  export type ShipmentWhereInput = {
-    AND?: ShipmentWhereInput | ShipmentWhereInput[]
-    OR?: ShipmentWhereInput[]
-    NOT?: ShipmentWhereInput | ShipmentWhereInput[]
-    id?: UuidFilter<"Shipment"> | string
-    productId?: UuidFilter<"Shipment"> | string
-    locationId?: UuidFilter<"Shipment"> | string
-    packagingUnitId?: UuidFilter<"Shipment"> | string
-    status?: EnumShipmentStatusFilter<"Shipment"> | $Enums.ShipmentStatus
-    reference?: StringNullableFilter<"Shipment"> | string | null
-    receivedBy?: StringFilter<"Shipment"> | string
-    receivedAt?: DateTimeFilter<"Shipment"> | Date | string
-    notes?: StringNullableFilter<"Shipment"> | string | null
-    product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
-    location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
-    packagingUnit?: XOR<PackagingUnitScalarRelationFilter, PackagingUnitWhereInput>
-    lines?: ShipmentLineListRelationFilter
-  }
-
-  export type ShipmentOrderByWithRelationInput = {
-    id?: SortOrder
-    productId?: SortOrder
-    locationId?: SortOrder
-    packagingUnitId?: SortOrder
-    status?: SortOrder
-    reference?: SortOrderInput | SortOrder
-    receivedBy?: SortOrder
-    receivedAt?: SortOrder
-    notes?: SortOrderInput | SortOrder
-    product?: ProductOrderByWithRelationInput
-    location?: StockLocationOrderByWithRelationInput
-    packagingUnit?: PackagingUnitOrderByWithRelationInput
-    lines?: ShipmentLineOrderByRelationAggregateInput
-  }
-
-  export type ShipmentWhereUniqueInput = Prisma.AtLeast<{
-    id?: string
-    AND?: ShipmentWhereInput | ShipmentWhereInput[]
-    OR?: ShipmentWhereInput[]
-    NOT?: ShipmentWhereInput | ShipmentWhereInput[]
-    productId?: UuidFilter<"Shipment"> | string
-    locationId?: UuidFilter<"Shipment"> | string
-    packagingUnitId?: UuidFilter<"Shipment"> | string
-    status?: EnumShipmentStatusFilter<"Shipment"> | $Enums.ShipmentStatus
-    reference?: StringNullableFilter<"Shipment"> | string | null
-    receivedBy?: StringFilter<"Shipment"> | string
-    receivedAt?: DateTimeFilter<"Shipment"> | Date | string
-    notes?: StringNullableFilter<"Shipment"> | string | null
-    product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
-    location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
-    packagingUnit?: XOR<PackagingUnitScalarRelationFilter, PackagingUnitWhereInput>
-    lines?: ShipmentLineListRelationFilter
-  }, "id">
-
-  export type ShipmentOrderByWithAggregationInput = {
-    id?: SortOrder
-    productId?: SortOrder
-    locationId?: SortOrder
-    packagingUnitId?: SortOrder
-    status?: SortOrder
-    reference?: SortOrderInput | SortOrder
-    receivedBy?: SortOrder
-    receivedAt?: SortOrder
-    notes?: SortOrderInput | SortOrder
-    _count?: ShipmentCountOrderByAggregateInput
-    _max?: ShipmentMaxOrderByAggregateInput
-    _min?: ShipmentMinOrderByAggregateInput
-  }
-
-  export type ShipmentScalarWhereWithAggregatesInput = {
-    AND?: ShipmentScalarWhereWithAggregatesInput | ShipmentScalarWhereWithAggregatesInput[]
-    OR?: ShipmentScalarWhereWithAggregatesInput[]
-    NOT?: ShipmentScalarWhereWithAggregatesInput | ShipmentScalarWhereWithAggregatesInput[]
-    id?: UuidWithAggregatesFilter<"Shipment"> | string
-    productId?: UuidWithAggregatesFilter<"Shipment"> | string
-    locationId?: UuidWithAggregatesFilter<"Shipment"> | string
-    packagingUnitId?: UuidWithAggregatesFilter<"Shipment"> | string
-    status?: EnumShipmentStatusWithAggregatesFilter<"Shipment"> | $Enums.ShipmentStatus
-    reference?: StringNullableWithAggregatesFilter<"Shipment"> | string | null
-    receivedBy?: StringWithAggregatesFilter<"Shipment"> | string
-    receivedAt?: DateTimeWithAggregatesFilter<"Shipment"> | Date | string
-    notes?: StringNullableWithAggregatesFilter<"Shipment"> | string | null
-  }
-
-  export type ShipmentLineWhereInput = {
-    AND?: ShipmentLineWhereInput | ShipmentLineWhereInput[]
-    OR?: ShipmentLineWhereInput[]
-    NOT?: ShipmentLineWhereInput | ShipmentLineWhereInput[]
-    id?: UuidFilter<"ShipmentLine"> | string
-    shipmentId?: UuidFilter<"ShipmentLine"> | string
-    variantId?: UuidFilter<"ShipmentLine"> | string
-    pairCount?: IntFilter<"ShipmentLine"> | number
-    shipment?: XOR<ShipmentScalarRelationFilter, ShipmentWhereInput>
-    variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
-  }
-
-  export type ShipmentLineOrderByWithRelationInput = {
-    id?: SortOrder
-    shipmentId?: SortOrder
-    variantId?: SortOrder
-    pairCount?: SortOrder
-    shipment?: ShipmentOrderByWithRelationInput
-    variant?: ProductVariantOrderByWithRelationInput
-  }
-
-  export type ShipmentLineWhereUniqueInput = Prisma.AtLeast<{
-    id?: string
-    shipmentId_variantId?: ShipmentLineShipmentIdVariantIdCompoundUniqueInput
-    AND?: ShipmentLineWhereInput | ShipmentLineWhereInput[]
-    OR?: ShipmentLineWhereInput[]
-    NOT?: ShipmentLineWhereInput | ShipmentLineWhereInput[]
-    shipmentId?: UuidFilter<"ShipmentLine"> | string
-    variantId?: UuidFilter<"ShipmentLine"> | string
-    pairCount?: IntFilter<"ShipmentLine"> | number
-    shipment?: XOR<ShipmentScalarRelationFilter, ShipmentWhereInput>
-    variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
-  }, "id" | "shipmentId_variantId">
-
-  export type ShipmentLineOrderByWithAggregationInput = {
-    id?: SortOrder
-    shipmentId?: SortOrder
-    variantId?: SortOrder
-    pairCount?: SortOrder
-    _count?: ShipmentLineCountOrderByAggregateInput
-    _avg?: ShipmentLineAvgOrderByAggregateInput
-    _max?: ShipmentLineMaxOrderByAggregateInput
-    _min?: ShipmentLineMinOrderByAggregateInput
-    _sum?: ShipmentLineSumOrderByAggregateInput
-  }
-
-  export type ShipmentLineScalarWhereWithAggregatesInput = {
-    AND?: ShipmentLineScalarWhereWithAggregatesInput | ShipmentLineScalarWhereWithAggregatesInput[]
-    OR?: ShipmentLineScalarWhereWithAggregatesInput[]
-    NOT?: ShipmentLineScalarWhereWithAggregatesInput | ShipmentLineScalarWhereWithAggregatesInput[]
-    id?: UuidWithAggregatesFilter<"ShipmentLine"> | string
-    shipmentId?: UuidWithAggregatesFilter<"ShipmentLine"> | string
-    variantId?: UuidWithAggregatesFilter<"ShipmentLine"> | string
-    pairCount?: IntWithAggregatesFilter<"ShipmentLine"> | number
   }
 
   export type InventoryMovementWhereInput = {
@@ -16149,6 +17789,7 @@ export namespace Prisma {
     referenceId?: StringNullableFilter<"InventoryMovement"> | string | null
     createdAt?: DateTimeFilter<"InventoryMovement"> | Date | string
     variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+    location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
   }
 
   export type InventoryMovementOrderByWithRelationInput = {
@@ -16164,6 +17805,7 @@ export namespace Prisma {
     referenceId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     variant?: ProductVariantOrderByWithRelationInput
+    location?: StockLocationOrderByWithRelationInput
   }
 
   export type InventoryMovementWhereUniqueInput = Prisma.AtLeast<{
@@ -16182,6 +17824,7 @@ export namespace Prisma {
     referenceId?: StringNullableFilter<"InventoryMovement"> | string | null
     createdAt?: DateTimeFilter<"InventoryMovement"> | Date | string
     variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+    location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
   }, "id">
 
   export type InventoryMovementOrderByWithAggregationInput = {
@@ -16229,13 +17872,14 @@ export namespace Prisma {
     locationId?: UuidFilter<"InventoryReservation"> | string
     quantity?: IntFilter<"InventoryReservation"> | number
     referenceId?: StringFilter<"InventoryReservation"> | string
+    createdBy?: StringFilter<"InventoryReservation"> | string
     expiresAt?: DateTimeFilter<"InventoryReservation"> | Date | string
     status?: EnumReservationStatusFilter<"InventoryReservation"> | $Enums.ReservationStatus
-    createdBy?: StringFilter<"InventoryReservation"> | string
     releasedAt?: DateTimeNullableFilter<"InventoryReservation"> | Date | string | null
     completedAt?: DateTimeNullableFilter<"InventoryReservation"> | Date | string | null
     createdAt?: DateTimeFilter<"InventoryReservation"> | Date | string
     variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+    location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
   }
 
   export type InventoryReservationOrderByWithRelationInput = {
@@ -16244,13 +17888,14 @@ export namespace Prisma {
     locationId?: SortOrder
     quantity?: SortOrder
     referenceId?: SortOrder
+    createdBy?: SortOrder
     expiresAt?: SortOrder
     status?: SortOrder
-    createdBy?: SortOrder
     releasedAt?: SortOrderInput | SortOrder
     completedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     variant?: ProductVariantOrderByWithRelationInput
+    location?: StockLocationOrderByWithRelationInput
   }
 
   export type InventoryReservationWhereUniqueInput = Prisma.AtLeast<{
@@ -16262,13 +17907,14 @@ export namespace Prisma {
     locationId?: UuidFilter<"InventoryReservation"> | string
     quantity?: IntFilter<"InventoryReservation"> | number
     referenceId?: StringFilter<"InventoryReservation"> | string
+    createdBy?: StringFilter<"InventoryReservation"> | string
     expiresAt?: DateTimeFilter<"InventoryReservation"> | Date | string
     status?: EnumReservationStatusFilter<"InventoryReservation"> | $Enums.ReservationStatus
-    createdBy?: StringFilter<"InventoryReservation"> | string
     releasedAt?: DateTimeNullableFilter<"InventoryReservation"> | Date | string | null
     completedAt?: DateTimeNullableFilter<"InventoryReservation"> | Date | string | null
     createdAt?: DateTimeFilter<"InventoryReservation"> | Date | string
     variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+    location?: XOR<StockLocationScalarRelationFilter, StockLocationWhereInput>
   }, "id">
 
   export type InventoryReservationOrderByWithAggregationInput = {
@@ -16277,9 +17923,9 @@ export namespace Prisma {
     locationId?: SortOrder
     quantity?: SortOrder
     referenceId?: SortOrder
+    createdBy?: SortOrder
     expiresAt?: SortOrder
     status?: SortOrder
-    createdBy?: SortOrder
     releasedAt?: SortOrderInput | SortOrder
     completedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -16299,12 +17945,161 @@ export namespace Prisma {
     locationId?: UuidWithAggregatesFilter<"InventoryReservation"> | string
     quantity?: IntWithAggregatesFilter<"InventoryReservation"> | number
     referenceId?: StringWithAggregatesFilter<"InventoryReservation"> | string
+    createdBy?: StringWithAggregatesFilter<"InventoryReservation"> | string
     expiresAt?: DateTimeWithAggregatesFilter<"InventoryReservation"> | Date | string
     status?: EnumReservationStatusWithAggregatesFilter<"InventoryReservation"> | $Enums.ReservationStatus
-    createdBy?: StringWithAggregatesFilter<"InventoryReservation"> | string
     releasedAt?: DateTimeNullableWithAggregatesFilter<"InventoryReservation"> | Date | string | null
     completedAt?: DateTimeNullableWithAggregatesFilter<"InventoryReservation"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"InventoryReservation"> | Date | string
+  }
+
+  export type ShipmentWhereInput = {
+    AND?: ShipmentWhereInput | ShipmentWhereInput[]
+    OR?: ShipmentWhereInput[]
+    NOT?: ShipmentWhereInput | ShipmentWhereInput[]
+    id?: UuidFilter<"Shipment"> | string
+    productId?: UuidFilter<"Shipment"> | string
+    sizeGroupId?: UuidNullableFilter<"Shipment"> | string | null
+    packagingUnitId?: UuidNullableFilter<"Shipment"> | string | null
+    status?: EnumShipmentStatusFilter<"Shipment"> | $Enums.ShipmentStatus
+    receivedAt?: DateTimeNullableFilter<"Shipment"> | Date | string | null
+    supplierRef?: StringNullableFilter<"Shipment"> | string | null
+    notes?: StringNullableFilter<"Shipment"> | string | null
+    createdAt?: DateTimeFilter<"Shipment"> | Date | string
+    updatedAt?: DateTimeFilter<"Shipment"> | Date | string
+    product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+    sizeGroup?: XOR<ProductSizeGroupNullableScalarRelationFilter, ProductSizeGroupWhereInput> | null
+    packagingUnit?: XOR<PackagingUnitNullableScalarRelationFilter, PackagingUnitWhereInput> | null
+    lines?: ShipmentLineListRelationFilter
+  }
+
+  export type ShipmentOrderByWithRelationInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    sizeGroupId?: SortOrderInput | SortOrder
+    packagingUnitId?: SortOrderInput | SortOrder
+    status?: SortOrder
+    receivedAt?: SortOrderInput | SortOrder
+    supplierRef?: SortOrderInput | SortOrder
+    notes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    product?: ProductOrderByWithRelationInput
+    sizeGroup?: ProductSizeGroupOrderByWithRelationInput
+    packagingUnit?: PackagingUnitOrderByWithRelationInput
+    lines?: ShipmentLineOrderByRelationAggregateInput
+  }
+
+  export type ShipmentWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: ShipmentWhereInput | ShipmentWhereInput[]
+    OR?: ShipmentWhereInput[]
+    NOT?: ShipmentWhereInput | ShipmentWhereInput[]
+    productId?: UuidFilter<"Shipment"> | string
+    sizeGroupId?: UuidNullableFilter<"Shipment"> | string | null
+    packagingUnitId?: UuidNullableFilter<"Shipment"> | string | null
+    status?: EnumShipmentStatusFilter<"Shipment"> | $Enums.ShipmentStatus
+    receivedAt?: DateTimeNullableFilter<"Shipment"> | Date | string | null
+    supplierRef?: StringNullableFilter<"Shipment"> | string | null
+    notes?: StringNullableFilter<"Shipment"> | string | null
+    createdAt?: DateTimeFilter<"Shipment"> | Date | string
+    updatedAt?: DateTimeFilter<"Shipment"> | Date | string
+    product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+    sizeGroup?: XOR<ProductSizeGroupNullableScalarRelationFilter, ProductSizeGroupWhereInput> | null
+    packagingUnit?: XOR<PackagingUnitNullableScalarRelationFilter, PackagingUnitWhereInput> | null
+    lines?: ShipmentLineListRelationFilter
+  }, "id">
+
+  export type ShipmentOrderByWithAggregationInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    sizeGroupId?: SortOrderInput | SortOrder
+    packagingUnitId?: SortOrderInput | SortOrder
+    status?: SortOrder
+    receivedAt?: SortOrderInput | SortOrder
+    supplierRef?: SortOrderInput | SortOrder
+    notes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: ShipmentCountOrderByAggregateInput
+    _max?: ShipmentMaxOrderByAggregateInput
+    _min?: ShipmentMinOrderByAggregateInput
+  }
+
+  export type ShipmentScalarWhereWithAggregatesInput = {
+    AND?: ShipmentScalarWhereWithAggregatesInput | ShipmentScalarWhereWithAggregatesInput[]
+    OR?: ShipmentScalarWhereWithAggregatesInput[]
+    NOT?: ShipmentScalarWhereWithAggregatesInput | ShipmentScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"Shipment"> | string
+    productId?: UuidWithAggregatesFilter<"Shipment"> | string
+    sizeGroupId?: UuidNullableWithAggregatesFilter<"Shipment"> | string | null
+    packagingUnitId?: UuidNullableWithAggregatesFilter<"Shipment"> | string | null
+    status?: EnumShipmentStatusWithAggregatesFilter<"Shipment"> | $Enums.ShipmentStatus
+    receivedAt?: DateTimeNullableWithAggregatesFilter<"Shipment"> | Date | string | null
+    supplierRef?: StringNullableWithAggregatesFilter<"Shipment"> | string | null
+    notes?: StringNullableWithAggregatesFilter<"Shipment"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"Shipment"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Shipment"> | Date | string
+  }
+
+  export type ShipmentLineWhereInput = {
+    AND?: ShipmentLineWhereInput | ShipmentLineWhereInput[]
+    OR?: ShipmentLineWhereInput[]
+    NOT?: ShipmentLineWhereInput | ShipmentLineWhereInput[]
+    id?: UuidFilter<"ShipmentLine"> | string
+    shipmentId?: UuidFilter<"ShipmentLine"> | string
+    variantId?: UuidFilter<"ShipmentLine"> | string
+    quantityPairs?: IntFilter<"ShipmentLine"> | number
+    notes?: StringNullableFilter<"ShipmentLine"> | string | null
+    shipment?: XOR<ShipmentScalarRelationFilter, ShipmentWhereInput>
+    variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+  }
+
+  export type ShipmentLineOrderByWithRelationInput = {
+    id?: SortOrder
+    shipmentId?: SortOrder
+    variantId?: SortOrder
+    quantityPairs?: SortOrder
+    notes?: SortOrderInput | SortOrder
+    shipment?: ShipmentOrderByWithRelationInput
+    variant?: ProductVariantOrderByWithRelationInput
+  }
+
+  export type ShipmentLineWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: ShipmentLineWhereInput | ShipmentLineWhereInput[]
+    OR?: ShipmentLineWhereInput[]
+    NOT?: ShipmentLineWhereInput | ShipmentLineWhereInput[]
+    shipmentId?: UuidFilter<"ShipmentLine"> | string
+    variantId?: UuidFilter<"ShipmentLine"> | string
+    quantityPairs?: IntFilter<"ShipmentLine"> | number
+    notes?: StringNullableFilter<"ShipmentLine"> | string | null
+    shipment?: XOR<ShipmentScalarRelationFilter, ShipmentWhereInput>
+    variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+  }, "id">
+
+  export type ShipmentLineOrderByWithAggregationInput = {
+    id?: SortOrder
+    shipmentId?: SortOrder
+    variantId?: SortOrder
+    quantityPairs?: SortOrder
+    notes?: SortOrderInput | SortOrder
+    _count?: ShipmentLineCountOrderByAggregateInput
+    _avg?: ShipmentLineAvgOrderByAggregateInput
+    _max?: ShipmentLineMaxOrderByAggregateInput
+    _min?: ShipmentLineMinOrderByAggregateInput
+    _sum?: ShipmentLineSumOrderByAggregateInput
+  }
+
+  export type ShipmentLineScalarWhereWithAggregatesInput = {
+    AND?: ShipmentLineScalarWhereWithAggregatesInput | ShipmentLineScalarWhereWithAggregatesInput[]
+    OR?: ShipmentLineScalarWhereWithAggregatesInput[]
+    NOT?: ShipmentLineScalarWhereWithAggregatesInput | ShipmentLineScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"ShipmentLine"> | string
+    shipmentId?: UuidWithAggregatesFilter<"ShipmentLine"> | string
+    variantId?: UuidWithAggregatesFilter<"ShipmentLine"> | string
+    quantityPairs?: IntWithAggregatesFilter<"ShipmentLine"> | number
+    notes?: StringNullableWithAggregatesFilter<"ShipmentLine"> | string | null
   }
 
   export type ProductCreateInput = {
@@ -16321,6 +18116,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     variants?: ProductVariantCreateNestedManyWithoutProductInput
+    sizeGroups?: ProductSizeGroupCreateNestedManyWithoutProductInput
     packagingUnits?: PackagingUnitCreateNestedManyWithoutProductInput
     shipments?: ShipmentCreateNestedManyWithoutProductInput
   }
@@ -16339,6 +18135,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     variants?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
+    sizeGroups?: ProductSizeGroupUncheckedCreateNestedManyWithoutProductInput
     packagingUnits?: PackagingUnitUncheckedCreateNestedManyWithoutProductInput
     shipments?: ShipmentUncheckedCreateNestedManyWithoutProductInput
   }
@@ -16357,6 +18154,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     variants?: ProductVariantUpdateManyWithoutProductNestedInput
+    sizeGroups?: ProductSizeGroupUpdateManyWithoutProductNestedInput
     packagingUnits?: PackagingUnitUpdateManyWithoutProductNestedInput
     shipments?: ShipmentUpdateManyWithoutProductNestedInput
   }
@@ -16375,6 +18173,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     variants?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
+    sizeGroups?: ProductSizeGroupUncheckedUpdateManyWithoutProductNestedInput
     packagingUnits?: PackagingUnitUncheckedUpdateManyWithoutProductNestedInput
     shipments?: ShipmentUncheckedUpdateManyWithoutProductNestedInput
   }
@@ -16424,14 +18223,118 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type ProductSizeGroupCreateInput = {
+    id?: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutSizeGroupsInput
+    variants?: ProductVariantCreateNestedManyWithoutSizeGroupInput
+    packagingUnits?: PackagingUnitCreateNestedManyWithoutSizeGroupInput
+    shipments?: ShipmentCreateNestedManyWithoutSizeGroupInput
+  }
+
+  export type ProductSizeGroupUncheckedCreateInput = {
+    id?: string
+    productId: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    variants?: ProductVariantUncheckedCreateNestedManyWithoutSizeGroupInput
+    packagingUnits?: PackagingUnitUncheckedCreateNestedManyWithoutSizeGroupInput
+    shipments?: ShipmentUncheckedCreateNestedManyWithoutSizeGroupInput
+  }
+
+  export type ProductSizeGroupUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutSizeGroupsNestedInput
+    variants?: ProductVariantUpdateManyWithoutSizeGroupNestedInput
+    packagingUnits?: PackagingUnitUpdateManyWithoutSizeGroupNestedInput
+    shipments?: ShipmentUpdateManyWithoutSizeGroupNestedInput
+  }
+
+  export type ProductSizeGroupUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    variants?: ProductVariantUncheckedUpdateManyWithoutSizeGroupNestedInput
+    packagingUnits?: PackagingUnitUncheckedUpdateManyWithoutSizeGroupNestedInput
+    shipments?: ShipmentUncheckedUpdateManyWithoutSizeGroupNestedInput
+  }
+
+  export type ProductSizeGroupCreateManyInput = {
+    id?: string
+    productId: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ProductSizeGroupUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProductSizeGroupUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type ProductVariantCreateInput = {
     id?: string
     sku: string
     size: string
-    price: Decimal | DecimalJsLike | number | string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
     createdAt?: Date | string
     updatedAt?: Date | string
     product: ProductCreateNestedOneWithoutVariantsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutVariantsInput
     shelfStock?: ShelfStockCreateNestedManyWithoutVariantInput
     packagedStock?: PackagedStockCreateNestedManyWithoutVariantInput
     shipmentLines?: ShipmentLineCreateNestedManyWithoutVariantInput
@@ -16442,9 +18345,11 @@ export namespace Prisma {
   export type ProductVariantUncheckedCreateInput = {
     id?: string
     productId: string
+    sizeGroupId?: string | null
     sku: string
     size: string
-    price: Decimal | DecimalJsLike | number | string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
     createdAt?: Date | string
     updatedAt?: Date | string
     shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutVariantInput
@@ -16458,10 +18363,12 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     sku?: StringFieldUpdateOperationsInput | string
     size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutVariantsNestedInput
     shelfStock?: ShelfStockUpdateManyWithoutVariantNestedInput
     packagedStock?: PackagedStockUpdateManyWithoutVariantNestedInput
     shipmentLines?: ShipmentLineUpdateManyWithoutVariantNestedInput
@@ -16472,9 +18379,11 @@ export namespace Prisma {
   export type ProductVariantUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     sku?: StringFieldUpdateOperationsInput | string
     size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     shelfStock?: ShelfStockUncheckedUpdateManyWithoutVariantNestedInput
@@ -16487,9 +18396,11 @@ export namespace Prisma {
   export type ProductVariantCreateManyInput = {
     id?: string
     productId: string
+    sizeGroupId?: string | null
     sku: string
     size: string
-    price: Decimal | DecimalJsLike | number | string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -16498,7 +18409,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     sku?: StringFieldUpdateOperationsInput | string
     size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -16506,9 +18418,11 @@ export namespace Prisma {
   export type ProductVariantUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     sku?: StringFieldUpdateOperationsInput | string
     size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -16520,6 +18434,7 @@ export namespace Prisma {
     countOfChild: number
     createdAt?: Date | string
     product: ProductCreateNestedOneWithoutPackagingUnitsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutPackagingUnitsInput
     containsUnit?: PackagingUnitCreateNestedOneWithoutChildUnitsInput
     childUnits?: PackagingUnitCreateNestedManyWithoutContainsUnitInput
     packagedStock?: PackagedStockCreateNestedManyWithoutUnitInput
@@ -16529,6 +18444,7 @@ export namespace Prisma {
   export type PackagingUnitUncheckedCreateInput = {
     id?: string
     productId: string
+    sizeGroupId?: string | null
     unitType: $Enums.PackagingUnitType
     name: string
     containsUnitId?: string | null
@@ -16546,6 +18462,7 @@ export namespace Prisma {
     countOfChild?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutPackagingUnitsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutPackagingUnitsNestedInput
     containsUnit?: PackagingUnitUpdateOneWithoutChildUnitsNestedInput
     childUnits?: PackagingUnitUpdateManyWithoutContainsUnitNestedInput
     packagedStock?: PackagedStockUpdateManyWithoutUnitNestedInput
@@ -16555,6 +18472,7 @@ export namespace Prisma {
   export type PackagingUnitUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
     name?: StringFieldUpdateOperationsInput | string
     containsUnitId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -16568,6 +18486,7 @@ export namespace Prisma {
   export type PackagingUnitCreateManyInput = {
     id?: string
     productId: string
+    sizeGroupId?: string | null
     unitType: $Enums.PackagingUnitType
     name: string
     containsUnitId?: string | null
@@ -16586,6 +18505,7 @@ export namespace Prisma {
   export type PackagingUnitUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
     name?: StringFieldUpdateOperationsInput | string
     containsUnitId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -16599,9 +18519,10 @@ export namespace Prisma {
     type: $Enums.LocationType
     isBoutique?: boolean
     createdAt?: Date | string
-    packagedStock?: PackagedStockCreateNestedManyWithoutLocationInput
     shelfStock?: ShelfStockCreateNestedManyWithoutLocationInput
-    shipmentsIn?: ShipmentCreateNestedManyWithoutLocationInput
+    packagedStock?: PackagedStockCreateNestedManyWithoutLocationInput
+    movements?: InventoryMovementCreateNestedManyWithoutLocationInput
+    reservations?: InventoryReservationCreateNestedManyWithoutLocationInput
   }
 
   export type StockLocationUncheckedCreateInput = {
@@ -16610,9 +18531,10 @@ export namespace Prisma {
     type: $Enums.LocationType
     isBoutique?: boolean
     createdAt?: Date | string
-    packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutLocationInput
     shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutLocationInput
-    shipmentsIn?: ShipmentUncheckedCreateNestedManyWithoutLocationInput
+    packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutLocationInput
+    movements?: InventoryMovementUncheckedCreateNestedManyWithoutLocationInput
+    reservations?: InventoryReservationUncheckedCreateNestedManyWithoutLocationInput
   }
 
   export type StockLocationUpdateInput = {
@@ -16621,9 +18543,10 @@ export namespace Prisma {
     type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
     isBoutique?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    packagedStock?: PackagedStockUpdateManyWithoutLocationNestedInput
     shelfStock?: ShelfStockUpdateManyWithoutLocationNestedInput
-    shipmentsIn?: ShipmentUpdateManyWithoutLocationNestedInput
+    packagedStock?: PackagedStockUpdateManyWithoutLocationNestedInput
+    movements?: InventoryMovementUpdateManyWithoutLocationNestedInput
+    reservations?: InventoryReservationUpdateManyWithoutLocationNestedInput
   }
 
   export type StockLocationUncheckedUpdateInput = {
@@ -16632,9 +18555,10 @@ export namespace Prisma {
     type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
     isBoutique?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    packagedStock?: PackagedStockUncheckedUpdateManyWithoutLocationNestedInput
     shelfStock?: ShelfStockUncheckedUpdateManyWithoutLocationNestedInput
-    shipmentsIn?: ShipmentUncheckedUpdateManyWithoutLocationNestedInput
+    packagedStock?: PackagedStockUncheckedUpdateManyWithoutLocationNestedInput
+    movements?: InventoryMovementUncheckedUpdateManyWithoutLocationNestedInput
+    reservations?: InventoryReservationUncheckedUpdateManyWithoutLocationNestedInput
   }
 
   export type StockLocationCreateManyInput = {
@@ -16661,78 +18585,12 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
-  export type PackagedStockCreateInput = {
-    id?: string
-    unitCount?: number
-    reservedUnits?: number
-    updatedAt?: Date | string
-    location: StockLocationCreateNestedOneWithoutPackagedStockInput
-    variant: ProductVariantCreateNestedOneWithoutPackagedStockInput
-    unit: PackagingUnitCreateNestedOneWithoutPackagedStockInput
-  }
-
-  export type PackagedStockUncheckedCreateInput = {
-    id?: string
-    locationId: string
-    variantId: string
-    unitId: string
-    unitCount?: number
-    reservedUnits?: number
-    updatedAt?: Date | string
-  }
-
-  export type PackagedStockUpdateInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    location?: StockLocationUpdateOneRequiredWithoutPackagedStockNestedInput
-    variant?: ProductVariantUpdateOneRequiredWithoutPackagedStockNestedInput
-    unit?: PackagingUnitUpdateOneRequiredWithoutPackagedStockNestedInput
-  }
-
-  export type PackagedStockUncheckedUpdateInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
-    variantId?: StringFieldUpdateOperationsInput | string
-    unitId?: StringFieldUpdateOperationsInput | string
-    unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type PackagedStockCreateManyInput = {
-    id?: string
-    locationId: string
-    variantId: string
-    unitId: string
-    unitCount?: number
-    reservedUnits?: number
-    updatedAt?: Date | string
-  }
-
-  export type PackagedStockUpdateManyMutationInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type PackagedStockUncheckedUpdateManyInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
-    variantId?: StringFieldUpdateOperationsInput | string
-    unitId?: StringFieldUpdateOperationsInput | string
-    unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
   export type ShelfStockCreateInput = {
     id?: string
     pairCount?: number
     reservedPairs?: number
     lowStockThreshold?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
     location: StockLocationCreateNestedOneWithoutShelfStockInput
     variant: ProductVariantCreateNestedOneWithoutShelfStockInput
@@ -16746,6 +18604,7 @@ export namespace Prisma {
     pairCount?: number
     reservedPairs?: number
     lowStockThreshold?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
     colorCounts?: BoutiqueColorCountUncheckedCreateNestedManyWithoutShelfStockInput
   }
@@ -16755,6 +18614,7 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     location?: StockLocationUpdateOneRequiredWithoutShelfStockNestedInput
     variant?: ProductVariantUpdateOneRequiredWithoutShelfStockNestedInput
@@ -16768,6 +18628,7 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     colorCounts?: BoutiqueColorCountUncheckedUpdateManyWithoutShelfStockNestedInput
   }
@@ -16779,6 +18640,7 @@ export namespace Prisma {
     pairCount?: number
     reservedPairs?: number
     lowStockThreshold?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
   }
 
@@ -16787,6 +18649,7 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -16797,6 +18660,74 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PackagedStockCreateInput = {
+    id?: string
+    unitCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    location: StockLocationCreateNestedOneWithoutPackagedStockInput
+    variant: ProductVariantCreateNestedOneWithoutPackagedStockInput
+    unit: PackagingUnitCreateNestedOneWithoutPackagedStockInput
+  }
+
+  export type PackagedStockUncheckedCreateInput = {
+    id?: string
+    locationId: string
+    variantId: string
+    unitId: string
+    unitCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PackagedStockUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    unitCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    location?: StockLocationUpdateOneRequiredWithoutPackagedStockNestedInput
+    variant?: ProductVariantUpdateOneRequiredWithoutPackagedStockNestedInput
+    unit?: PackagingUnitUpdateOneRequiredWithoutPackagedStockNestedInput
+  }
+
+  export type PackagedStockUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    locationId?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    unitId?: StringFieldUpdateOperationsInput | string
+    unitCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PackagedStockCreateManyInput = {
+    id?: string
+    locationId: string
+    variantId: string
+    unitId: string
+    unitCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PackagedStockUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    unitCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PackagedStockUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    locationId?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    unitId?: StringFieldUpdateOperationsInput | string
+    unitCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -16804,7 +18735,6 @@ export namespace Prisma {
     id?: string
     color: string
     pairCount?: number
-    updatedAt?: Date | string
     shelfStock: ShelfStockCreateNestedOneWithoutColorCountsInput
   }
 
@@ -16813,14 +18743,12 @@ export namespace Prisma {
     shelfStockId: string
     color: string
     pairCount?: number
-    updatedAt?: Date | string
   }
 
   export type BoutiqueColorCountUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     color?: StringFieldUpdateOperationsInput | string
     pairCount?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     shelfStock?: ShelfStockUpdateOneRequiredWithoutColorCountsNestedInput
   }
 
@@ -16829,7 +18757,6 @@ export namespace Prisma {
     shelfStockId?: StringFieldUpdateOperationsInput | string
     color?: StringFieldUpdateOperationsInput | string
     pairCount?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type BoutiqueColorCountCreateManyInput = {
@@ -16837,14 +18764,12 @@ export namespace Prisma {
     shelfStockId: string
     color: string
     pairCount?: number
-    updatedAt?: Date | string
   }
 
   export type BoutiqueColorCountUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     color?: StringFieldUpdateOperationsInput | string
     pairCount?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type BoutiqueColorCountUncheckedUpdateManyInput = {
@@ -16852,144 +18777,10 @@ export namespace Prisma {
     shelfStockId?: StringFieldUpdateOperationsInput | string
     color?: StringFieldUpdateOperationsInput | string
     pairCount?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type ShipmentCreateInput = {
-    id?: string
-    status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
-    notes?: string | null
-    product: ProductCreateNestedOneWithoutShipmentsInput
-    location: StockLocationCreateNestedOneWithoutShipmentsInInput
-    packagingUnit: PackagingUnitCreateNestedOneWithoutShipmentsInput
-    lines?: ShipmentLineCreateNestedManyWithoutShipmentInput
-  }
-
-  export type ShipmentUncheckedCreateInput = {
-    id?: string
-    productId: string
-    locationId: string
-    packagingUnitId: string
-    status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
-    notes?: string | null
-    lines?: ShipmentLineUncheckedCreateNestedManyWithoutShipmentInput
-  }
-
-  export type ShipmentUpdateInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    product?: ProductUpdateOneRequiredWithoutShipmentsNestedInput
-    location?: StockLocationUpdateOneRequiredWithoutShipmentsInNestedInput
-    packagingUnit?: PackagingUnitUpdateOneRequiredWithoutShipmentsNestedInput
-    lines?: ShipmentLineUpdateManyWithoutShipmentNestedInput
-  }
-
-  export type ShipmentUncheckedUpdateInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    productId?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
-    packagingUnitId?: StringFieldUpdateOperationsInput | string
-    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    lines?: ShipmentLineUncheckedUpdateManyWithoutShipmentNestedInput
-  }
-
-  export type ShipmentCreateManyInput = {
-    id?: string
-    productId: string
-    locationId: string
-    packagingUnitId: string
-    status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
-    notes?: string | null
-  }
-
-  export type ShipmentUpdateManyMutationInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-  }
-
-  export type ShipmentUncheckedUpdateManyInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    productId?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
-    packagingUnitId?: StringFieldUpdateOperationsInput | string
-    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-  }
-
-  export type ShipmentLineCreateInput = {
-    id?: string
-    pairCount: number
-    shipment: ShipmentCreateNestedOneWithoutLinesInput
-    variant: ProductVariantCreateNestedOneWithoutShipmentLinesInput
-  }
-
-  export type ShipmentLineUncheckedCreateInput = {
-    id?: string
-    shipmentId: string
-    variantId: string
-    pairCount: number
-  }
-
-  export type ShipmentLineUpdateInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    pairCount?: IntFieldUpdateOperationsInput | number
-    shipment?: ShipmentUpdateOneRequiredWithoutLinesNestedInput
-    variant?: ProductVariantUpdateOneRequiredWithoutShipmentLinesNestedInput
-  }
-
-  export type ShipmentLineUncheckedUpdateInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    shipmentId?: StringFieldUpdateOperationsInput | string
-    variantId?: StringFieldUpdateOperationsInput | string
-    pairCount?: IntFieldUpdateOperationsInput | number
-  }
-
-  export type ShipmentLineCreateManyInput = {
-    id?: string
-    shipmentId: string
-    variantId: string
-    pairCount: number
-  }
-
-  export type ShipmentLineUpdateManyMutationInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    pairCount?: IntFieldUpdateOperationsInput | number
-  }
-
-  export type ShipmentLineUncheckedUpdateManyInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    shipmentId?: StringFieldUpdateOperationsInput | string
-    variantId?: StringFieldUpdateOperationsInput | string
-    pairCount?: IntFieldUpdateOperationsInput | number
   }
 
   export type InventoryMovementCreateInput = {
     id?: string
-    locationId: string
     type: $Enums.MovementType
     quantity: number
     packagingUnitId?: string | null
@@ -16999,6 +18790,7 @@ export namespace Prisma {
     referenceId?: string | null
     createdAt?: Date | string
     variant: ProductVariantCreateNestedOneWithoutMovementsInput
+    location: StockLocationCreateNestedOneWithoutMovementsInput
   }
 
   export type InventoryMovementUncheckedCreateInput = {
@@ -17017,7 +18809,6 @@ export namespace Prisma {
 
   export type InventoryMovementUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
     type?: EnumMovementTypeFieldUpdateOperationsInput | $Enums.MovementType
     quantity?: IntFieldUpdateOperationsInput | number
     packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -17027,6 +18818,7 @@ export namespace Prisma {
     referenceId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     variant?: ProductVariantUpdateOneRequiredWithoutMovementsNestedInput
+    location?: StockLocationUpdateOneRequiredWithoutMovementsNestedInput
   }
 
   export type InventoryMovementUncheckedUpdateInput = {
@@ -17059,7 +18851,6 @@ export namespace Prisma {
 
   export type InventoryMovementUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
     type?: EnumMovementTypeFieldUpdateOperationsInput | $Enums.MovementType
     quantity?: IntFieldUpdateOperationsInput | number
     packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -17086,16 +18877,16 @@ export namespace Prisma {
 
   export type InventoryReservationCreateInput = {
     id?: string
-    locationId: string
     quantity: number
     referenceId: string
+    createdBy: string
     expiresAt: Date | string
     status?: $Enums.ReservationStatus
-    createdBy: string
     releasedAt?: Date | string | null
     completedAt?: Date | string | null
     createdAt?: Date | string
     variant: ProductVariantCreateNestedOneWithoutReservationsInput
+    location: StockLocationCreateNestedOneWithoutReservationsInput
   }
 
   export type InventoryReservationUncheckedCreateInput = {
@@ -17104,9 +18895,9 @@ export namespace Prisma {
     locationId: string
     quantity: number
     referenceId: string
+    createdBy: string
     expiresAt: Date | string
     status?: $Enums.ReservationStatus
-    createdBy: string
     releasedAt?: Date | string | null
     completedAt?: Date | string | null
     createdAt?: Date | string
@@ -17114,16 +18905,16 @@ export namespace Prisma {
 
   export type InventoryReservationUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
     quantity?: IntFieldUpdateOperationsInput | number
     referenceId?: StringFieldUpdateOperationsInput | string
+    createdBy?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumReservationStatusFieldUpdateOperationsInput | $Enums.ReservationStatus
-    createdBy?: StringFieldUpdateOperationsInput | string
     releasedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     variant?: ProductVariantUpdateOneRequiredWithoutReservationsNestedInput
+    location?: StockLocationUpdateOneRequiredWithoutReservationsNestedInput
   }
 
   export type InventoryReservationUncheckedUpdateInput = {
@@ -17132,9 +18923,9 @@ export namespace Prisma {
     locationId?: StringFieldUpdateOperationsInput | string
     quantity?: IntFieldUpdateOperationsInput | number
     referenceId?: StringFieldUpdateOperationsInput | string
+    createdBy?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumReservationStatusFieldUpdateOperationsInput | $Enums.ReservationStatus
-    createdBy?: StringFieldUpdateOperationsInput | string
     releasedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -17146,9 +18937,9 @@ export namespace Prisma {
     locationId: string
     quantity: number
     referenceId: string
+    createdBy: string
     expiresAt: Date | string
     status?: $Enums.ReservationStatus
-    createdBy: string
     releasedAt?: Date | string | null
     completedAt?: Date | string | null
     createdAt?: Date | string
@@ -17156,12 +18947,11 @@ export namespace Prisma {
 
   export type InventoryReservationUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
     quantity?: IntFieldUpdateOperationsInput | number
     referenceId?: StringFieldUpdateOperationsInput | string
+    createdBy?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumReservationStatusFieldUpdateOperationsInput | $Enums.ReservationStatus
-    createdBy?: StringFieldUpdateOperationsInput | string
     releasedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -17173,12 +18963,158 @@ export namespace Prisma {
     locationId?: StringFieldUpdateOperationsInput | string
     quantity?: IntFieldUpdateOperationsInput | number
     referenceId?: StringFieldUpdateOperationsInput | string
+    createdBy?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumReservationStatusFieldUpdateOperationsInput | $Enums.ReservationStatus
-    createdBy?: StringFieldUpdateOperationsInput | string
     releasedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ShipmentCreateInput = {
+    id?: string
+    status?: $Enums.ShipmentStatus
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutShipmentsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutShipmentsInput
+    packagingUnit?: PackagingUnitCreateNestedOneWithoutShipmentsInput
+    lines?: ShipmentLineCreateNestedManyWithoutShipmentInput
+  }
+
+  export type ShipmentUncheckedCreateInput = {
+    id?: string
+    productId: string
+    sizeGroupId?: string | null
+    packagingUnitId?: string | null
+    status?: $Enums.ShipmentStatus
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    lines?: ShipmentLineUncheckedCreateNestedManyWithoutShipmentInput
+  }
+
+  export type ShipmentUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutShipmentsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutShipmentsNestedInput
+    packagingUnit?: PackagingUnitUpdateOneWithoutShipmentsNestedInput
+    lines?: ShipmentLineUpdateManyWithoutShipmentNestedInput
+  }
+
+  export type ShipmentUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
+    packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lines?: ShipmentLineUncheckedUpdateManyWithoutShipmentNestedInput
+  }
+
+  export type ShipmentCreateManyInput = {
+    id?: string
+    productId: string
+    sizeGroupId?: string | null
+    packagingUnitId?: string | null
+    status?: $Enums.ShipmentStatus
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ShipmentUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ShipmentUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
+    packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ShipmentLineCreateInput = {
+    id?: string
+    quantityPairs: number
+    notes?: string | null
+    shipment: ShipmentCreateNestedOneWithoutLinesInput
+    variant: ProductVariantCreateNestedOneWithoutShipmentLinesInput
+  }
+
+  export type ShipmentLineUncheckedCreateInput = {
+    id?: string
+    shipmentId: string
+    variantId: string
+    quantityPairs: number
+    notes?: string | null
+  }
+
+  export type ShipmentLineUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    quantityPairs?: IntFieldUpdateOperationsInput | number
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    shipment?: ShipmentUpdateOneRequiredWithoutLinesNestedInput
+    variant?: ProductVariantUpdateOneRequiredWithoutShipmentLinesNestedInput
+  }
+
+  export type ShipmentLineUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    shipmentId?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantityPairs?: IntFieldUpdateOperationsInput | number
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type ShipmentLineCreateManyInput = {
+    id?: string
+    shipmentId: string
+    variantId: string
+    quantityPairs: number
+    notes?: string | null
+  }
+
+  export type ShipmentLineUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    quantityPairs?: IntFieldUpdateOperationsInput | number
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type ShipmentLineUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    shipmentId?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantityPairs?: IntFieldUpdateOperationsInput | number
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type UuidFilter<$PrismaModel = never> = {
@@ -17277,6 +19213,12 @@ export namespace Prisma {
     none?: ProductVariantWhereInput
   }
 
+  export type ProductSizeGroupListRelationFilter = {
+    every?: ProductSizeGroupWhereInput
+    some?: ProductSizeGroupWhereInput
+    none?: ProductSizeGroupWhereInput
+  }
+
   export type PackagingUnitListRelationFilter = {
     every?: PackagingUnitWhereInput
     some?: PackagingUnitWhereInput
@@ -17295,6 +19237,10 @@ export namespace Prisma {
   }
 
   export type ProductVariantOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ProductSizeGroupOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -17480,6 +19426,104 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
+  export type ProductScalarRelationFilter = {
+    is?: ProductWhereInput
+    isNot?: ProductWhereInput
+  }
+
+  export type ProductSizeGroupProductIdNameCompoundUniqueInput = {
+    productId: string
+    name: string
+  }
+
+  export type ProductSizeGroupCountOrderByAggregateInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    name?: SortOrder
+    sizeRunMin?: SortOrder
+    sizeRunMax?: SortOrder
+    pairingRuleApplies?: SortOrder
+    pairingLeniencyEnabled?: SortOrder
+    leniencyScope?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ProductSizeGroupAvgOrderByAggregateInput = {
+    sizeRunMin?: SortOrder
+    sizeRunMax?: SortOrder
+  }
+
+  export type ProductSizeGroupMaxOrderByAggregateInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    name?: SortOrder
+    sizeRunMin?: SortOrder
+    sizeRunMax?: SortOrder
+    pairingRuleApplies?: SortOrder
+    pairingLeniencyEnabled?: SortOrder
+    leniencyScope?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ProductSizeGroupMinOrderByAggregateInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    name?: SortOrder
+    sizeRunMin?: SortOrder
+    sizeRunMax?: SortOrder
+    pairingRuleApplies?: SortOrder
+    pairingLeniencyEnabled?: SortOrder
+    leniencyScope?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ProductSizeGroupSumOrderByAggregateInput = {
+    sizeRunMin?: SortOrder
+    sizeRunMax?: SortOrder
+  }
+
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type UuidNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedUuidNullableFilter<$PrismaModel> | string | null
+  }
+
   export type DecimalFilter<$PrismaModel = never> = {
     equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
     in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel>
@@ -17491,9 +19535,9 @@ export namespace Prisma {
     not?: NestedDecimalFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string
   }
 
-  export type ProductScalarRelationFilter = {
-    is?: ProductWhereInput
-    isNot?: ProductWhereInput
+  export type ProductSizeGroupNullableScalarRelationFilter = {
+    is?: ProductSizeGroupWhereInput | null
+    isNot?: ProductSizeGroupWhereInput | null
   }
 
   export type ShelfStockListRelationFilter = {
@@ -17546,31 +19590,36 @@ export namespace Prisma {
     _count?: SortOrder
   }
 
-  export type ProductVariantProductIdSizeCompoundUniqueInput = {
-    productId: string
+  export type ProductVariantSizeGroupIdSizeCompoundUniqueInput = {
+    sizeGroupId: string
     size: string
   }
 
   export type ProductVariantCountOrderByAggregateInput = {
     id?: SortOrder
     productId?: SortOrder
+    sizeGroupId?: SortOrder
     sku?: SortOrder
     size?: SortOrder
-    price?: SortOrder
+    wholesalePrice?: SortOrder
+    retailPrice?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
 
   export type ProductVariantAvgOrderByAggregateInput = {
-    price?: SortOrder
+    wholesalePrice?: SortOrder
+    retailPrice?: SortOrder
   }
 
   export type ProductVariantMaxOrderByAggregateInput = {
     id?: SortOrder
     productId?: SortOrder
+    sizeGroupId?: SortOrder
     sku?: SortOrder
     size?: SortOrder
-    price?: SortOrder
+    wholesalePrice?: SortOrder
+    retailPrice?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -17578,15 +19627,33 @@ export namespace Prisma {
   export type ProductVariantMinOrderByAggregateInput = {
     id?: SortOrder
     productId?: SortOrder
+    sizeGroupId?: SortOrder
     sku?: SortOrder
     size?: SortOrder
-    price?: SortOrder
+    wholesalePrice?: SortOrder
+    retailPrice?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
 
   export type ProductVariantSumOrderByAggregateInput = {
-    price?: SortOrder
+    wholesalePrice?: SortOrder
+    retailPrice?: SortOrder
+  }
+
+  export type UuidNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedUuidNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
   }
 
   export type DecimalWithAggregatesFilter<$PrismaModel = never> = {
@@ -17612,29 +19679,6 @@ export namespace Prisma {
     not?: NestedEnumPackagingUnitTypeFilter<$PrismaModel> | $Enums.PackagingUnitType
   }
 
-  export type UuidNullableFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedUuidNullableFilter<$PrismaModel> | string | null
-  }
-
-  export type IntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
-  }
-
   export type PackagingUnitNullableScalarRelationFilter = {
     is?: PackagingUnitWhereInput | null
     isNot?: PackagingUnitWhereInput | null
@@ -17643,6 +19687,7 @@ export namespace Prisma {
   export type PackagingUnitCountOrderByAggregateInput = {
     id?: SortOrder
     productId?: SortOrder
+    sizeGroupId?: SortOrder
     unitType?: SortOrder
     name?: SortOrder
     containsUnitId?: SortOrder
@@ -17657,6 +19702,7 @@ export namespace Prisma {
   export type PackagingUnitMaxOrderByAggregateInput = {
     id?: SortOrder
     productId?: SortOrder
+    sizeGroupId?: SortOrder
     unitType?: SortOrder
     name?: SortOrder
     containsUnitId?: SortOrder
@@ -17667,6 +19713,7 @@ export namespace Prisma {
   export type PackagingUnitMinOrderByAggregateInput = {
     id?: SortOrder
     productId?: SortOrder
+    sizeGroupId?: SortOrder
     unitType?: SortOrder
     name?: SortOrder
     containsUnitId?: SortOrder
@@ -17686,37 +19733,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumPackagingUnitTypeFilter<$PrismaModel>
     _max?: NestedEnumPackagingUnitTypeFilter<$PrismaModel>
-  }
-
-  export type UuidNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedUuidNullableWithAggregatesFilter<$PrismaModel> | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedStringNullableFilter<$PrismaModel>
-    _max?: NestedStringNullableFilter<$PrismaModel>
-  }
-
-  export type IntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
   }
 
   export type EnumLocationTypeFilter<$PrismaModel = never> = {
@@ -17775,57 +19791,6 @@ export namespace Prisma {
     isNot?: ProductVariantWhereInput
   }
 
-  export type PackagingUnitScalarRelationFilter = {
-    is?: PackagingUnitWhereInput
-    isNot?: PackagingUnitWhereInput
-  }
-
-  export type PackagedStockLocationIdVariantIdUnitIdCompoundUniqueInput = {
-    locationId: string
-    variantId: string
-    unitId: string
-  }
-
-  export type PackagedStockCountOrderByAggregateInput = {
-    id?: SortOrder
-    locationId?: SortOrder
-    variantId?: SortOrder
-    unitId?: SortOrder
-    unitCount?: SortOrder
-    reservedUnits?: SortOrder
-    updatedAt?: SortOrder
-  }
-
-  export type PackagedStockAvgOrderByAggregateInput = {
-    unitCount?: SortOrder
-    reservedUnits?: SortOrder
-  }
-
-  export type PackagedStockMaxOrderByAggregateInput = {
-    id?: SortOrder
-    locationId?: SortOrder
-    variantId?: SortOrder
-    unitId?: SortOrder
-    unitCount?: SortOrder
-    reservedUnits?: SortOrder
-    updatedAt?: SortOrder
-  }
-
-  export type PackagedStockMinOrderByAggregateInput = {
-    id?: SortOrder
-    locationId?: SortOrder
-    variantId?: SortOrder
-    unitId?: SortOrder
-    unitCount?: SortOrder
-    reservedUnits?: SortOrder
-    updatedAt?: SortOrder
-  }
-
-  export type PackagedStockSumOrderByAggregateInput = {
-    unitCount?: SortOrder
-    reservedUnits?: SortOrder
-  }
-
   export type BoutiqueColorCountListRelationFilter = {
     every?: BoutiqueColorCountWhereInput
     some?: BoutiqueColorCountWhereInput
@@ -17848,6 +19813,7 @@ export namespace Prisma {
     pairCount?: SortOrder
     reservedPairs?: SortOrder
     lowStockThreshold?: SortOrder
+    createdAt?: SortOrder
     updatedAt?: SortOrder
   }
 
@@ -17864,6 +19830,7 @@ export namespace Prisma {
     pairCount?: SortOrder
     reservedPairs?: SortOrder
     lowStockThreshold?: SortOrder
+    createdAt?: SortOrder
     updatedAt?: SortOrder
   }
 
@@ -17874,6 +19841,7 @@ export namespace Prisma {
     pairCount?: SortOrder
     reservedPairs?: SortOrder
     lowStockThreshold?: SortOrder
+    createdAt?: SortOrder
     updatedAt?: SortOrder
   }
 
@@ -17881,6 +19849,55 @@ export namespace Prisma {
     pairCount?: SortOrder
     reservedPairs?: SortOrder
     lowStockThreshold?: SortOrder
+  }
+
+  export type PackagingUnitScalarRelationFilter = {
+    is?: PackagingUnitWhereInput
+    isNot?: PackagingUnitWhereInput
+  }
+
+  export type PackagedStockLocationIdVariantIdUnitIdCompoundUniqueInput = {
+    locationId: string
+    variantId: string
+    unitId: string
+  }
+
+  export type PackagedStockCountOrderByAggregateInput = {
+    id?: SortOrder
+    locationId?: SortOrder
+    variantId?: SortOrder
+    unitId?: SortOrder
+    unitCount?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PackagedStockAvgOrderByAggregateInput = {
+    unitCount?: SortOrder
+  }
+
+  export type PackagedStockMaxOrderByAggregateInput = {
+    id?: SortOrder
+    locationId?: SortOrder
+    variantId?: SortOrder
+    unitId?: SortOrder
+    unitCount?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PackagedStockMinOrderByAggregateInput = {
+    id?: SortOrder
+    locationId?: SortOrder
+    variantId?: SortOrder
+    unitId?: SortOrder
+    unitCount?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PackagedStockSumOrderByAggregateInput = {
+    unitCount?: SortOrder
   }
 
   export type ShelfStockScalarRelationFilter = {
@@ -17898,7 +19915,6 @@ export namespace Prisma {
     shelfStockId?: SortOrder
     color?: SortOrder
     pairCount?: SortOrder
-    updatedAt?: SortOrder
   }
 
   export type BoutiqueColorCountAvgOrderByAggregateInput = {
@@ -17910,7 +19926,6 @@ export namespace Prisma {
     shelfStockId?: SortOrder
     color?: SortOrder
     pairCount?: SortOrder
-    updatedAt?: SortOrder
   }
 
   export type BoutiqueColorCountMinOrderByAggregateInput = {
@@ -17918,102 +19933,9 @@ export namespace Prisma {
     shelfStockId?: SortOrder
     color?: SortOrder
     pairCount?: SortOrder
-    updatedAt?: SortOrder
   }
 
   export type BoutiqueColorCountSumOrderByAggregateInput = {
-    pairCount?: SortOrder
-  }
-
-  export type EnumShipmentStatusFilter<$PrismaModel = never> = {
-    equals?: $Enums.ShipmentStatus | EnumShipmentStatusFieldRefInput<$PrismaModel>
-    in?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
-    notIn?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
-    not?: NestedEnumShipmentStatusFilter<$PrismaModel> | $Enums.ShipmentStatus
-  }
-
-  export type ShipmentCountOrderByAggregateInput = {
-    id?: SortOrder
-    productId?: SortOrder
-    locationId?: SortOrder
-    packagingUnitId?: SortOrder
-    status?: SortOrder
-    reference?: SortOrder
-    receivedBy?: SortOrder
-    receivedAt?: SortOrder
-    notes?: SortOrder
-  }
-
-  export type ShipmentMaxOrderByAggregateInput = {
-    id?: SortOrder
-    productId?: SortOrder
-    locationId?: SortOrder
-    packagingUnitId?: SortOrder
-    status?: SortOrder
-    reference?: SortOrder
-    receivedBy?: SortOrder
-    receivedAt?: SortOrder
-    notes?: SortOrder
-  }
-
-  export type ShipmentMinOrderByAggregateInput = {
-    id?: SortOrder
-    productId?: SortOrder
-    locationId?: SortOrder
-    packagingUnitId?: SortOrder
-    status?: SortOrder
-    reference?: SortOrder
-    receivedBy?: SortOrder
-    receivedAt?: SortOrder
-    notes?: SortOrder
-  }
-
-  export type EnumShipmentStatusWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: $Enums.ShipmentStatus | EnumShipmentStatusFieldRefInput<$PrismaModel>
-    in?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
-    notIn?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
-    not?: NestedEnumShipmentStatusWithAggregatesFilter<$PrismaModel> | $Enums.ShipmentStatus
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedEnumShipmentStatusFilter<$PrismaModel>
-    _max?: NestedEnumShipmentStatusFilter<$PrismaModel>
-  }
-
-  export type ShipmentScalarRelationFilter = {
-    is?: ShipmentWhereInput
-    isNot?: ShipmentWhereInput
-  }
-
-  export type ShipmentLineShipmentIdVariantIdCompoundUniqueInput = {
-    shipmentId: string
-    variantId: string
-  }
-
-  export type ShipmentLineCountOrderByAggregateInput = {
-    id?: SortOrder
-    shipmentId?: SortOrder
-    variantId?: SortOrder
-    pairCount?: SortOrder
-  }
-
-  export type ShipmentLineAvgOrderByAggregateInput = {
-    pairCount?: SortOrder
-  }
-
-  export type ShipmentLineMaxOrderByAggregateInput = {
-    id?: SortOrder
-    shipmentId?: SortOrder
-    variantId?: SortOrder
-    pairCount?: SortOrder
-  }
-
-  export type ShipmentLineMinOrderByAggregateInput = {
-    id?: SortOrder
-    shipmentId?: SortOrder
-    variantId?: SortOrder
-    pairCount?: SortOrder
-  }
-
-  export type ShipmentLineSumOrderByAggregateInput = {
     pairCount?: SortOrder
   }
 
@@ -18110,9 +20032,9 @@ export namespace Prisma {
     locationId?: SortOrder
     quantity?: SortOrder
     referenceId?: SortOrder
+    createdBy?: SortOrder
     expiresAt?: SortOrder
     status?: SortOrder
-    createdBy?: SortOrder
     releasedAt?: SortOrder
     completedAt?: SortOrder
     createdAt?: SortOrder
@@ -18128,9 +20050,9 @@ export namespace Prisma {
     locationId?: SortOrder
     quantity?: SortOrder
     referenceId?: SortOrder
+    createdBy?: SortOrder
     expiresAt?: SortOrder
     status?: SortOrder
-    createdBy?: SortOrder
     releasedAt?: SortOrder
     completedAt?: SortOrder
     createdAt?: SortOrder
@@ -18142,9 +20064,9 @@ export namespace Prisma {
     locationId?: SortOrder
     quantity?: SortOrder
     referenceId?: SortOrder
+    createdBy?: SortOrder
     expiresAt?: SortOrder
     status?: SortOrder
-    createdBy?: SortOrder
     releasedAt?: SortOrder
     completedAt?: SortOrder
     createdAt?: SortOrder
@@ -18178,11 +20100,111 @@ export namespace Prisma {
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
+  export type EnumShipmentStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.ShipmentStatus | EnumShipmentStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumShipmentStatusFilter<$PrismaModel> | $Enums.ShipmentStatus
+  }
+
+  export type ShipmentCountOrderByAggregateInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    sizeGroupId?: SortOrder
+    packagingUnitId?: SortOrder
+    status?: SortOrder
+    receivedAt?: SortOrder
+    supplierRef?: SortOrder
+    notes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ShipmentMaxOrderByAggregateInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    sizeGroupId?: SortOrder
+    packagingUnitId?: SortOrder
+    status?: SortOrder
+    receivedAt?: SortOrder
+    supplierRef?: SortOrder
+    notes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ShipmentMinOrderByAggregateInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    sizeGroupId?: SortOrder
+    packagingUnitId?: SortOrder
+    status?: SortOrder
+    receivedAt?: SortOrder
+    supplierRef?: SortOrder
+    notes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EnumShipmentStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ShipmentStatus | EnumShipmentStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumShipmentStatusWithAggregatesFilter<$PrismaModel> | $Enums.ShipmentStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumShipmentStatusFilter<$PrismaModel>
+    _max?: NestedEnumShipmentStatusFilter<$PrismaModel>
+  }
+
+  export type ShipmentScalarRelationFilter = {
+    is?: ShipmentWhereInput
+    isNot?: ShipmentWhereInput
+  }
+
+  export type ShipmentLineCountOrderByAggregateInput = {
+    id?: SortOrder
+    shipmentId?: SortOrder
+    variantId?: SortOrder
+    quantityPairs?: SortOrder
+    notes?: SortOrder
+  }
+
+  export type ShipmentLineAvgOrderByAggregateInput = {
+    quantityPairs?: SortOrder
+  }
+
+  export type ShipmentLineMaxOrderByAggregateInput = {
+    id?: SortOrder
+    shipmentId?: SortOrder
+    variantId?: SortOrder
+    quantityPairs?: SortOrder
+    notes?: SortOrder
+  }
+
+  export type ShipmentLineMinOrderByAggregateInput = {
+    id?: SortOrder
+    shipmentId?: SortOrder
+    variantId?: SortOrder
+    quantityPairs?: SortOrder
+    notes?: SortOrder
+  }
+
+  export type ShipmentLineSumOrderByAggregateInput = {
+    quantityPairs?: SortOrder
+  }
+
   export type ProductVariantCreateNestedManyWithoutProductInput = {
     create?: XOR<ProductVariantCreateWithoutProductInput, ProductVariantUncheckedCreateWithoutProductInput> | ProductVariantCreateWithoutProductInput[] | ProductVariantUncheckedCreateWithoutProductInput[]
     connectOrCreate?: ProductVariantCreateOrConnectWithoutProductInput | ProductVariantCreateOrConnectWithoutProductInput[]
     createMany?: ProductVariantCreateManyProductInputEnvelope
     connect?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+  }
+
+  export type ProductSizeGroupCreateNestedManyWithoutProductInput = {
+    create?: XOR<ProductSizeGroupCreateWithoutProductInput, ProductSizeGroupUncheckedCreateWithoutProductInput> | ProductSizeGroupCreateWithoutProductInput[] | ProductSizeGroupUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductSizeGroupCreateOrConnectWithoutProductInput | ProductSizeGroupCreateOrConnectWithoutProductInput[]
+    createMany?: ProductSizeGroupCreateManyProductInputEnvelope
+    connect?: ProductSizeGroupWhereUniqueInput | ProductSizeGroupWhereUniqueInput[]
   }
 
   export type PackagingUnitCreateNestedManyWithoutProductInput = {
@@ -18204,6 +20226,13 @@ export namespace Prisma {
     connectOrCreate?: ProductVariantCreateOrConnectWithoutProductInput | ProductVariantCreateOrConnectWithoutProductInput[]
     createMany?: ProductVariantCreateManyProductInputEnvelope
     connect?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+  }
+
+  export type ProductSizeGroupUncheckedCreateNestedManyWithoutProductInput = {
+    create?: XOR<ProductSizeGroupCreateWithoutProductInput, ProductSizeGroupUncheckedCreateWithoutProductInput> | ProductSizeGroupCreateWithoutProductInput[] | ProductSizeGroupUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductSizeGroupCreateOrConnectWithoutProductInput | ProductSizeGroupCreateOrConnectWithoutProductInput[]
+    createMany?: ProductSizeGroupCreateManyProductInputEnvelope
+    connect?: ProductSizeGroupWhereUniqueInput | ProductSizeGroupWhereUniqueInput[]
   }
 
   export type PackagingUnitUncheckedCreateNestedManyWithoutProductInput = {
@@ -18270,6 +20299,20 @@ export namespace Prisma {
     deleteMany?: ProductVariantScalarWhereInput | ProductVariantScalarWhereInput[]
   }
 
+  export type ProductSizeGroupUpdateManyWithoutProductNestedInput = {
+    create?: XOR<ProductSizeGroupCreateWithoutProductInput, ProductSizeGroupUncheckedCreateWithoutProductInput> | ProductSizeGroupCreateWithoutProductInput[] | ProductSizeGroupUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductSizeGroupCreateOrConnectWithoutProductInput | ProductSizeGroupCreateOrConnectWithoutProductInput[]
+    upsert?: ProductSizeGroupUpsertWithWhereUniqueWithoutProductInput | ProductSizeGroupUpsertWithWhereUniqueWithoutProductInput[]
+    createMany?: ProductSizeGroupCreateManyProductInputEnvelope
+    set?: ProductSizeGroupWhereUniqueInput | ProductSizeGroupWhereUniqueInput[]
+    disconnect?: ProductSizeGroupWhereUniqueInput | ProductSizeGroupWhereUniqueInput[]
+    delete?: ProductSizeGroupWhereUniqueInput | ProductSizeGroupWhereUniqueInput[]
+    connect?: ProductSizeGroupWhereUniqueInput | ProductSizeGroupWhereUniqueInput[]
+    update?: ProductSizeGroupUpdateWithWhereUniqueWithoutProductInput | ProductSizeGroupUpdateWithWhereUniqueWithoutProductInput[]
+    updateMany?: ProductSizeGroupUpdateManyWithWhereWithoutProductInput | ProductSizeGroupUpdateManyWithWhereWithoutProductInput[]
+    deleteMany?: ProductSizeGroupScalarWhereInput | ProductSizeGroupScalarWhereInput[]
+  }
+
   export type PackagingUnitUpdateManyWithoutProductNestedInput = {
     create?: XOR<PackagingUnitCreateWithoutProductInput, PackagingUnitUncheckedCreateWithoutProductInput> | PackagingUnitCreateWithoutProductInput[] | PackagingUnitUncheckedCreateWithoutProductInput[]
     connectOrCreate?: PackagingUnitCreateOrConnectWithoutProductInput | PackagingUnitCreateOrConnectWithoutProductInput[]
@@ -18312,6 +20355,20 @@ export namespace Prisma {
     deleteMany?: ProductVariantScalarWhereInput | ProductVariantScalarWhereInput[]
   }
 
+  export type ProductSizeGroupUncheckedUpdateManyWithoutProductNestedInput = {
+    create?: XOR<ProductSizeGroupCreateWithoutProductInput, ProductSizeGroupUncheckedCreateWithoutProductInput> | ProductSizeGroupCreateWithoutProductInput[] | ProductSizeGroupUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductSizeGroupCreateOrConnectWithoutProductInput | ProductSizeGroupCreateOrConnectWithoutProductInput[]
+    upsert?: ProductSizeGroupUpsertWithWhereUniqueWithoutProductInput | ProductSizeGroupUpsertWithWhereUniqueWithoutProductInput[]
+    createMany?: ProductSizeGroupCreateManyProductInputEnvelope
+    set?: ProductSizeGroupWhereUniqueInput | ProductSizeGroupWhereUniqueInput[]
+    disconnect?: ProductSizeGroupWhereUniqueInput | ProductSizeGroupWhereUniqueInput[]
+    delete?: ProductSizeGroupWhereUniqueInput | ProductSizeGroupWhereUniqueInput[]
+    connect?: ProductSizeGroupWhereUniqueInput | ProductSizeGroupWhereUniqueInput[]
+    update?: ProductSizeGroupUpdateWithWhereUniqueWithoutProductInput | ProductSizeGroupUpdateWithWhereUniqueWithoutProductInput[]
+    updateMany?: ProductSizeGroupUpdateManyWithWhereWithoutProductInput | ProductSizeGroupUpdateManyWithWhereWithoutProductInput[]
+    deleteMany?: ProductSizeGroupScalarWhereInput | ProductSizeGroupScalarWhereInput[]
+  }
+
   export type PackagingUnitUncheckedUpdateManyWithoutProductNestedInput = {
     create?: XOR<PackagingUnitCreateWithoutProductInput, PackagingUnitUncheckedCreateWithoutProductInput> | PackagingUnitCreateWithoutProductInput[] | PackagingUnitUncheckedCreateWithoutProductInput[]
     connectOrCreate?: PackagingUnitCreateOrConnectWithoutProductInput | PackagingUnitCreateOrConnectWithoutProductInput[]
@@ -18340,10 +20397,164 @@ export namespace Prisma {
     deleteMany?: ShipmentScalarWhereInput | ShipmentScalarWhereInput[]
   }
 
+  export type ProductCreateNestedOneWithoutSizeGroupsInput = {
+    create?: XOR<ProductCreateWithoutSizeGroupsInput, ProductUncheckedCreateWithoutSizeGroupsInput>
+    connectOrCreate?: ProductCreateOrConnectWithoutSizeGroupsInput
+    connect?: ProductWhereUniqueInput
+  }
+
+  export type ProductVariantCreateNestedManyWithoutSizeGroupInput = {
+    create?: XOR<ProductVariantCreateWithoutSizeGroupInput, ProductVariantUncheckedCreateWithoutSizeGroupInput> | ProductVariantCreateWithoutSizeGroupInput[] | ProductVariantUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutSizeGroupInput | ProductVariantCreateOrConnectWithoutSizeGroupInput[]
+    createMany?: ProductVariantCreateManySizeGroupInputEnvelope
+    connect?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+  }
+
+  export type PackagingUnitCreateNestedManyWithoutSizeGroupInput = {
+    create?: XOR<PackagingUnitCreateWithoutSizeGroupInput, PackagingUnitUncheckedCreateWithoutSizeGroupInput> | PackagingUnitCreateWithoutSizeGroupInput[] | PackagingUnitUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: PackagingUnitCreateOrConnectWithoutSizeGroupInput | PackagingUnitCreateOrConnectWithoutSizeGroupInput[]
+    createMany?: PackagingUnitCreateManySizeGroupInputEnvelope
+    connect?: PackagingUnitWhereUniqueInput | PackagingUnitWhereUniqueInput[]
+  }
+
+  export type ShipmentCreateNestedManyWithoutSizeGroupInput = {
+    create?: XOR<ShipmentCreateWithoutSizeGroupInput, ShipmentUncheckedCreateWithoutSizeGroupInput> | ShipmentCreateWithoutSizeGroupInput[] | ShipmentUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: ShipmentCreateOrConnectWithoutSizeGroupInput | ShipmentCreateOrConnectWithoutSizeGroupInput[]
+    createMany?: ShipmentCreateManySizeGroupInputEnvelope
+    connect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
+  }
+
+  export type ProductVariantUncheckedCreateNestedManyWithoutSizeGroupInput = {
+    create?: XOR<ProductVariantCreateWithoutSizeGroupInput, ProductVariantUncheckedCreateWithoutSizeGroupInput> | ProductVariantCreateWithoutSizeGroupInput[] | ProductVariantUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutSizeGroupInput | ProductVariantCreateOrConnectWithoutSizeGroupInput[]
+    createMany?: ProductVariantCreateManySizeGroupInputEnvelope
+    connect?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+  }
+
+  export type PackagingUnitUncheckedCreateNestedManyWithoutSizeGroupInput = {
+    create?: XOR<PackagingUnitCreateWithoutSizeGroupInput, PackagingUnitUncheckedCreateWithoutSizeGroupInput> | PackagingUnitCreateWithoutSizeGroupInput[] | PackagingUnitUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: PackagingUnitCreateOrConnectWithoutSizeGroupInput | PackagingUnitCreateOrConnectWithoutSizeGroupInput[]
+    createMany?: PackagingUnitCreateManySizeGroupInputEnvelope
+    connect?: PackagingUnitWhereUniqueInput | PackagingUnitWhereUniqueInput[]
+  }
+
+  export type ShipmentUncheckedCreateNestedManyWithoutSizeGroupInput = {
+    create?: XOR<ShipmentCreateWithoutSizeGroupInput, ShipmentUncheckedCreateWithoutSizeGroupInput> | ShipmentCreateWithoutSizeGroupInput[] | ShipmentUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: ShipmentCreateOrConnectWithoutSizeGroupInput | ShipmentCreateOrConnectWithoutSizeGroupInput[]
+    createMany?: ShipmentCreateManySizeGroupInputEnvelope
+    connect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
+  }
+
+  export type IntFieldUpdateOperationsInput = {
+    set?: number
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
+  export type ProductUpdateOneRequiredWithoutSizeGroupsNestedInput = {
+    create?: XOR<ProductCreateWithoutSizeGroupsInput, ProductUncheckedCreateWithoutSizeGroupsInput>
+    connectOrCreate?: ProductCreateOrConnectWithoutSizeGroupsInput
+    upsert?: ProductUpsertWithoutSizeGroupsInput
+    connect?: ProductWhereUniqueInput
+    update?: XOR<XOR<ProductUpdateToOneWithWhereWithoutSizeGroupsInput, ProductUpdateWithoutSizeGroupsInput>, ProductUncheckedUpdateWithoutSizeGroupsInput>
+  }
+
+  export type ProductVariantUpdateManyWithoutSizeGroupNestedInput = {
+    create?: XOR<ProductVariantCreateWithoutSizeGroupInput, ProductVariantUncheckedCreateWithoutSizeGroupInput> | ProductVariantCreateWithoutSizeGroupInput[] | ProductVariantUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutSizeGroupInput | ProductVariantCreateOrConnectWithoutSizeGroupInput[]
+    upsert?: ProductVariantUpsertWithWhereUniqueWithoutSizeGroupInput | ProductVariantUpsertWithWhereUniqueWithoutSizeGroupInput[]
+    createMany?: ProductVariantCreateManySizeGroupInputEnvelope
+    set?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+    disconnect?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+    delete?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+    connect?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+    update?: ProductVariantUpdateWithWhereUniqueWithoutSizeGroupInput | ProductVariantUpdateWithWhereUniqueWithoutSizeGroupInput[]
+    updateMany?: ProductVariantUpdateManyWithWhereWithoutSizeGroupInput | ProductVariantUpdateManyWithWhereWithoutSizeGroupInput[]
+    deleteMany?: ProductVariantScalarWhereInput | ProductVariantScalarWhereInput[]
+  }
+
+  export type PackagingUnitUpdateManyWithoutSizeGroupNestedInput = {
+    create?: XOR<PackagingUnitCreateWithoutSizeGroupInput, PackagingUnitUncheckedCreateWithoutSizeGroupInput> | PackagingUnitCreateWithoutSizeGroupInput[] | PackagingUnitUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: PackagingUnitCreateOrConnectWithoutSizeGroupInput | PackagingUnitCreateOrConnectWithoutSizeGroupInput[]
+    upsert?: PackagingUnitUpsertWithWhereUniqueWithoutSizeGroupInput | PackagingUnitUpsertWithWhereUniqueWithoutSizeGroupInput[]
+    createMany?: PackagingUnitCreateManySizeGroupInputEnvelope
+    set?: PackagingUnitWhereUniqueInput | PackagingUnitWhereUniqueInput[]
+    disconnect?: PackagingUnitWhereUniqueInput | PackagingUnitWhereUniqueInput[]
+    delete?: PackagingUnitWhereUniqueInput | PackagingUnitWhereUniqueInput[]
+    connect?: PackagingUnitWhereUniqueInput | PackagingUnitWhereUniqueInput[]
+    update?: PackagingUnitUpdateWithWhereUniqueWithoutSizeGroupInput | PackagingUnitUpdateWithWhereUniqueWithoutSizeGroupInput[]
+    updateMany?: PackagingUnitUpdateManyWithWhereWithoutSizeGroupInput | PackagingUnitUpdateManyWithWhereWithoutSizeGroupInput[]
+    deleteMany?: PackagingUnitScalarWhereInput | PackagingUnitScalarWhereInput[]
+  }
+
+  export type ShipmentUpdateManyWithoutSizeGroupNestedInput = {
+    create?: XOR<ShipmentCreateWithoutSizeGroupInput, ShipmentUncheckedCreateWithoutSizeGroupInput> | ShipmentCreateWithoutSizeGroupInput[] | ShipmentUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: ShipmentCreateOrConnectWithoutSizeGroupInput | ShipmentCreateOrConnectWithoutSizeGroupInput[]
+    upsert?: ShipmentUpsertWithWhereUniqueWithoutSizeGroupInput | ShipmentUpsertWithWhereUniqueWithoutSizeGroupInput[]
+    createMany?: ShipmentCreateManySizeGroupInputEnvelope
+    set?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
+    disconnect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
+    delete?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
+    connect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
+    update?: ShipmentUpdateWithWhereUniqueWithoutSizeGroupInput | ShipmentUpdateWithWhereUniqueWithoutSizeGroupInput[]
+    updateMany?: ShipmentUpdateManyWithWhereWithoutSizeGroupInput | ShipmentUpdateManyWithWhereWithoutSizeGroupInput[]
+    deleteMany?: ShipmentScalarWhereInput | ShipmentScalarWhereInput[]
+  }
+
+  export type ProductVariantUncheckedUpdateManyWithoutSizeGroupNestedInput = {
+    create?: XOR<ProductVariantCreateWithoutSizeGroupInput, ProductVariantUncheckedCreateWithoutSizeGroupInput> | ProductVariantCreateWithoutSizeGroupInput[] | ProductVariantUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutSizeGroupInput | ProductVariantCreateOrConnectWithoutSizeGroupInput[]
+    upsert?: ProductVariantUpsertWithWhereUniqueWithoutSizeGroupInput | ProductVariantUpsertWithWhereUniqueWithoutSizeGroupInput[]
+    createMany?: ProductVariantCreateManySizeGroupInputEnvelope
+    set?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+    disconnect?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+    delete?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+    connect?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+    update?: ProductVariantUpdateWithWhereUniqueWithoutSizeGroupInput | ProductVariantUpdateWithWhereUniqueWithoutSizeGroupInput[]
+    updateMany?: ProductVariantUpdateManyWithWhereWithoutSizeGroupInput | ProductVariantUpdateManyWithWhereWithoutSizeGroupInput[]
+    deleteMany?: ProductVariantScalarWhereInput | ProductVariantScalarWhereInput[]
+  }
+
+  export type PackagingUnitUncheckedUpdateManyWithoutSizeGroupNestedInput = {
+    create?: XOR<PackagingUnitCreateWithoutSizeGroupInput, PackagingUnitUncheckedCreateWithoutSizeGroupInput> | PackagingUnitCreateWithoutSizeGroupInput[] | PackagingUnitUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: PackagingUnitCreateOrConnectWithoutSizeGroupInput | PackagingUnitCreateOrConnectWithoutSizeGroupInput[]
+    upsert?: PackagingUnitUpsertWithWhereUniqueWithoutSizeGroupInput | PackagingUnitUpsertWithWhereUniqueWithoutSizeGroupInput[]
+    createMany?: PackagingUnitCreateManySizeGroupInputEnvelope
+    set?: PackagingUnitWhereUniqueInput | PackagingUnitWhereUniqueInput[]
+    disconnect?: PackagingUnitWhereUniqueInput | PackagingUnitWhereUniqueInput[]
+    delete?: PackagingUnitWhereUniqueInput | PackagingUnitWhereUniqueInput[]
+    connect?: PackagingUnitWhereUniqueInput | PackagingUnitWhereUniqueInput[]
+    update?: PackagingUnitUpdateWithWhereUniqueWithoutSizeGroupInput | PackagingUnitUpdateWithWhereUniqueWithoutSizeGroupInput[]
+    updateMany?: PackagingUnitUpdateManyWithWhereWithoutSizeGroupInput | PackagingUnitUpdateManyWithWhereWithoutSizeGroupInput[]
+    deleteMany?: PackagingUnitScalarWhereInput | PackagingUnitScalarWhereInput[]
+  }
+
+  export type ShipmentUncheckedUpdateManyWithoutSizeGroupNestedInput = {
+    create?: XOR<ShipmentCreateWithoutSizeGroupInput, ShipmentUncheckedCreateWithoutSizeGroupInput> | ShipmentCreateWithoutSizeGroupInput[] | ShipmentUncheckedCreateWithoutSizeGroupInput[]
+    connectOrCreate?: ShipmentCreateOrConnectWithoutSizeGroupInput | ShipmentCreateOrConnectWithoutSizeGroupInput[]
+    upsert?: ShipmentUpsertWithWhereUniqueWithoutSizeGroupInput | ShipmentUpsertWithWhereUniqueWithoutSizeGroupInput[]
+    createMany?: ShipmentCreateManySizeGroupInputEnvelope
+    set?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
+    disconnect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
+    delete?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
+    connect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
+    update?: ShipmentUpdateWithWhereUniqueWithoutSizeGroupInput | ShipmentUpdateWithWhereUniqueWithoutSizeGroupInput[]
+    updateMany?: ShipmentUpdateManyWithWhereWithoutSizeGroupInput | ShipmentUpdateManyWithWhereWithoutSizeGroupInput[]
+    deleteMany?: ShipmentScalarWhereInput | ShipmentScalarWhereInput[]
+  }
+
   export type ProductCreateNestedOneWithoutVariantsInput = {
     create?: XOR<ProductCreateWithoutVariantsInput, ProductUncheckedCreateWithoutVariantsInput>
     connectOrCreate?: ProductCreateOrConnectWithoutVariantsInput
     connect?: ProductWhereUniqueInput
+  }
+
+  export type ProductSizeGroupCreateNestedOneWithoutVariantsInput = {
+    create?: XOR<ProductSizeGroupCreateWithoutVariantsInput, ProductSizeGroupUncheckedCreateWithoutVariantsInput>
+    connectOrCreate?: ProductSizeGroupCreateOrConnectWithoutVariantsInput
+    connect?: ProductSizeGroupWhereUniqueInput
   }
 
   export type ShelfStockCreateNestedManyWithoutVariantInput = {
@@ -18430,6 +20641,16 @@ export namespace Prisma {
     upsert?: ProductUpsertWithoutVariantsInput
     connect?: ProductWhereUniqueInput
     update?: XOR<XOR<ProductUpdateToOneWithWhereWithoutVariantsInput, ProductUpdateWithoutVariantsInput>, ProductUncheckedUpdateWithoutVariantsInput>
+  }
+
+  export type ProductSizeGroupUpdateOneWithoutVariantsNestedInput = {
+    create?: XOR<ProductSizeGroupCreateWithoutVariantsInput, ProductSizeGroupUncheckedCreateWithoutVariantsInput>
+    connectOrCreate?: ProductSizeGroupCreateOrConnectWithoutVariantsInput
+    upsert?: ProductSizeGroupUpsertWithoutVariantsInput
+    disconnect?: ProductSizeGroupWhereInput | boolean
+    delete?: ProductSizeGroupWhereInput | boolean
+    connect?: ProductSizeGroupWhereUniqueInput
+    update?: XOR<XOR<ProductSizeGroupUpdateToOneWithWhereWithoutVariantsInput, ProductSizeGroupUpdateWithoutVariantsInput>, ProductSizeGroupUncheckedUpdateWithoutVariantsInput>
   }
 
   export type ShelfStockUpdateManyWithoutVariantNestedInput = {
@@ -18578,6 +20799,12 @@ export namespace Prisma {
     connect?: ProductWhereUniqueInput
   }
 
+  export type ProductSizeGroupCreateNestedOneWithoutPackagingUnitsInput = {
+    create?: XOR<ProductSizeGroupCreateWithoutPackagingUnitsInput, ProductSizeGroupUncheckedCreateWithoutPackagingUnitsInput>
+    connectOrCreate?: ProductSizeGroupCreateOrConnectWithoutPackagingUnitsInput
+    connect?: ProductSizeGroupWhereUniqueInput
+  }
+
   export type PackagingUnitCreateNestedOneWithoutChildUnitsInput = {
     create?: XOR<PackagingUnitCreateWithoutChildUnitsInput, PackagingUnitUncheckedCreateWithoutChildUnitsInput>
     connectOrCreate?: PackagingUnitCreateOrConnectWithoutChildUnitsInput
@@ -18630,20 +20857,22 @@ export namespace Prisma {
     set?: $Enums.PackagingUnitType
   }
 
-  export type IntFieldUpdateOperationsInput = {
-    set?: number
-    increment?: number
-    decrement?: number
-    multiply?: number
-    divide?: number
-  }
-
   export type ProductUpdateOneRequiredWithoutPackagingUnitsNestedInput = {
     create?: XOR<ProductCreateWithoutPackagingUnitsInput, ProductUncheckedCreateWithoutPackagingUnitsInput>
     connectOrCreate?: ProductCreateOrConnectWithoutPackagingUnitsInput
     upsert?: ProductUpsertWithoutPackagingUnitsInput
     connect?: ProductWhereUniqueInput
     update?: XOR<XOR<ProductUpdateToOneWithWhereWithoutPackagingUnitsInput, ProductUpdateWithoutPackagingUnitsInput>, ProductUncheckedUpdateWithoutPackagingUnitsInput>
+  }
+
+  export type ProductSizeGroupUpdateOneWithoutPackagingUnitsNestedInput = {
+    create?: XOR<ProductSizeGroupCreateWithoutPackagingUnitsInput, ProductSizeGroupUncheckedCreateWithoutPackagingUnitsInput>
+    connectOrCreate?: ProductSizeGroupCreateOrConnectWithoutPackagingUnitsInput
+    upsert?: ProductSizeGroupUpsertWithoutPackagingUnitsInput
+    disconnect?: ProductSizeGroupWhereInput | boolean
+    delete?: ProductSizeGroupWhereInput | boolean
+    connect?: ProductSizeGroupWhereUniqueInput
+    update?: XOR<XOR<ProductSizeGroupUpdateToOneWithWhereWithoutPackagingUnitsInput, ProductSizeGroupUpdateWithoutPackagingUnitsInput>, ProductSizeGroupUncheckedUpdateWithoutPackagingUnitsInput>
   }
 
   export type PackagingUnitUpdateOneWithoutChildUnitsNestedInput = {
@@ -18740,13 +20969,6 @@ export namespace Prisma {
     deleteMany?: ShipmentScalarWhereInput | ShipmentScalarWhereInput[]
   }
 
-  export type PackagedStockCreateNestedManyWithoutLocationInput = {
-    create?: XOR<PackagedStockCreateWithoutLocationInput, PackagedStockUncheckedCreateWithoutLocationInput> | PackagedStockCreateWithoutLocationInput[] | PackagedStockUncheckedCreateWithoutLocationInput[]
-    connectOrCreate?: PackagedStockCreateOrConnectWithoutLocationInput | PackagedStockCreateOrConnectWithoutLocationInput[]
-    createMany?: PackagedStockCreateManyLocationInputEnvelope
-    connect?: PackagedStockWhereUniqueInput | PackagedStockWhereUniqueInput[]
-  }
-
   export type ShelfStockCreateNestedManyWithoutLocationInput = {
     create?: XOR<ShelfStockCreateWithoutLocationInput, ShelfStockUncheckedCreateWithoutLocationInput> | ShelfStockCreateWithoutLocationInput[] | ShelfStockUncheckedCreateWithoutLocationInput[]
     connectOrCreate?: ShelfStockCreateOrConnectWithoutLocationInput | ShelfStockCreateOrConnectWithoutLocationInput[]
@@ -18754,18 +20976,25 @@ export namespace Prisma {
     connect?: ShelfStockWhereUniqueInput | ShelfStockWhereUniqueInput[]
   }
 
-  export type ShipmentCreateNestedManyWithoutLocationInput = {
-    create?: XOR<ShipmentCreateWithoutLocationInput, ShipmentUncheckedCreateWithoutLocationInput> | ShipmentCreateWithoutLocationInput[] | ShipmentUncheckedCreateWithoutLocationInput[]
-    connectOrCreate?: ShipmentCreateOrConnectWithoutLocationInput | ShipmentCreateOrConnectWithoutLocationInput[]
-    createMany?: ShipmentCreateManyLocationInputEnvelope
-    connect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
-  }
-
-  export type PackagedStockUncheckedCreateNestedManyWithoutLocationInput = {
+  export type PackagedStockCreateNestedManyWithoutLocationInput = {
     create?: XOR<PackagedStockCreateWithoutLocationInput, PackagedStockUncheckedCreateWithoutLocationInput> | PackagedStockCreateWithoutLocationInput[] | PackagedStockUncheckedCreateWithoutLocationInput[]
     connectOrCreate?: PackagedStockCreateOrConnectWithoutLocationInput | PackagedStockCreateOrConnectWithoutLocationInput[]
     createMany?: PackagedStockCreateManyLocationInputEnvelope
     connect?: PackagedStockWhereUniqueInput | PackagedStockWhereUniqueInput[]
+  }
+
+  export type InventoryMovementCreateNestedManyWithoutLocationInput = {
+    create?: XOR<InventoryMovementCreateWithoutLocationInput, InventoryMovementUncheckedCreateWithoutLocationInput> | InventoryMovementCreateWithoutLocationInput[] | InventoryMovementUncheckedCreateWithoutLocationInput[]
+    connectOrCreate?: InventoryMovementCreateOrConnectWithoutLocationInput | InventoryMovementCreateOrConnectWithoutLocationInput[]
+    createMany?: InventoryMovementCreateManyLocationInputEnvelope
+    connect?: InventoryMovementWhereUniqueInput | InventoryMovementWhereUniqueInput[]
+  }
+
+  export type InventoryReservationCreateNestedManyWithoutLocationInput = {
+    create?: XOR<InventoryReservationCreateWithoutLocationInput, InventoryReservationUncheckedCreateWithoutLocationInput> | InventoryReservationCreateWithoutLocationInput[] | InventoryReservationUncheckedCreateWithoutLocationInput[]
+    connectOrCreate?: InventoryReservationCreateOrConnectWithoutLocationInput | InventoryReservationCreateOrConnectWithoutLocationInput[]
+    createMany?: InventoryReservationCreateManyLocationInputEnvelope
+    connect?: InventoryReservationWhereUniqueInput | InventoryReservationWhereUniqueInput[]
   }
 
   export type ShelfStockUncheckedCreateNestedManyWithoutLocationInput = {
@@ -18775,29 +21004,29 @@ export namespace Prisma {
     connect?: ShelfStockWhereUniqueInput | ShelfStockWhereUniqueInput[]
   }
 
-  export type ShipmentUncheckedCreateNestedManyWithoutLocationInput = {
-    create?: XOR<ShipmentCreateWithoutLocationInput, ShipmentUncheckedCreateWithoutLocationInput> | ShipmentCreateWithoutLocationInput[] | ShipmentUncheckedCreateWithoutLocationInput[]
-    connectOrCreate?: ShipmentCreateOrConnectWithoutLocationInput | ShipmentCreateOrConnectWithoutLocationInput[]
-    createMany?: ShipmentCreateManyLocationInputEnvelope
-    connect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
+  export type PackagedStockUncheckedCreateNestedManyWithoutLocationInput = {
+    create?: XOR<PackagedStockCreateWithoutLocationInput, PackagedStockUncheckedCreateWithoutLocationInput> | PackagedStockCreateWithoutLocationInput[] | PackagedStockUncheckedCreateWithoutLocationInput[]
+    connectOrCreate?: PackagedStockCreateOrConnectWithoutLocationInput | PackagedStockCreateOrConnectWithoutLocationInput[]
+    createMany?: PackagedStockCreateManyLocationInputEnvelope
+    connect?: PackagedStockWhereUniqueInput | PackagedStockWhereUniqueInput[]
+  }
+
+  export type InventoryMovementUncheckedCreateNestedManyWithoutLocationInput = {
+    create?: XOR<InventoryMovementCreateWithoutLocationInput, InventoryMovementUncheckedCreateWithoutLocationInput> | InventoryMovementCreateWithoutLocationInput[] | InventoryMovementUncheckedCreateWithoutLocationInput[]
+    connectOrCreate?: InventoryMovementCreateOrConnectWithoutLocationInput | InventoryMovementCreateOrConnectWithoutLocationInput[]
+    createMany?: InventoryMovementCreateManyLocationInputEnvelope
+    connect?: InventoryMovementWhereUniqueInput | InventoryMovementWhereUniqueInput[]
+  }
+
+  export type InventoryReservationUncheckedCreateNestedManyWithoutLocationInput = {
+    create?: XOR<InventoryReservationCreateWithoutLocationInput, InventoryReservationUncheckedCreateWithoutLocationInput> | InventoryReservationCreateWithoutLocationInput[] | InventoryReservationUncheckedCreateWithoutLocationInput[]
+    connectOrCreate?: InventoryReservationCreateOrConnectWithoutLocationInput | InventoryReservationCreateOrConnectWithoutLocationInput[]
+    createMany?: InventoryReservationCreateManyLocationInputEnvelope
+    connect?: InventoryReservationWhereUniqueInput | InventoryReservationWhereUniqueInput[]
   }
 
   export type EnumLocationTypeFieldUpdateOperationsInput = {
     set?: $Enums.LocationType
-  }
-
-  export type PackagedStockUpdateManyWithoutLocationNestedInput = {
-    create?: XOR<PackagedStockCreateWithoutLocationInput, PackagedStockUncheckedCreateWithoutLocationInput> | PackagedStockCreateWithoutLocationInput[] | PackagedStockUncheckedCreateWithoutLocationInput[]
-    connectOrCreate?: PackagedStockCreateOrConnectWithoutLocationInput | PackagedStockCreateOrConnectWithoutLocationInput[]
-    upsert?: PackagedStockUpsertWithWhereUniqueWithoutLocationInput | PackagedStockUpsertWithWhereUniqueWithoutLocationInput[]
-    createMany?: PackagedStockCreateManyLocationInputEnvelope
-    set?: PackagedStockWhereUniqueInput | PackagedStockWhereUniqueInput[]
-    disconnect?: PackagedStockWhereUniqueInput | PackagedStockWhereUniqueInput[]
-    delete?: PackagedStockWhereUniqueInput | PackagedStockWhereUniqueInput[]
-    connect?: PackagedStockWhereUniqueInput | PackagedStockWhereUniqueInput[]
-    update?: PackagedStockUpdateWithWhereUniqueWithoutLocationInput | PackagedStockUpdateWithWhereUniqueWithoutLocationInput[]
-    updateMany?: PackagedStockUpdateManyWithWhereWithoutLocationInput | PackagedStockUpdateManyWithWhereWithoutLocationInput[]
-    deleteMany?: PackagedStockScalarWhereInput | PackagedStockScalarWhereInput[]
   }
 
   export type ShelfStockUpdateManyWithoutLocationNestedInput = {
@@ -18814,21 +21043,7 @@ export namespace Prisma {
     deleteMany?: ShelfStockScalarWhereInput | ShelfStockScalarWhereInput[]
   }
 
-  export type ShipmentUpdateManyWithoutLocationNestedInput = {
-    create?: XOR<ShipmentCreateWithoutLocationInput, ShipmentUncheckedCreateWithoutLocationInput> | ShipmentCreateWithoutLocationInput[] | ShipmentUncheckedCreateWithoutLocationInput[]
-    connectOrCreate?: ShipmentCreateOrConnectWithoutLocationInput | ShipmentCreateOrConnectWithoutLocationInput[]
-    upsert?: ShipmentUpsertWithWhereUniqueWithoutLocationInput | ShipmentUpsertWithWhereUniqueWithoutLocationInput[]
-    createMany?: ShipmentCreateManyLocationInputEnvelope
-    set?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
-    disconnect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
-    delete?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
-    connect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
-    update?: ShipmentUpdateWithWhereUniqueWithoutLocationInput | ShipmentUpdateWithWhereUniqueWithoutLocationInput[]
-    updateMany?: ShipmentUpdateManyWithWhereWithoutLocationInput | ShipmentUpdateManyWithWhereWithoutLocationInput[]
-    deleteMany?: ShipmentScalarWhereInput | ShipmentScalarWhereInput[]
-  }
-
-  export type PackagedStockUncheckedUpdateManyWithoutLocationNestedInput = {
+  export type PackagedStockUpdateManyWithoutLocationNestedInput = {
     create?: XOR<PackagedStockCreateWithoutLocationInput, PackagedStockUncheckedCreateWithoutLocationInput> | PackagedStockCreateWithoutLocationInput[] | PackagedStockUncheckedCreateWithoutLocationInput[]
     connectOrCreate?: PackagedStockCreateOrConnectWithoutLocationInput | PackagedStockCreateOrConnectWithoutLocationInput[]
     upsert?: PackagedStockUpsertWithWhereUniqueWithoutLocationInput | PackagedStockUpsertWithWhereUniqueWithoutLocationInput[]
@@ -18840,6 +21055,34 @@ export namespace Prisma {
     update?: PackagedStockUpdateWithWhereUniqueWithoutLocationInput | PackagedStockUpdateWithWhereUniqueWithoutLocationInput[]
     updateMany?: PackagedStockUpdateManyWithWhereWithoutLocationInput | PackagedStockUpdateManyWithWhereWithoutLocationInput[]
     deleteMany?: PackagedStockScalarWhereInput | PackagedStockScalarWhereInput[]
+  }
+
+  export type InventoryMovementUpdateManyWithoutLocationNestedInput = {
+    create?: XOR<InventoryMovementCreateWithoutLocationInput, InventoryMovementUncheckedCreateWithoutLocationInput> | InventoryMovementCreateWithoutLocationInput[] | InventoryMovementUncheckedCreateWithoutLocationInput[]
+    connectOrCreate?: InventoryMovementCreateOrConnectWithoutLocationInput | InventoryMovementCreateOrConnectWithoutLocationInput[]
+    upsert?: InventoryMovementUpsertWithWhereUniqueWithoutLocationInput | InventoryMovementUpsertWithWhereUniqueWithoutLocationInput[]
+    createMany?: InventoryMovementCreateManyLocationInputEnvelope
+    set?: InventoryMovementWhereUniqueInput | InventoryMovementWhereUniqueInput[]
+    disconnect?: InventoryMovementWhereUniqueInput | InventoryMovementWhereUniqueInput[]
+    delete?: InventoryMovementWhereUniqueInput | InventoryMovementWhereUniqueInput[]
+    connect?: InventoryMovementWhereUniqueInput | InventoryMovementWhereUniqueInput[]
+    update?: InventoryMovementUpdateWithWhereUniqueWithoutLocationInput | InventoryMovementUpdateWithWhereUniqueWithoutLocationInput[]
+    updateMany?: InventoryMovementUpdateManyWithWhereWithoutLocationInput | InventoryMovementUpdateManyWithWhereWithoutLocationInput[]
+    deleteMany?: InventoryMovementScalarWhereInput | InventoryMovementScalarWhereInput[]
+  }
+
+  export type InventoryReservationUpdateManyWithoutLocationNestedInput = {
+    create?: XOR<InventoryReservationCreateWithoutLocationInput, InventoryReservationUncheckedCreateWithoutLocationInput> | InventoryReservationCreateWithoutLocationInput[] | InventoryReservationUncheckedCreateWithoutLocationInput[]
+    connectOrCreate?: InventoryReservationCreateOrConnectWithoutLocationInput | InventoryReservationCreateOrConnectWithoutLocationInput[]
+    upsert?: InventoryReservationUpsertWithWhereUniqueWithoutLocationInput | InventoryReservationUpsertWithWhereUniqueWithoutLocationInput[]
+    createMany?: InventoryReservationCreateManyLocationInputEnvelope
+    set?: InventoryReservationWhereUniqueInput | InventoryReservationWhereUniqueInput[]
+    disconnect?: InventoryReservationWhereUniqueInput | InventoryReservationWhereUniqueInput[]
+    delete?: InventoryReservationWhereUniqueInput | InventoryReservationWhereUniqueInput[]
+    connect?: InventoryReservationWhereUniqueInput | InventoryReservationWhereUniqueInput[]
+    update?: InventoryReservationUpdateWithWhereUniqueWithoutLocationInput | InventoryReservationUpdateWithWhereUniqueWithoutLocationInput[]
+    updateMany?: InventoryReservationUpdateManyWithWhereWithoutLocationInput | InventoryReservationUpdateManyWithWhereWithoutLocationInput[]
+    deleteMany?: InventoryReservationScalarWhereInput | InventoryReservationScalarWhereInput[]
   }
 
   export type ShelfStockUncheckedUpdateManyWithoutLocationNestedInput = {
@@ -18856,60 +21099,46 @@ export namespace Prisma {
     deleteMany?: ShelfStockScalarWhereInput | ShelfStockScalarWhereInput[]
   }
 
-  export type ShipmentUncheckedUpdateManyWithoutLocationNestedInput = {
-    create?: XOR<ShipmentCreateWithoutLocationInput, ShipmentUncheckedCreateWithoutLocationInput> | ShipmentCreateWithoutLocationInput[] | ShipmentUncheckedCreateWithoutLocationInput[]
-    connectOrCreate?: ShipmentCreateOrConnectWithoutLocationInput | ShipmentCreateOrConnectWithoutLocationInput[]
-    upsert?: ShipmentUpsertWithWhereUniqueWithoutLocationInput | ShipmentUpsertWithWhereUniqueWithoutLocationInput[]
-    createMany?: ShipmentCreateManyLocationInputEnvelope
-    set?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
-    disconnect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
-    delete?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
-    connect?: ShipmentWhereUniqueInput | ShipmentWhereUniqueInput[]
-    update?: ShipmentUpdateWithWhereUniqueWithoutLocationInput | ShipmentUpdateWithWhereUniqueWithoutLocationInput[]
-    updateMany?: ShipmentUpdateManyWithWhereWithoutLocationInput | ShipmentUpdateManyWithWhereWithoutLocationInput[]
-    deleteMany?: ShipmentScalarWhereInput | ShipmentScalarWhereInput[]
+  export type PackagedStockUncheckedUpdateManyWithoutLocationNestedInput = {
+    create?: XOR<PackagedStockCreateWithoutLocationInput, PackagedStockUncheckedCreateWithoutLocationInput> | PackagedStockCreateWithoutLocationInput[] | PackagedStockUncheckedCreateWithoutLocationInput[]
+    connectOrCreate?: PackagedStockCreateOrConnectWithoutLocationInput | PackagedStockCreateOrConnectWithoutLocationInput[]
+    upsert?: PackagedStockUpsertWithWhereUniqueWithoutLocationInput | PackagedStockUpsertWithWhereUniqueWithoutLocationInput[]
+    createMany?: PackagedStockCreateManyLocationInputEnvelope
+    set?: PackagedStockWhereUniqueInput | PackagedStockWhereUniqueInput[]
+    disconnect?: PackagedStockWhereUniqueInput | PackagedStockWhereUniqueInput[]
+    delete?: PackagedStockWhereUniqueInput | PackagedStockWhereUniqueInput[]
+    connect?: PackagedStockWhereUniqueInput | PackagedStockWhereUniqueInput[]
+    update?: PackagedStockUpdateWithWhereUniqueWithoutLocationInput | PackagedStockUpdateWithWhereUniqueWithoutLocationInput[]
+    updateMany?: PackagedStockUpdateManyWithWhereWithoutLocationInput | PackagedStockUpdateManyWithWhereWithoutLocationInput[]
+    deleteMany?: PackagedStockScalarWhereInput | PackagedStockScalarWhereInput[]
   }
 
-  export type StockLocationCreateNestedOneWithoutPackagedStockInput = {
-    create?: XOR<StockLocationCreateWithoutPackagedStockInput, StockLocationUncheckedCreateWithoutPackagedStockInput>
-    connectOrCreate?: StockLocationCreateOrConnectWithoutPackagedStockInput
-    connect?: StockLocationWhereUniqueInput
+  export type InventoryMovementUncheckedUpdateManyWithoutLocationNestedInput = {
+    create?: XOR<InventoryMovementCreateWithoutLocationInput, InventoryMovementUncheckedCreateWithoutLocationInput> | InventoryMovementCreateWithoutLocationInput[] | InventoryMovementUncheckedCreateWithoutLocationInput[]
+    connectOrCreate?: InventoryMovementCreateOrConnectWithoutLocationInput | InventoryMovementCreateOrConnectWithoutLocationInput[]
+    upsert?: InventoryMovementUpsertWithWhereUniqueWithoutLocationInput | InventoryMovementUpsertWithWhereUniqueWithoutLocationInput[]
+    createMany?: InventoryMovementCreateManyLocationInputEnvelope
+    set?: InventoryMovementWhereUniqueInput | InventoryMovementWhereUniqueInput[]
+    disconnect?: InventoryMovementWhereUniqueInput | InventoryMovementWhereUniqueInput[]
+    delete?: InventoryMovementWhereUniqueInput | InventoryMovementWhereUniqueInput[]
+    connect?: InventoryMovementWhereUniqueInput | InventoryMovementWhereUniqueInput[]
+    update?: InventoryMovementUpdateWithWhereUniqueWithoutLocationInput | InventoryMovementUpdateWithWhereUniqueWithoutLocationInput[]
+    updateMany?: InventoryMovementUpdateManyWithWhereWithoutLocationInput | InventoryMovementUpdateManyWithWhereWithoutLocationInput[]
+    deleteMany?: InventoryMovementScalarWhereInput | InventoryMovementScalarWhereInput[]
   }
 
-  export type ProductVariantCreateNestedOneWithoutPackagedStockInput = {
-    create?: XOR<ProductVariantCreateWithoutPackagedStockInput, ProductVariantUncheckedCreateWithoutPackagedStockInput>
-    connectOrCreate?: ProductVariantCreateOrConnectWithoutPackagedStockInput
-    connect?: ProductVariantWhereUniqueInput
-  }
-
-  export type PackagingUnitCreateNestedOneWithoutPackagedStockInput = {
-    create?: XOR<PackagingUnitCreateWithoutPackagedStockInput, PackagingUnitUncheckedCreateWithoutPackagedStockInput>
-    connectOrCreate?: PackagingUnitCreateOrConnectWithoutPackagedStockInput
-    connect?: PackagingUnitWhereUniqueInput
-  }
-
-  export type StockLocationUpdateOneRequiredWithoutPackagedStockNestedInput = {
-    create?: XOR<StockLocationCreateWithoutPackagedStockInput, StockLocationUncheckedCreateWithoutPackagedStockInput>
-    connectOrCreate?: StockLocationCreateOrConnectWithoutPackagedStockInput
-    upsert?: StockLocationUpsertWithoutPackagedStockInput
-    connect?: StockLocationWhereUniqueInput
-    update?: XOR<XOR<StockLocationUpdateToOneWithWhereWithoutPackagedStockInput, StockLocationUpdateWithoutPackagedStockInput>, StockLocationUncheckedUpdateWithoutPackagedStockInput>
-  }
-
-  export type ProductVariantUpdateOneRequiredWithoutPackagedStockNestedInput = {
-    create?: XOR<ProductVariantCreateWithoutPackagedStockInput, ProductVariantUncheckedCreateWithoutPackagedStockInput>
-    connectOrCreate?: ProductVariantCreateOrConnectWithoutPackagedStockInput
-    upsert?: ProductVariantUpsertWithoutPackagedStockInput
-    connect?: ProductVariantWhereUniqueInput
-    update?: XOR<XOR<ProductVariantUpdateToOneWithWhereWithoutPackagedStockInput, ProductVariantUpdateWithoutPackagedStockInput>, ProductVariantUncheckedUpdateWithoutPackagedStockInput>
-  }
-
-  export type PackagingUnitUpdateOneRequiredWithoutPackagedStockNestedInput = {
-    create?: XOR<PackagingUnitCreateWithoutPackagedStockInput, PackagingUnitUncheckedCreateWithoutPackagedStockInput>
-    connectOrCreate?: PackagingUnitCreateOrConnectWithoutPackagedStockInput
-    upsert?: PackagingUnitUpsertWithoutPackagedStockInput
-    connect?: PackagingUnitWhereUniqueInput
-    update?: XOR<XOR<PackagingUnitUpdateToOneWithWhereWithoutPackagedStockInput, PackagingUnitUpdateWithoutPackagedStockInput>, PackagingUnitUncheckedUpdateWithoutPackagedStockInput>
+  export type InventoryReservationUncheckedUpdateManyWithoutLocationNestedInput = {
+    create?: XOR<InventoryReservationCreateWithoutLocationInput, InventoryReservationUncheckedCreateWithoutLocationInput> | InventoryReservationCreateWithoutLocationInput[] | InventoryReservationUncheckedCreateWithoutLocationInput[]
+    connectOrCreate?: InventoryReservationCreateOrConnectWithoutLocationInput | InventoryReservationCreateOrConnectWithoutLocationInput[]
+    upsert?: InventoryReservationUpsertWithWhereUniqueWithoutLocationInput | InventoryReservationUpsertWithWhereUniqueWithoutLocationInput[]
+    createMany?: InventoryReservationCreateManyLocationInputEnvelope
+    set?: InventoryReservationWhereUniqueInput | InventoryReservationWhereUniqueInput[]
+    disconnect?: InventoryReservationWhereUniqueInput | InventoryReservationWhereUniqueInput[]
+    delete?: InventoryReservationWhereUniqueInput | InventoryReservationWhereUniqueInput[]
+    connect?: InventoryReservationWhereUniqueInput | InventoryReservationWhereUniqueInput[]
+    update?: InventoryReservationUpdateWithWhereUniqueWithoutLocationInput | InventoryReservationUpdateWithWhereUniqueWithoutLocationInput[]
+    updateMany?: InventoryReservationUpdateManyWithWhereWithoutLocationInput | InventoryReservationUpdateManyWithWhereWithoutLocationInput[]
+    deleteMany?: InventoryReservationScalarWhereInput | InventoryReservationScalarWhereInput[]
   }
 
   export type StockLocationCreateNestedOneWithoutShelfStockInput = {
@@ -18982,6 +21211,48 @@ export namespace Prisma {
     deleteMany?: BoutiqueColorCountScalarWhereInput | BoutiqueColorCountScalarWhereInput[]
   }
 
+  export type StockLocationCreateNestedOneWithoutPackagedStockInput = {
+    create?: XOR<StockLocationCreateWithoutPackagedStockInput, StockLocationUncheckedCreateWithoutPackagedStockInput>
+    connectOrCreate?: StockLocationCreateOrConnectWithoutPackagedStockInput
+    connect?: StockLocationWhereUniqueInput
+  }
+
+  export type ProductVariantCreateNestedOneWithoutPackagedStockInput = {
+    create?: XOR<ProductVariantCreateWithoutPackagedStockInput, ProductVariantUncheckedCreateWithoutPackagedStockInput>
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutPackagedStockInput
+    connect?: ProductVariantWhereUniqueInput
+  }
+
+  export type PackagingUnitCreateNestedOneWithoutPackagedStockInput = {
+    create?: XOR<PackagingUnitCreateWithoutPackagedStockInput, PackagingUnitUncheckedCreateWithoutPackagedStockInput>
+    connectOrCreate?: PackagingUnitCreateOrConnectWithoutPackagedStockInput
+    connect?: PackagingUnitWhereUniqueInput
+  }
+
+  export type StockLocationUpdateOneRequiredWithoutPackagedStockNestedInput = {
+    create?: XOR<StockLocationCreateWithoutPackagedStockInput, StockLocationUncheckedCreateWithoutPackagedStockInput>
+    connectOrCreate?: StockLocationCreateOrConnectWithoutPackagedStockInput
+    upsert?: StockLocationUpsertWithoutPackagedStockInput
+    connect?: StockLocationWhereUniqueInput
+    update?: XOR<XOR<StockLocationUpdateToOneWithWhereWithoutPackagedStockInput, StockLocationUpdateWithoutPackagedStockInput>, StockLocationUncheckedUpdateWithoutPackagedStockInput>
+  }
+
+  export type ProductVariantUpdateOneRequiredWithoutPackagedStockNestedInput = {
+    create?: XOR<ProductVariantCreateWithoutPackagedStockInput, ProductVariantUncheckedCreateWithoutPackagedStockInput>
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutPackagedStockInput
+    upsert?: ProductVariantUpsertWithoutPackagedStockInput
+    connect?: ProductVariantWhereUniqueInput
+    update?: XOR<XOR<ProductVariantUpdateToOneWithWhereWithoutPackagedStockInput, ProductVariantUpdateWithoutPackagedStockInput>, ProductVariantUncheckedUpdateWithoutPackagedStockInput>
+  }
+
+  export type PackagingUnitUpdateOneRequiredWithoutPackagedStockNestedInput = {
+    create?: XOR<PackagingUnitCreateWithoutPackagedStockInput, PackagingUnitUncheckedCreateWithoutPackagedStockInput>
+    connectOrCreate?: PackagingUnitCreateOrConnectWithoutPackagedStockInput
+    upsert?: PackagingUnitUpsertWithoutPackagedStockInput
+    connect?: PackagingUnitWhereUniqueInput
+    update?: XOR<XOR<PackagingUnitUpdateToOneWithWhereWithoutPackagedStockInput, PackagingUnitUpdateWithoutPackagedStockInput>, PackagingUnitUncheckedUpdateWithoutPackagedStockInput>
+  }
+
   export type ShelfStockCreateNestedOneWithoutColorCountsInput = {
     create?: XOR<ShelfStockCreateWithoutColorCountsInput, ShelfStockUncheckedCreateWithoutColorCountsInput>
     connectOrCreate?: ShelfStockCreateOrConnectWithoutColorCountsInput
@@ -18996,16 +21267,84 @@ export namespace Prisma {
     update?: XOR<XOR<ShelfStockUpdateToOneWithWhereWithoutColorCountsInput, ShelfStockUpdateWithoutColorCountsInput>, ShelfStockUncheckedUpdateWithoutColorCountsInput>
   }
 
+  export type ProductVariantCreateNestedOneWithoutMovementsInput = {
+    create?: XOR<ProductVariantCreateWithoutMovementsInput, ProductVariantUncheckedCreateWithoutMovementsInput>
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutMovementsInput
+    connect?: ProductVariantWhereUniqueInput
+  }
+
+  export type StockLocationCreateNestedOneWithoutMovementsInput = {
+    create?: XOR<StockLocationCreateWithoutMovementsInput, StockLocationUncheckedCreateWithoutMovementsInput>
+    connectOrCreate?: StockLocationCreateOrConnectWithoutMovementsInput
+    connect?: StockLocationWhereUniqueInput
+  }
+
+  export type EnumMovementTypeFieldUpdateOperationsInput = {
+    set?: $Enums.MovementType
+  }
+
+  export type ProductVariantUpdateOneRequiredWithoutMovementsNestedInput = {
+    create?: XOR<ProductVariantCreateWithoutMovementsInput, ProductVariantUncheckedCreateWithoutMovementsInput>
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutMovementsInput
+    upsert?: ProductVariantUpsertWithoutMovementsInput
+    connect?: ProductVariantWhereUniqueInput
+    update?: XOR<XOR<ProductVariantUpdateToOneWithWhereWithoutMovementsInput, ProductVariantUpdateWithoutMovementsInput>, ProductVariantUncheckedUpdateWithoutMovementsInput>
+  }
+
+  export type StockLocationUpdateOneRequiredWithoutMovementsNestedInput = {
+    create?: XOR<StockLocationCreateWithoutMovementsInput, StockLocationUncheckedCreateWithoutMovementsInput>
+    connectOrCreate?: StockLocationCreateOrConnectWithoutMovementsInput
+    upsert?: StockLocationUpsertWithoutMovementsInput
+    connect?: StockLocationWhereUniqueInput
+    update?: XOR<XOR<StockLocationUpdateToOneWithWhereWithoutMovementsInput, StockLocationUpdateWithoutMovementsInput>, StockLocationUncheckedUpdateWithoutMovementsInput>
+  }
+
+  export type ProductVariantCreateNestedOneWithoutReservationsInput = {
+    create?: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutReservationsInput
+    connect?: ProductVariantWhereUniqueInput
+  }
+
+  export type StockLocationCreateNestedOneWithoutReservationsInput = {
+    create?: XOR<StockLocationCreateWithoutReservationsInput, StockLocationUncheckedCreateWithoutReservationsInput>
+    connectOrCreate?: StockLocationCreateOrConnectWithoutReservationsInput
+    connect?: StockLocationWhereUniqueInput
+  }
+
+  export type EnumReservationStatusFieldUpdateOperationsInput = {
+    set?: $Enums.ReservationStatus
+  }
+
+  export type NullableDateTimeFieldUpdateOperationsInput = {
+    set?: Date | string | null
+  }
+
+  export type ProductVariantUpdateOneRequiredWithoutReservationsNestedInput = {
+    create?: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutReservationsInput
+    upsert?: ProductVariantUpsertWithoutReservationsInput
+    connect?: ProductVariantWhereUniqueInput
+    update?: XOR<XOR<ProductVariantUpdateToOneWithWhereWithoutReservationsInput, ProductVariantUpdateWithoutReservationsInput>, ProductVariantUncheckedUpdateWithoutReservationsInput>
+  }
+
+  export type StockLocationUpdateOneRequiredWithoutReservationsNestedInput = {
+    create?: XOR<StockLocationCreateWithoutReservationsInput, StockLocationUncheckedCreateWithoutReservationsInput>
+    connectOrCreate?: StockLocationCreateOrConnectWithoutReservationsInput
+    upsert?: StockLocationUpsertWithoutReservationsInput
+    connect?: StockLocationWhereUniqueInput
+    update?: XOR<XOR<StockLocationUpdateToOneWithWhereWithoutReservationsInput, StockLocationUpdateWithoutReservationsInput>, StockLocationUncheckedUpdateWithoutReservationsInput>
+  }
+
   export type ProductCreateNestedOneWithoutShipmentsInput = {
     create?: XOR<ProductCreateWithoutShipmentsInput, ProductUncheckedCreateWithoutShipmentsInput>
     connectOrCreate?: ProductCreateOrConnectWithoutShipmentsInput
     connect?: ProductWhereUniqueInput
   }
 
-  export type StockLocationCreateNestedOneWithoutShipmentsInInput = {
-    create?: XOR<StockLocationCreateWithoutShipmentsInInput, StockLocationUncheckedCreateWithoutShipmentsInInput>
-    connectOrCreate?: StockLocationCreateOrConnectWithoutShipmentsInInput
-    connect?: StockLocationWhereUniqueInput
+  export type ProductSizeGroupCreateNestedOneWithoutShipmentsInput = {
+    create?: XOR<ProductSizeGroupCreateWithoutShipmentsInput, ProductSizeGroupUncheckedCreateWithoutShipmentsInput>
+    connectOrCreate?: ProductSizeGroupCreateOrConnectWithoutShipmentsInput
+    connect?: ProductSizeGroupWhereUniqueInput
   }
 
   export type PackagingUnitCreateNestedOneWithoutShipmentsInput = {
@@ -19040,18 +21379,22 @@ export namespace Prisma {
     update?: XOR<XOR<ProductUpdateToOneWithWhereWithoutShipmentsInput, ProductUpdateWithoutShipmentsInput>, ProductUncheckedUpdateWithoutShipmentsInput>
   }
 
-  export type StockLocationUpdateOneRequiredWithoutShipmentsInNestedInput = {
-    create?: XOR<StockLocationCreateWithoutShipmentsInInput, StockLocationUncheckedCreateWithoutShipmentsInInput>
-    connectOrCreate?: StockLocationCreateOrConnectWithoutShipmentsInInput
-    upsert?: StockLocationUpsertWithoutShipmentsInInput
-    connect?: StockLocationWhereUniqueInput
-    update?: XOR<XOR<StockLocationUpdateToOneWithWhereWithoutShipmentsInInput, StockLocationUpdateWithoutShipmentsInInput>, StockLocationUncheckedUpdateWithoutShipmentsInInput>
+  export type ProductSizeGroupUpdateOneWithoutShipmentsNestedInput = {
+    create?: XOR<ProductSizeGroupCreateWithoutShipmentsInput, ProductSizeGroupUncheckedCreateWithoutShipmentsInput>
+    connectOrCreate?: ProductSizeGroupCreateOrConnectWithoutShipmentsInput
+    upsert?: ProductSizeGroupUpsertWithoutShipmentsInput
+    disconnect?: ProductSizeGroupWhereInput | boolean
+    delete?: ProductSizeGroupWhereInput | boolean
+    connect?: ProductSizeGroupWhereUniqueInput
+    update?: XOR<XOR<ProductSizeGroupUpdateToOneWithWhereWithoutShipmentsInput, ProductSizeGroupUpdateWithoutShipmentsInput>, ProductSizeGroupUncheckedUpdateWithoutShipmentsInput>
   }
 
-  export type PackagingUnitUpdateOneRequiredWithoutShipmentsNestedInput = {
+  export type PackagingUnitUpdateOneWithoutShipmentsNestedInput = {
     create?: XOR<PackagingUnitCreateWithoutShipmentsInput, PackagingUnitUncheckedCreateWithoutShipmentsInput>
     connectOrCreate?: PackagingUnitCreateOrConnectWithoutShipmentsInput
     upsert?: PackagingUnitUpsertWithoutShipmentsInput
+    disconnect?: PackagingUnitWhereInput | boolean
+    delete?: PackagingUnitWhereInput | boolean
     connect?: PackagingUnitWhereUniqueInput
     update?: XOR<XOR<PackagingUnitUpdateToOneWithWhereWithoutShipmentsInput, PackagingUnitUpdateWithoutShipmentsInput>, PackagingUnitUncheckedUpdateWithoutShipmentsInput>
   }
@@ -19110,46 +21453,6 @@ export namespace Prisma {
     upsert?: ProductVariantUpsertWithoutShipmentLinesInput
     connect?: ProductVariantWhereUniqueInput
     update?: XOR<XOR<ProductVariantUpdateToOneWithWhereWithoutShipmentLinesInput, ProductVariantUpdateWithoutShipmentLinesInput>, ProductVariantUncheckedUpdateWithoutShipmentLinesInput>
-  }
-
-  export type ProductVariantCreateNestedOneWithoutMovementsInput = {
-    create?: XOR<ProductVariantCreateWithoutMovementsInput, ProductVariantUncheckedCreateWithoutMovementsInput>
-    connectOrCreate?: ProductVariantCreateOrConnectWithoutMovementsInput
-    connect?: ProductVariantWhereUniqueInput
-  }
-
-  export type EnumMovementTypeFieldUpdateOperationsInput = {
-    set?: $Enums.MovementType
-  }
-
-  export type ProductVariantUpdateOneRequiredWithoutMovementsNestedInput = {
-    create?: XOR<ProductVariantCreateWithoutMovementsInput, ProductVariantUncheckedCreateWithoutMovementsInput>
-    connectOrCreate?: ProductVariantCreateOrConnectWithoutMovementsInput
-    upsert?: ProductVariantUpsertWithoutMovementsInput
-    connect?: ProductVariantWhereUniqueInput
-    update?: XOR<XOR<ProductVariantUpdateToOneWithWhereWithoutMovementsInput, ProductVariantUpdateWithoutMovementsInput>, ProductVariantUncheckedUpdateWithoutMovementsInput>
-  }
-
-  export type ProductVariantCreateNestedOneWithoutReservationsInput = {
-    create?: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
-    connectOrCreate?: ProductVariantCreateOrConnectWithoutReservationsInput
-    connect?: ProductVariantWhereUniqueInput
-  }
-
-  export type EnumReservationStatusFieldUpdateOperationsInput = {
-    set?: $Enums.ReservationStatus
-  }
-
-  export type NullableDateTimeFieldUpdateOperationsInput = {
-    set?: Date | string | null
-  }
-
-  export type ProductVariantUpdateOneRequiredWithoutReservationsNestedInput = {
-    create?: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
-    connectOrCreate?: ProductVariantCreateOrConnectWithoutReservationsInput
-    upsert?: ProductVariantUpsertWithoutReservationsInput
-    connect?: ProductVariantWhereUniqueInput
-    update?: XOR<XOR<ProductVariantUpdateToOneWithWhereWithoutReservationsInput, ProductVariantUpdateWithoutReservationsInput>, ProductVariantUncheckedUpdateWithoutReservationsInput>
   }
 
   export type NestedUuidFilter<$PrismaModel = never> = {
@@ -19377,75 +21680,6 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
-  export type NestedDecimalFilter<$PrismaModel = never> = {
-    equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
-    in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel>
-    notIn?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel>
-    lt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
-    lte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
-    gt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
-    gte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
-    not?: NestedDecimalFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string
-  }
-
-  export type NestedDecimalWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
-    in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel>
-    notIn?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel>
-    lt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
-    lte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
-    gt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
-    gte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
-    not?: NestedDecimalWithAggregatesFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedDecimalFilter<$PrismaModel>
-    _sum?: NestedDecimalFilter<$PrismaModel>
-    _min?: NestedDecimalFilter<$PrismaModel>
-    _max?: NestedDecimalFilter<$PrismaModel>
-  }
-
-  export type NestedEnumPackagingUnitTypeFilter<$PrismaModel = never> = {
-    equals?: $Enums.PackagingUnitType | EnumPackagingUnitTypeFieldRefInput<$PrismaModel>
-    in?: $Enums.PackagingUnitType[] | ListEnumPackagingUnitTypeFieldRefInput<$PrismaModel>
-    notIn?: $Enums.PackagingUnitType[] | ListEnumPackagingUnitTypeFieldRefInput<$PrismaModel>
-    not?: NestedEnumPackagingUnitTypeFilter<$PrismaModel> | $Enums.PackagingUnitType
-  }
-
-  export type NestedUuidNullableFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedUuidNullableFilter<$PrismaModel> | string | null
-  }
-
-  export type NestedEnumPackagingUnitTypeWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: $Enums.PackagingUnitType | EnumPackagingUnitTypeFieldRefInput<$PrismaModel>
-    in?: $Enums.PackagingUnitType[] | ListEnumPackagingUnitTypeFieldRefInput<$PrismaModel>
-    notIn?: $Enums.PackagingUnitType[] | ListEnumPackagingUnitTypeFieldRefInput<$PrismaModel>
-    not?: NestedEnumPackagingUnitTypeWithAggregatesFilter<$PrismaModel> | $Enums.PackagingUnitType
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedEnumPackagingUnitTypeFilter<$PrismaModel>
-    _max?: NestedEnumPackagingUnitTypeFilter<$PrismaModel>
-  }
-
-  export type NestedUuidNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedUuidNullableWithAggregatesFilter<$PrismaModel> | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedStringNullableFilter<$PrismaModel>
-    _max?: NestedStringNullableFilter<$PrismaModel>
-  }
-
   export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
     equals?: number | IntFieldRefInput<$PrismaModel>
     in?: number[] | ListIntFieldRefInput<$PrismaModel>
@@ -19473,6 +21707,75 @@ export namespace Prisma {
     not?: NestedFloatFilter<$PrismaModel> | number
   }
 
+  export type NestedUuidNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedUuidNullableFilter<$PrismaModel> | string | null
+  }
+
+  export type NestedDecimalFilter<$PrismaModel = never> = {
+    equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel>
+    notIn?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel>
+    lt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    lte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    not?: NestedDecimalFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string
+  }
+
+  export type NestedUuidNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedUuidNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type NestedDecimalWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel>
+    notIn?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel>
+    lt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    lte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    not?: NestedDecimalWithAggregatesFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedDecimalFilter<$PrismaModel>
+    _sum?: NestedDecimalFilter<$PrismaModel>
+    _min?: NestedDecimalFilter<$PrismaModel>
+    _max?: NestedDecimalFilter<$PrismaModel>
+  }
+
+  export type NestedEnumPackagingUnitTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.PackagingUnitType | EnumPackagingUnitTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PackagingUnitType[] | ListEnumPackagingUnitTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PackagingUnitType[] | ListEnumPackagingUnitTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPackagingUnitTypeFilter<$PrismaModel> | $Enums.PackagingUnitType
+  }
+
+  export type NestedEnumPackagingUnitTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PackagingUnitType | EnumPackagingUnitTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PackagingUnitType[] | ListEnumPackagingUnitTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PackagingUnitType[] | ListEnumPackagingUnitTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPackagingUnitTypeWithAggregatesFilter<$PrismaModel> | $Enums.PackagingUnitType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPackagingUnitTypeFilter<$PrismaModel>
+    _max?: NestedEnumPackagingUnitTypeFilter<$PrismaModel>
+  }
+
   export type NestedEnumLocationTypeFilter<$PrismaModel = never> = {
     equals?: $Enums.LocationType | EnumLocationTypeFieldRefInput<$PrismaModel>
     in?: $Enums.LocationType[] | ListEnumLocationTypeFieldRefInput<$PrismaModel>
@@ -19488,23 +21791,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumLocationTypeFilter<$PrismaModel>
     _max?: NestedEnumLocationTypeFilter<$PrismaModel>
-  }
-
-  export type NestedEnumShipmentStatusFilter<$PrismaModel = never> = {
-    equals?: $Enums.ShipmentStatus | EnumShipmentStatusFieldRefInput<$PrismaModel>
-    in?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
-    notIn?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
-    not?: NestedEnumShipmentStatusFilter<$PrismaModel> | $Enums.ShipmentStatus
-  }
-
-  export type NestedEnumShipmentStatusWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: $Enums.ShipmentStatus | EnumShipmentStatusFieldRefInput<$PrismaModel>
-    in?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
-    notIn?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
-    not?: NestedEnumShipmentStatusWithAggregatesFilter<$PrismaModel> | $Enums.ShipmentStatus
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedEnumShipmentStatusFilter<$PrismaModel>
-    _max?: NestedEnumShipmentStatusFilter<$PrismaModel>
   }
 
   export type NestedEnumMovementTypeFilter<$PrismaModel = never> = {
@@ -19566,13 +21852,32 @@ export namespace Prisma {
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
+  export type NestedEnumShipmentStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.ShipmentStatus | EnumShipmentStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumShipmentStatusFilter<$PrismaModel> | $Enums.ShipmentStatus
+  }
+
+  export type NestedEnumShipmentStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ShipmentStatus | EnumShipmentStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ShipmentStatus[] | ListEnumShipmentStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumShipmentStatusWithAggregatesFilter<$PrismaModel> | $Enums.ShipmentStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumShipmentStatusFilter<$PrismaModel>
+    _max?: NestedEnumShipmentStatusFilter<$PrismaModel>
+  }
+
   export type ProductVariantCreateWithoutProductInput = {
     id?: string
     sku: string
     size: string
-    price: Decimal | DecimalJsLike | number | string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
     createdAt?: Date | string
     updatedAt?: Date | string
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutVariantsInput
     shelfStock?: ShelfStockCreateNestedManyWithoutVariantInput
     packagedStock?: PackagedStockCreateNestedManyWithoutVariantInput
     shipmentLines?: ShipmentLineCreateNestedManyWithoutVariantInput
@@ -19582,9 +21887,11 @@ export namespace Prisma {
 
   export type ProductVariantUncheckedCreateWithoutProductInput = {
     id?: string
+    sizeGroupId?: string | null
     sku: string
     size: string
-    price: Decimal | DecimalJsLike | number | string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
     createdAt?: Date | string
     updatedAt?: Date | string
     shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutVariantInput
@@ -19604,12 +21911,53 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type ProductSizeGroupCreateWithoutProductInput = {
+    id?: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    variants?: ProductVariantCreateNestedManyWithoutSizeGroupInput
+    packagingUnits?: PackagingUnitCreateNestedManyWithoutSizeGroupInput
+    shipments?: ShipmentCreateNestedManyWithoutSizeGroupInput
+  }
+
+  export type ProductSizeGroupUncheckedCreateWithoutProductInput = {
+    id?: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    variants?: ProductVariantUncheckedCreateNestedManyWithoutSizeGroupInput
+    packagingUnits?: PackagingUnitUncheckedCreateNestedManyWithoutSizeGroupInput
+    shipments?: ShipmentUncheckedCreateNestedManyWithoutSizeGroupInput
+  }
+
+  export type ProductSizeGroupCreateOrConnectWithoutProductInput = {
+    where: ProductSizeGroupWhereUniqueInput
+    create: XOR<ProductSizeGroupCreateWithoutProductInput, ProductSizeGroupUncheckedCreateWithoutProductInput>
+  }
+
+  export type ProductSizeGroupCreateManyProductInputEnvelope = {
+    data: ProductSizeGroupCreateManyProductInput | ProductSizeGroupCreateManyProductInput[]
+    skipDuplicates?: boolean
+  }
+
   export type PackagingUnitCreateWithoutProductInput = {
     id?: string
     unitType: $Enums.PackagingUnitType
     name: string
     countOfChild: number
     createdAt?: Date | string
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutPackagingUnitsInput
     containsUnit?: PackagingUnitCreateNestedOneWithoutChildUnitsInput
     childUnits?: PackagingUnitCreateNestedManyWithoutContainsUnitInput
     packagedStock?: PackagedStockCreateNestedManyWithoutUnitInput
@@ -19618,6 +21966,7 @@ export namespace Prisma {
 
   export type PackagingUnitUncheckedCreateWithoutProductInput = {
     id?: string
+    sizeGroupId?: string | null
     unitType: $Enums.PackagingUnitType
     name: string
     containsUnitId?: string | null
@@ -19641,24 +21990,26 @@ export namespace Prisma {
   export type ShipmentCreateWithoutProductInput = {
     id?: string
     status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
     notes?: string | null
-    location: StockLocationCreateNestedOneWithoutShipmentsInInput
-    packagingUnit: PackagingUnitCreateNestedOneWithoutShipmentsInput
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutShipmentsInput
+    packagingUnit?: PackagingUnitCreateNestedOneWithoutShipmentsInput
     lines?: ShipmentLineCreateNestedManyWithoutShipmentInput
   }
 
   export type ShipmentUncheckedCreateWithoutProductInput = {
     id?: string
-    locationId: string
-    packagingUnitId: string
+    sizeGroupId?: string | null
+    packagingUnitId?: string | null
     status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
     notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
     lines?: ShipmentLineUncheckedCreateNestedManyWithoutShipmentInput
   }
 
@@ -19694,11 +22045,45 @@ export namespace Prisma {
     NOT?: ProductVariantScalarWhereInput | ProductVariantScalarWhereInput[]
     id?: UuidFilter<"ProductVariant"> | string
     productId?: UuidFilter<"ProductVariant"> | string
+    sizeGroupId?: UuidNullableFilter<"ProductVariant"> | string | null
     sku?: StringFilter<"ProductVariant"> | string
     size?: StringFilter<"ProductVariant"> | string
-    price?: DecimalFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFilter<"ProductVariant"> | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFilter<"ProductVariant"> | Date | string
     updatedAt?: DateTimeFilter<"ProductVariant"> | Date | string
+  }
+
+  export type ProductSizeGroupUpsertWithWhereUniqueWithoutProductInput = {
+    where: ProductSizeGroupWhereUniqueInput
+    update: XOR<ProductSizeGroupUpdateWithoutProductInput, ProductSizeGroupUncheckedUpdateWithoutProductInput>
+    create: XOR<ProductSizeGroupCreateWithoutProductInput, ProductSizeGroupUncheckedCreateWithoutProductInput>
+  }
+
+  export type ProductSizeGroupUpdateWithWhereUniqueWithoutProductInput = {
+    where: ProductSizeGroupWhereUniqueInput
+    data: XOR<ProductSizeGroupUpdateWithoutProductInput, ProductSizeGroupUncheckedUpdateWithoutProductInput>
+  }
+
+  export type ProductSizeGroupUpdateManyWithWhereWithoutProductInput = {
+    where: ProductSizeGroupScalarWhereInput
+    data: XOR<ProductSizeGroupUpdateManyMutationInput, ProductSizeGroupUncheckedUpdateManyWithoutProductInput>
+  }
+
+  export type ProductSizeGroupScalarWhereInput = {
+    AND?: ProductSizeGroupScalarWhereInput | ProductSizeGroupScalarWhereInput[]
+    OR?: ProductSizeGroupScalarWhereInput[]
+    NOT?: ProductSizeGroupScalarWhereInput | ProductSizeGroupScalarWhereInput[]
+    id?: UuidFilter<"ProductSizeGroup"> | string
+    productId?: UuidFilter<"ProductSizeGroup"> | string
+    name?: StringFilter<"ProductSizeGroup"> | string
+    sizeRunMin?: IntFilter<"ProductSizeGroup"> | number
+    sizeRunMax?: IntFilter<"ProductSizeGroup"> | number
+    pairingRuleApplies?: BoolFilter<"ProductSizeGroup"> | boolean
+    pairingLeniencyEnabled?: BoolFilter<"ProductSizeGroup"> | boolean
+    leniencyScope?: EnumLeniencyScopeFilter<"ProductSizeGroup"> | $Enums.LeniencyScope
+    createdAt?: DateTimeFilter<"ProductSizeGroup"> | Date | string
+    updatedAt?: DateTimeFilter<"ProductSizeGroup"> | Date | string
   }
 
   export type PackagingUnitUpsertWithWhereUniqueWithoutProductInput = {
@@ -19723,6 +22108,7 @@ export namespace Prisma {
     NOT?: PackagingUnitScalarWhereInput | PackagingUnitScalarWhereInput[]
     id?: UuidFilter<"PackagingUnit"> | string
     productId?: UuidFilter<"PackagingUnit"> | string
+    sizeGroupId?: UuidNullableFilter<"PackagingUnit"> | string | null
     unitType?: EnumPackagingUnitTypeFilter<"PackagingUnit"> | $Enums.PackagingUnitType
     name?: StringFilter<"PackagingUnit"> | string
     containsUnitId?: UuidNullableFilter<"PackagingUnit"> | string | null
@@ -19752,13 +22138,264 @@ export namespace Prisma {
     NOT?: ShipmentScalarWhereInput | ShipmentScalarWhereInput[]
     id?: UuidFilter<"Shipment"> | string
     productId?: UuidFilter<"Shipment"> | string
-    locationId?: UuidFilter<"Shipment"> | string
-    packagingUnitId?: UuidFilter<"Shipment"> | string
+    sizeGroupId?: UuidNullableFilter<"Shipment"> | string | null
+    packagingUnitId?: UuidNullableFilter<"Shipment"> | string | null
     status?: EnumShipmentStatusFilter<"Shipment"> | $Enums.ShipmentStatus
-    reference?: StringNullableFilter<"Shipment"> | string | null
-    receivedBy?: StringFilter<"Shipment"> | string
-    receivedAt?: DateTimeFilter<"Shipment"> | Date | string
+    receivedAt?: DateTimeNullableFilter<"Shipment"> | Date | string | null
+    supplierRef?: StringNullableFilter<"Shipment"> | string | null
     notes?: StringNullableFilter<"Shipment"> | string | null
+    createdAt?: DateTimeFilter<"Shipment"> | Date | string
+    updatedAt?: DateTimeFilter<"Shipment"> | Date | string
+  }
+
+  export type ProductCreateWithoutSizeGroupsInput = {
+    id?: string
+    name: string
+    description?: string | null
+    status?: $Enums.ProductStatus
+    category?: $Enums.ProductCategory
+    sizeRunMin?: number | null
+    sizeRunMax?: number | null
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    variants?: ProductVariantCreateNestedManyWithoutProductInput
+    packagingUnits?: PackagingUnitCreateNestedManyWithoutProductInput
+    shipments?: ShipmentCreateNestedManyWithoutProductInput
+  }
+
+  export type ProductUncheckedCreateWithoutSizeGroupsInput = {
+    id?: string
+    name: string
+    description?: string | null
+    status?: $Enums.ProductStatus
+    category?: $Enums.ProductCategory
+    sizeRunMin?: number | null
+    sizeRunMax?: number | null
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    variants?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
+    packagingUnits?: PackagingUnitUncheckedCreateNestedManyWithoutProductInput
+    shipments?: ShipmentUncheckedCreateNestedManyWithoutProductInput
+  }
+
+  export type ProductCreateOrConnectWithoutSizeGroupsInput = {
+    where: ProductWhereUniqueInput
+    create: XOR<ProductCreateWithoutSizeGroupsInput, ProductUncheckedCreateWithoutSizeGroupsInput>
+  }
+
+  export type ProductVariantCreateWithoutSizeGroupInput = {
+    id?: string
+    sku: string
+    size: string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutVariantsInput
+    shelfStock?: ShelfStockCreateNestedManyWithoutVariantInput
+    packagedStock?: PackagedStockCreateNestedManyWithoutVariantInput
+    shipmentLines?: ShipmentLineCreateNestedManyWithoutVariantInput
+    movements?: InventoryMovementCreateNestedManyWithoutVariantInput
+    reservations?: InventoryReservationCreateNestedManyWithoutVariantInput
+  }
+
+  export type ProductVariantUncheckedCreateWithoutSizeGroupInput = {
+    id?: string
+    productId: string
+    sku: string
+    size: string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutVariantInput
+    packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutVariantInput
+    shipmentLines?: ShipmentLineUncheckedCreateNestedManyWithoutVariantInput
+    movements?: InventoryMovementUncheckedCreateNestedManyWithoutVariantInput
+    reservations?: InventoryReservationUncheckedCreateNestedManyWithoutVariantInput
+  }
+
+  export type ProductVariantCreateOrConnectWithoutSizeGroupInput = {
+    where: ProductVariantWhereUniqueInput
+    create: XOR<ProductVariantCreateWithoutSizeGroupInput, ProductVariantUncheckedCreateWithoutSizeGroupInput>
+  }
+
+  export type ProductVariantCreateManySizeGroupInputEnvelope = {
+    data: ProductVariantCreateManySizeGroupInput | ProductVariantCreateManySizeGroupInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type PackagingUnitCreateWithoutSizeGroupInput = {
+    id?: string
+    unitType: $Enums.PackagingUnitType
+    name: string
+    countOfChild: number
+    createdAt?: Date | string
+    product: ProductCreateNestedOneWithoutPackagingUnitsInput
+    containsUnit?: PackagingUnitCreateNestedOneWithoutChildUnitsInput
+    childUnits?: PackagingUnitCreateNestedManyWithoutContainsUnitInput
+    packagedStock?: PackagedStockCreateNestedManyWithoutUnitInput
+    shipments?: ShipmentCreateNestedManyWithoutPackagingUnitInput
+  }
+
+  export type PackagingUnitUncheckedCreateWithoutSizeGroupInput = {
+    id?: string
+    productId: string
+    unitType: $Enums.PackagingUnitType
+    name: string
+    containsUnitId?: string | null
+    countOfChild: number
+    createdAt?: Date | string
+    childUnits?: PackagingUnitUncheckedCreateNestedManyWithoutContainsUnitInput
+    packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutUnitInput
+    shipments?: ShipmentUncheckedCreateNestedManyWithoutPackagingUnitInput
+  }
+
+  export type PackagingUnitCreateOrConnectWithoutSizeGroupInput = {
+    where: PackagingUnitWhereUniqueInput
+    create: XOR<PackagingUnitCreateWithoutSizeGroupInput, PackagingUnitUncheckedCreateWithoutSizeGroupInput>
+  }
+
+  export type PackagingUnitCreateManySizeGroupInputEnvelope = {
+    data: PackagingUnitCreateManySizeGroupInput | PackagingUnitCreateManySizeGroupInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ShipmentCreateWithoutSizeGroupInput = {
+    id?: string
+    status?: $Enums.ShipmentStatus
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutShipmentsInput
+    packagingUnit?: PackagingUnitCreateNestedOneWithoutShipmentsInput
+    lines?: ShipmentLineCreateNestedManyWithoutShipmentInput
+  }
+
+  export type ShipmentUncheckedCreateWithoutSizeGroupInput = {
+    id?: string
+    productId: string
+    packagingUnitId?: string | null
+    status?: $Enums.ShipmentStatus
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    lines?: ShipmentLineUncheckedCreateNestedManyWithoutShipmentInput
+  }
+
+  export type ShipmentCreateOrConnectWithoutSizeGroupInput = {
+    where: ShipmentWhereUniqueInput
+    create: XOR<ShipmentCreateWithoutSizeGroupInput, ShipmentUncheckedCreateWithoutSizeGroupInput>
+  }
+
+  export type ShipmentCreateManySizeGroupInputEnvelope = {
+    data: ShipmentCreateManySizeGroupInput | ShipmentCreateManySizeGroupInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ProductUpsertWithoutSizeGroupsInput = {
+    update: XOR<ProductUpdateWithoutSizeGroupsInput, ProductUncheckedUpdateWithoutSizeGroupsInput>
+    create: XOR<ProductCreateWithoutSizeGroupsInput, ProductUncheckedCreateWithoutSizeGroupsInput>
+    where?: ProductWhereInput
+  }
+
+  export type ProductUpdateToOneWithWhereWithoutSizeGroupsInput = {
+    where?: ProductWhereInput
+    data: XOR<ProductUpdateWithoutSizeGroupsInput, ProductUncheckedUpdateWithoutSizeGroupsInput>
+  }
+
+  export type ProductUpdateWithoutSizeGroupsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
+    category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
+    sizeRunMin?: NullableIntFieldUpdateOperationsInput | number | null
+    sizeRunMax?: NullableIntFieldUpdateOperationsInput | number | null
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    variants?: ProductVariantUpdateManyWithoutProductNestedInput
+    packagingUnits?: PackagingUnitUpdateManyWithoutProductNestedInput
+    shipments?: ShipmentUpdateManyWithoutProductNestedInput
+  }
+
+  export type ProductUncheckedUpdateWithoutSizeGroupsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
+    category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
+    sizeRunMin?: NullableIntFieldUpdateOperationsInput | number | null
+    sizeRunMax?: NullableIntFieldUpdateOperationsInput | number | null
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    variants?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
+    packagingUnits?: PackagingUnitUncheckedUpdateManyWithoutProductNestedInput
+    shipments?: ShipmentUncheckedUpdateManyWithoutProductNestedInput
+  }
+
+  export type ProductVariantUpsertWithWhereUniqueWithoutSizeGroupInput = {
+    where: ProductVariantWhereUniqueInput
+    update: XOR<ProductVariantUpdateWithoutSizeGroupInput, ProductVariantUncheckedUpdateWithoutSizeGroupInput>
+    create: XOR<ProductVariantCreateWithoutSizeGroupInput, ProductVariantUncheckedCreateWithoutSizeGroupInput>
+  }
+
+  export type ProductVariantUpdateWithWhereUniqueWithoutSizeGroupInput = {
+    where: ProductVariantWhereUniqueInput
+    data: XOR<ProductVariantUpdateWithoutSizeGroupInput, ProductVariantUncheckedUpdateWithoutSizeGroupInput>
+  }
+
+  export type ProductVariantUpdateManyWithWhereWithoutSizeGroupInput = {
+    where: ProductVariantScalarWhereInput
+    data: XOR<ProductVariantUpdateManyMutationInput, ProductVariantUncheckedUpdateManyWithoutSizeGroupInput>
+  }
+
+  export type PackagingUnitUpsertWithWhereUniqueWithoutSizeGroupInput = {
+    where: PackagingUnitWhereUniqueInput
+    update: XOR<PackagingUnitUpdateWithoutSizeGroupInput, PackagingUnitUncheckedUpdateWithoutSizeGroupInput>
+    create: XOR<PackagingUnitCreateWithoutSizeGroupInput, PackagingUnitUncheckedCreateWithoutSizeGroupInput>
+  }
+
+  export type PackagingUnitUpdateWithWhereUniqueWithoutSizeGroupInput = {
+    where: PackagingUnitWhereUniqueInput
+    data: XOR<PackagingUnitUpdateWithoutSizeGroupInput, PackagingUnitUncheckedUpdateWithoutSizeGroupInput>
+  }
+
+  export type PackagingUnitUpdateManyWithWhereWithoutSizeGroupInput = {
+    where: PackagingUnitScalarWhereInput
+    data: XOR<PackagingUnitUpdateManyMutationInput, PackagingUnitUncheckedUpdateManyWithoutSizeGroupInput>
+  }
+
+  export type ShipmentUpsertWithWhereUniqueWithoutSizeGroupInput = {
+    where: ShipmentWhereUniqueInput
+    update: XOR<ShipmentUpdateWithoutSizeGroupInput, ShipmentUncheckedUpdateWithoutSizeGroupInput>
+    create: XOR<ShipmentCreateWithoutSizeGroupInput, ShipmentUncheckedCreateWithoutSizeGroupInput>
+  }
+
+  export type ShipmentUpdateWithWhereUniqueWithoutSizeGroupInput = {
+    where: ShipmentWhereUniqueInput
+    data: XOR<ShipmentUpdateWithoutSizeGroupInput, ShipmentUncheckedUpdateWithoutSizeGroupInput>
+  }
+
+  export type ShipmentUpdateManyWithWhereWithoutSizeGroupInput = {
+    where: ShipmentScalarWhereInput
+    data: XOR<ShipmentUpdateManyMutationInput, ShipmentUncheckedUpdateManyWithoutSizeGroupInput>
   }
 
   export type ProductCreateWithoutVariantsInput = {
@@ -19774,6 +22411,7 @@ export namespace Prisma {
     leniencyScope?: $Enums.LeniencyScope
     createdAt?: Date | string
     updatedAt?: Date | string
+    sizeGroups?: ProductSizeGroupCreateNestedManyWithoutProductInput
     packagingUnits?: PackagingUnitCreateNestedManyWithoutProductInput
     shipments?: ShipmentCreateNestedManyWithoutProductInput
   }
@@ -19791,6 +22429,7 @@ export namespace Prisma {
     leniencyScope?: $Enums.LeniencyScope
     createdAt?: Date | string
     updatedAt?: Date | string
+    sizeGroups?: ProductSizeGroupUncheckedCreateNestedManyWithoutProductInput
     packagingUnits?: PackagingUnitUncheckedCreateNestedManyWithoutProductInput
     shipments?: ShipmentUncheckedCreateNestedManyWithoutProductInput
   }
@@ -19800,11 +22439,47 @@ export namespace Prisma {
     create: XOR<ProductCreateWithoutVariantsInput, ProductUncheckedCreateWithoutVariantsInput>
   }
 
+  export type ProductSizeGroupCreateWithoutVariantsInput = {
+    id?: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutSizeGroupsInput
+    packagingUnits?: PackagingUnitCreateNestedManyWithoutSizeGroupInput
+    shipments?: ShipmentCreateNestedManyWithoutSizeGroupInput
+  }
+
+  export type ProductSizeGroupUncheckedCreateWithoutVariantsInput = {
+    id?: string
+    productId: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    packagingUnits?: PackagingUnitUncheckedCreateNestedManyWithoutSizeGroupInput
+    shipments?: ShipmentUncheckedCreateNestedManyWithoutSizeGroupInput
+  }
+
+  export type ProductSizeGroupCreateOrConnectWithoutVariantsInput = {
+    where: ProductSizeGroupWhereUniqueInput
+    create: XOR<ProductSizeGroupCreateWithoutVariantsInput, ProductSizeGroupUncheckedCreateWithoutVariantsInput>
+  }
+
   export type ShelfStockCreateWithoutVariantInput = {
     id?: string
     pairCount?: number
     reservedPairs?: number
     lowStockThreshold?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
     location: StockLocationCreateNestedOneWithoutShelfStockInput
     colorCounts?: BoutiqueColorCountCreateNestedManyWithoutShelfStockInput
@@ -19816,6 +22491,7 @@ export namespace Prisma {
     pairCount?: number
     reservedPairs?: number
     lowStockThreshold?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
     colorCounts?: BoutiqueColorCountUncheckedCreateNestedManyWithoutShelfStockInput
   }
@@ -19833,7 +22509,7 @@ export namespace Prisma {
   export type PackagedStockCreateWithoutVariantInput = {
     id?: string
     unitCount?: number
-    reservedUnits?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
     location: StockLocationCreateNestedOneWithoutPackagedStockInput
     unit: PackagingUnitCreateNestedOneWithoutPackagedStockInput
@@ -19844,7 +22520,7 @@ export namespace Prisma {
     locationId: string
     unitId: string
     unitCount?: number
-    reservedUnits?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
   }
 
@@ -19860,14 +22536,16 @@ export namespace Prisma {
 
   export type ShipmentLineCreateWithoutVariantInput = {
     id?: string
-    pairCount: number
+    quantityPairs: number
+    notes?: string | null
     shipment: ShipmentCreateNestedOneWithoutLinesInput
   }
 
   export type ShipmentLineUncheckedCreateWithoutVariantInput = {
     id?: string
     shipmentId: string
-    pairCount: number
+    quantityPairs: number
+    notes?: string | null
   }
 
   export type ShipmentLineCreateOrConnectWithoutVariantInput = {
@@ -19882,7 +22560,6 @@ export namespace Prisma {
 
   export type InventoryMovementCreateWithoutVariantInput = {
     id?: string
-    locationId: string
     type: $Enums.MovementType
     quantity: number
     packagingUnitId?: string | null
@@ -19891,6 +22568,7 @@ export namespace Prisma {
     performedBy: string
     referenceId?: string | null
     createdAt?: Date | string
+    location: StockLocationCreateNestedOneWithoutMovementsInput
   }
 
   export type InventoryMovementUncheckedCreateWithoutVariantInput = {
@@ -19918,15 +22596,15 @@ export namespace Prisma {
 
   export type InventoryReservationCreateWithoutVariantInput = {
     id?: string
-    locationId: string
     quantity: number
     referenceId: string
+    createdBy: string
     expiresAt: Date | string
     status?: $Enums.ReservationStatus
-    createdBy: string
     releasedAt?: Date | string | null
     completedAt?: Date | string | null
     createdAt?: Date | string
+    location: StockLocationCreateNestedOneWithoutReservationsInput
   }
 
   export type InventoryReservationUncheckedCreateWithoutVariantInput = {
@@ -19934,9 +22612,9 @@ export namespace Prisma {
     locationId: string
     quantity: number
     referenceId: string
+    createdBy: string
     expiresAt: Date | string
     status?: $Enums.ReservationStatus
-    createdBy: string
     releasedAt?: Date | string | null
     completedAt?: Date | string | null
     createdAt?: Date | string
@@ -19976,6 +22654,7 @@ export namespace Prisma {
     leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sizeGroups?: ProductSizeGroupUpdateManyWithoutProductNestedInput
     packagingUnits?: PackagingUnitUpdateManyWithoutProductNestedInput
     shipments?: ShipmentUpdateManyWithoutProductNestedInput
   }
@@ -19993,8 +22672,50 @@ export namespace Prisma {
     leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sizeGroups?: ProductSizeGroupUncheckedUpdateManyWithoutProductNestedInput
     packagingUnits?: PackagingUnitUncheckedUpdateManyWithoutProductNestedInput
     shipments?: ShipmentUncheckedUpdateManyWithoutProductNestedInput
+  }
+
+  export type ProductSizeGroupUpsertWithoutVariantsInput = {
+    update: XOR<ProductSizeGroupUpdateWithoutVariantsInput, ProductSizeGroupUncheckedUpdateWithoutVariantsInput>
+    create: XOR<ProductSizeGroupCreateWithoutVariantsInput, ProductSizeGroupUncheckedCreateWithoutVariantsInput>
+    where?: ProductSizeGroupWhereInput
+  }
+
+  export type ProductSizeGroupUpdateToOneWithWhereWithoutVariantsInput = {
+    where?: ProductSizeGroupWhereInput
+    data: XOR<ProductSizeGroupUpdateWithoutVariantsInput, ProductSizeGroupUncheckedUpdateWithoutVariantsInput>
+  }
+
+  export type ProductSizeGroupUpdateWithoutVariantsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutSizeGroupsNestedInput
+    packagingUnits?: PackagingUnitUpdateManyWithoutSizeGroupNestedInput
+    shipments?: ShipmentUpdateManyWithoutSizeGroupNestedInput
+  }
+
+  export type ProductSizeGroupUncheckedUpdateWithoutVariantsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    packagingUnits?: PackagingUnitUncheckedUpdateManyWithoutSizeGroupNestedInput
+    shipments?: ShipmentUncheckedUpdateManyWithoutSizeGroupNestedInput
   }
 
   export type ShelfStockUpsertWithWhereUniqueWithoutVariantInput = {
@@ -20023,6 +22744,7 @@ export namespace Prisma {
     pairCount?: IntFilter<"ShelfStock"> | number
     reservedPairs?: IntFilter<"ShelfStock"> | number
     lowStockThreshold?: IntFilter<"ShelfStock"> | number
+    createdAt?: DateTimeFilter<"ShelfStock"> | Date | string
     updatedAt?: DateTimeFilter<"ShelfStock"> | Date | string
   }
 
@@ -20051,7 +22773,7 @@ export namespace Prisma {
     variantId?: UuidFilter<"PackagedStock"> | string
     unitId?: UuidFilter<"PackagedStock"> | string
     unitCount?: IntFilter<"PackagedStock"> | number
-    reservedUnits?: IntFilter<"PackagedStock"> | number
+    createdAt?: DateTimeFilter<"PackagedStock"> | Date | string
     updatedAt?: DateTimeFilter<"PackagedStock"> | Date | string
   }
 
@@ -20078,7 +22800,8 @@ export namespace Prisma {
     id?: UuidFilter<"ShipmentLine"> | string
     shipmentId?: UuidFilter<"ShipmentLine"> | string
     variantId?: UuidFilter<"ShipmentLine"> | string
-    pairCount?: IntFilter<"ShipmentLine"> | number
+    quantityPairs?: IntFilter<"ShipmentLine"> | number
+    notes?: StringNullableFilter<"ShipmentLine"> | string | null
   }
 
   export type InventoryMovementUpsertWithWhereUniqueWithoutVariantInput = {
@@ -20139,9 +22862,9 @@ export namespace Prisma {
     locationId?: UuidFilter<"InventoryReservation"> | string
     quantity?: IntFilter<"InventoryReservation"> | number
     referenceId?: StringFilter<"InventoryReservation"> | string
+    createdBy?: StringFilter<"InventoryReservation"> | string
     expiresAt?: DateTimeFilter<"InventoryReservation"> | Date | string
     status?: EnumReservationStatusFilter<"InventoryReservation"> | $Enums.ReservationStatus
-    createdBy?: StringFilter<"InventoryReservation"> | string
     releasedAt?: DateTimeNullableFilter<"InventoryReservation"> | Date | string | null
     completedAt?: DateTimeNullableFilter<"InventoryReservation"> | Date | string | null
     createdAt?: DateTimeFilter<"InventoryReservation"> | Date | string
@@ -20161,6 +22884,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     variants?: ProductVariantCreateNestedManyWithoutProductInput
+    sizeGroups?: ProductSizeGroupCreateNestedManyWithoutProductInput
     shipments?: ShipmentCreateNestedManyWithoutProductInput
   }
 
@@ -20178,12 +22902,48 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     variants?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
+    sizeGroups?: ProductSizeGroupUncheckedCreateNestedManyWithoutProductInput
     shipments?: ShipmentUncheckedCreateNestedManyWithoutProductInput
   }
 
   export type ProductCreateOrConnectWithoutPackagingUnitsInput = {
     where: ProductWhereUniqueInput
     create: XOR<ProductCreateWithoutPackagingUnitsInput, ProductUncheckedCreateWithoutPackagingUnitsInput>
+  }
+
+  export type ProductSizeGroupCreateWithoutPackagingUnitsInput = {
+    id?: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutSizeGroupsInput
+    variants?: ProductVariantCreateNestedManyWithoutSizeGroupInput
+    shipments?: ShipmentCreateNestedManyWithoutSizeGroupInput
+  }
+
+  export type ProductSizeGroupUncheckedCreateWithoutPackagingUnitsInput = {
+    id?: string
+    productId: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    variants?: ProductVariantUncheckedCreateNestedManyWithoutSizeGroupInput
+    shipments?: ShipmentUncheckedCreateNestedManyWithoutSizeGroupInput
+  }
+
+  export type ProductSizeGroupCreateOrConnectWithoutPackagingUnitsInput = {
+    where: ProductSizeGroupWhereUniqueInput
+    create: XOR<ProductSizeGroupCreateWithoutPackagingUnitsInput, ProductSizeGroupUncheckedCreateWithoutPackagingUnitsInput>
   }
 
   export type PackagingUnitCreateWithoutChildUnitsInput = {
@@ -20193,6 +22953,7 @@ export namespace Prisma {
     countOfChild: number
     createdAt?: Date | string
     product: ProductCreateNestedOneWithoutPackagingUnitsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutPackagingUnitsInput
     containsUnit?: PackagingUnitCreateNestedOneWithoutChildUnitsInput
     packagedStock?: PackagedStockCreateNestedManyWithoutUnitInput
     shipments?: ShipmentCreateNestedManyWithoutPackagingUnitInput
@@ -20201,6 +22962,7 @@ export namespace Prisma {
   export type PackagingUnitUncheckedCreateWithoutChildUnitsInput = {
     id?: string
     productId: string
+    sizeGroupId?: string | null
     unitType: $Enums.PackagingUnitType
     name: string
     containsUnitId?: string | null
@@ -20222,6 +22984,7 @@ export namespace Prisma {
     countOfChild: number
     createdAt?: Date | string
     product: ProductCreateNestedOneWithoutPackagingUnitsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutPackagingUnitsInput
     childUnits?: PackagingUnitCreateNestedManyWithoutContainsUnitInput
     packagedStock?: PackagedStockCreateNestedManyWithoutUnitInput
     shipments?: ShipmentCreateNestedManyWithoutPackagingUnitInput
@@ -20230,6 +22993,7 @@ export namespace Prisma {
   export type PackagingUnitUncheckedCreateWithoutContainsUnitInput = {
     id?: string
     productId: string
+    sizeGroupId?: string | null
     unitType: $Enums.PackagingUnitType
     name: string
     countOfChild: number
@@ -20252,7 +23016,7 @@ export namespace Prisma {
   export type PackagedStockCreateWithoutUnitInput = {
     id?: string
     unitCount?: number
-    reservedUnits?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
     location: StockLocationCreateNestedOneWithoutPackagedStockInput
     variant: ProductVariantCreateNestedOneWithoutPackagedStockInput
@@ -20263,7 +23027,7 @@ export namespace Prisma {
     locationId: string
     variantId: string
     unitCount?: number
-    reservedUnits?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
   }
 
@@ -20280,24 +23044,26 @@ export namespace Prisma {
   export type ShipmentCreateWithoutPackagingUnitInput = {
     id?: string
     status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
     notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
     product: ProductCreateNestedOneWithoutShipmentsInput
-    location: StockLocationCreateNestedOneWithoutShipmentsInInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutShipmentsInput
     lines?: ShipmentLineCreateNestedManyWithoutShipmentInput
   }
 
   export type ShipmentUncheckedCreateWithoutPackagingUnitInput = {
     id?: string
     productId: string
-    locationId: string
+    sizeGroupId?: string | null
     status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
     notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
     lines?: ShipmentLineUncheckedCreateNestedManyWithoutShipmentInput
   }
 
@@ -20336,6 +23102,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     variants?: ProductVariantUpdateManyWithoutProductNestedInput
+    sizeGroups?: ProductSizeGroupUpdateManyWithoutProductNestedInput
     shipments?: ShipmentUpdateManyWithoutProductNestedInput
   }
 
@@ -20353,7 +23120,49 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     variants?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
+    sizeGroups?: ProductSizeGroupUncheckedUpdateManyWithoutProductNestedInput
     shipments?: ShipmentUncheckedUpdateManyWithoutProductNestedInput
+  }
+
+  export type ProductSizeGroupUpsertWithoutPackagingUnitsInput = {
+    update: XOR<ProductSizeGroupUpdateWithoutPackagingUnitsInput, ProductSizeGroupUncheckedUpdateWithoutPackagingUnitsInput>
+    create: XOR<ProductSizeGroupCreateWithoutPackagingUnitsInput, ProductSizeGroupUncheckedCreateWithoutPackagingUnitsInput>
+    where?: ProductSizeGroupWhereInput
+  }
+
+  export type ProductSizeGroupUpdateToOneWithWhereWithoutPackagingUnitsInput = {
+    where?: ProductSizeGroupWhereInput
+    data: XOR<ProductSizeGroupUpdateWithoutPackagingUnitsInput, ProductSizeGroupUncheckedUpdateWithoutPackagingUnitsInput>
+  }
+
+  export type ProductSizeGroupUpdateWithoutPackagingUnitsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutSizeGroupsNestedInput
+    variants?: ProductVariantUpdateManyWithoutSizeGroupNestedInput
+    shipments?: ShipmentUpdateManyWithoutSizeGroupNestedInput
+  }
+
+  export type ProductSizeGroupUncheckedUpdateWithoutPackagingUnitsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    variants?: ProductVariantUncheckedUpdateManyWithoutSizeGroupNestedInput
+    shipments?: ShipmentUncheckedUpdateManyWithoutSizeGroupNestedInput
   }
 
   export type PackagingUnitUpsertWithoutChildUnitsInput = {
@@ -20374,6 +23183,7 @@ export namespace Prisma {
     countOfChild?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutPackagingUnitsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutPackagingUnitsNestedInput
     containsUnit?: PackagingUnitUpdateOneWithoutChildUnitsNestedInput
     packagedStock?: PackagedStockUpdateManyWithoutUnitNestedInput
     shipments?: ShipmentUpdateManyWithoutPackagingUnitNestedInput
@@ -20382,6 +23192,7 @@ export namespace Prisma {
   export type PackagingUnitUncheckedUpdateWithoutChildUnitsInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
     name?: StringFieldUpdateOperationsInput | string
     containsUnitId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -20439,39 +23250,12 @@ export namespace Prisma {
     data: XOR<ShipmentUpdateManyMutationInput, ShipmentUncheckedUpdateManyWithoutPackagingUnitInput>
   }
 
-  export type PackagedStockCreateWithoutLocationInput = {
-    id?: string
-    unitCount?: number
-    reservedUnits?: number
-    updatedAt?: Date | string
-    variant: ProductVariantCreateNestedOneWithoutPackagedStockInput
-    unit: PackagingUnitCreateNestedOneWithoutPackagedStockInput
-  }
-
-  export type PackagedStockUncheckedCreateWithoutLocationInput = {
-    id?: string
-    variantId: string
-    unitId: string
-    unitCount?: number
-    reservedUnits?: number
-    updatedAt?: Date | string
-  }
-
-  export type PackagedStockCreateOrConnectWithoutLocationInput = {
-    where: PackagedStockWhereUniqueInput
-    create: XOR<PackagedStockCreateWithoutLocationInput, PackagedStockUncheckedCreateWithoutLocationInput>
-  }
-
-  export type PackagedStockCreateManyLocationInputEnvelope = {
-    data: PackagedStockCreateManyLocationInput | PackagedStockCreateManyLocationInput[]
-    skipDuplicates?: boolean
-  }
-
   export type ShelfStockCreateWithoutLocationInput = {
     id?: string
     pairCount?: number
     reservedPairs?: number
     lowStockThreshold?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
     variant: ProductVariantCreateNestedOneWithoutShelfStockInput
     colorCounts?: BoutiqueColorCountCreateNestedManyWithoutShelfStockInput
@@ -20483,6 +23267,7 @@ export namespace Prisma {
     pairCount?: number
     reservedPairs?: number
     lowStockThreshold?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
     colorCounts?: BoutiqueColorCountUncheckedCreateNestedManyWithoutShelfStockInput
   }
@@ -20497,54 +23282,104 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
-  export type ShipmentCreateWithoutLocationInput = {
+  export type PackagedStockCreateWithoutLocationInput = {
     id?: string
-    status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
-    notes?: string | null
-    product: ProductCreateNestedOneWithoutShipmentsInput
-    packagingUnit: PackagingUnitCreateNestedOneWithoutShipmentsInput
-    lines?: ShipmentLineCreateNestedManyWithoutShipmentInput
+    unitCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    variant: ProductVariantCreateNestedOneWithoutPackagedStockInput
+    unit: PackagingUnitCreateNestedOneWithoutPackagedStockInput
   }
 
-  export type ShipmentUncheckedCreateWithoutLocationInput = {
+  export type PackagedStockUncheckedCreateWithoutLocationInput = {
     id?: string
-    productId: string
-    packagingUnitId: string
-    status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
-    notes?: string | null
-    lines?: ShipmentLineUncheckedCreateNestedManyWithoutShipmentInput
+    variantId: string
+    unitId: string
+    unitCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
-  export type ShipmentCreateOrConnectWithoutLocationInput = {
-    where: ShipmentWhereUniqueInput
-    create: XOR<ShipmentCreateWithoutLocationInput, ShipmentUncheckedCreateWithoutLocationInput>
-  }
-
-  export type ShipmentCreateManyLocationInputEnvelope = {
-    data: ShipmentCreateManyLocationInput | ShipmentCreateManyLocationInput[]
-    skipDuplicates?: boolean
-  }
-
-  export type PackagedStockUpsertWithWhereUniqueWithoutLocationInput = {
+  export type PackagedStockCreateOrConnectWithoutLocationInput = {
     where: PackagedStockWhereUniqueInput
-    update: XOR<PackagedStockUpdateWithoutLocationInput, PackagedStockUncheckedUpdateWithoutLocationInput>
     create: XOR<PackagedStockCreateWithoutLocationInput, PackagedStockUncheckedCreateWithoutLocationInput>
   }
 
-  export type PackagedStockUpdateWithWhereUniqueWithoutLocationInput = {
-    where: PackagedStockWhereUniqueInput
-    data: XOR<PackagedStockUpdateWithoutLocationInput, PackagedStockUncheckedUpdateWithoutLocationInput>
+  export type PackagedStockCreateManyLocationInputEnvelope = {
+    data: PackagedStockCreateManyLocationInput | PackagedStockCreateManyLocationInput[]
+    skipDuplicates?: boolean
   }
 
-  export type PackagedStockUpdateManyWithWhereWithoutLocationInput = {
-    where: PackagedStockScalarWhereInput
-    data: XOR<PackagedStockUpdateManyMutationInput, PackagedStockUncheckedUpdateManyWithoutLocationInput>
+  export type InventoryMovementCreateWithoutLocationInput = {
+    id?: string
+    type: $Enums.MovementType
+    quantity: number
+    packagingUnitId?: string | null
+    packagingQty?: number | null
+    reason?: string | null
+    performedBy: string
+    referenceId?: string | null
+    createdAt?: Date | string
+    variant: ProductVariantCreateNestedOneWithoutMovementsInput
+  }
+
+  export type InventoryMovementUncheckedCreateWithoutLocationInput = {
+    id?: string
+    variantId: string
+    type: $Enums.MovementType
+    quantity: number
+    packagingUnitId?: string | null
+    packagingQty?: number | null
+    reason?: string | null
+    performedBy: string
+    referenceId?: string | null
+    createdAt?: Date | string
+  }
+
+  export type InventoryMovementCreateOrConnectWithoutLocationInput = {
+    where: InventoryMovementWhereUniqueInput
+    create: XOR<InventoryMovementCreateWithoutLocationInput, InventoryMovementUncheckedCreateWithoutLocationInput>
+  }
+
+  export type InventoryMovementCreateManyLocationInputEnvelope = {
+    data: InventoryMovementCreateManyLocationInput | InventoryMovementCreateManyLocationInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type InventoryReservationCreateWithoutLocationInput = {
+    id?: string
+    quantity: number
+    referenceId: string
+    createdBy: string
+    expiresAt: Date | string
+    status?: $Enums.ReservationStatus
+    releasedAt?: Date | string | null
+    completedAt?: Date | string | null
+    createdAt?: Date | string
+    variant: ProductVariantCreateNestedOneWithoutReservationsInput
+  }
+
+  export type InventoryReservationUncheckedCreateWithoutLocationInput = {
+    id?: string
+    variantId: string
+    quantity: number
+    referenceId: string
+    createdBy: string
+    expiresAt: Date | string
+    status?: $Enums.ReservationStatus
+    releasedAt?: Date | string | null
+    completedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type InventoryReservationCreateOrConnectWithoutLocationInput = {
+    where: InventoryReservationWhereUniqueInput
+    create: XOR<InventoryReservationCreateWithoutLocationInput, InventoryReservationUncheckedCreateWithoutLocationInput>
+  }
+
+  export type InventoryReservationCreateManyLocationInputEnvelope = {
+    data: InventoryReservationCreateManyLocationInput | InventoryReservationCreateManyLocationInput[]
+    skipDuplicates?: boolean
   }
 
   export type ShelfStockUpsertWithWhereUniqueWithoutLocationInput = {
@@ -20563,212 +23398,52 @@ export namespace Prisma {
     data: XOR<ShelfStockUpdateManyMutationInput, ShelfStockUncheckedUpdateManyWithoutLocationInput>
   }
 
-  export type ShipmentUpsertWithWhereUniqueWithoutLocationInput = {
-    where: ShipmentWhereUniqueInput
-    update: XOR<ShipmentUpdateWithoutLocationInput, ShipmentUncheckedUpdateWithoutLocationInput>
-    create: XOR<ShipmentCreateWithoutLocationInput, ShipmentUncheckedCreateWithoutLocationInput>
+  export type PackagedStockUpsertWithWhereUniqueWithoutLocationInput = {
+    where: PackagedStockWhereUniqueInput
+    update: XOR<PackagedStockUpdateWithoutLocationInput, PackagedStockUncheckedUpdateWithoutLocationInput>
+    create: XOR<PackagedStockCreateWithoutLocationInput, PackagedStockUncheckedCreateWithoutLocationInput>
   }
 
-  export type ShipmentUpdateWithWhereUniqueWithoutLocationInput = {
-    where: ShipmentWhereUniqueInput
-    data: XOR<ShipmentUpdateWithoutLocationInput, ShipmentUncheckedUpdateWithoutLocationInput>
+  export type PackagedStockUpdateWithWhereUniqueWithoutLocationInput = {
+    where: PackagedStockWhereUniqueInput
+    data: XOR<PackagedStockUpdateWithoutLocationInput, PackagedStockUncheckedUpdateWithoutLocationInput>
   }
 
-  export type ShipmentUpdateManyWithWhereWithoutLocationInput = {
-    where: ShipmentScalarWhereInput
-    data: XOR<ShipmentUpdateManyMutationInput, ShipmentUncheckedUpdateManyWithoutLocationInput>
+  export type PackagedStockUpdateManyWithWhereWithoutLocationInput = {
+    where: PackagedStockScalarWhereInput
+    data: XOR<PackagedStockUpdateManyMutationInput, PackagedStockUncheckedUpdateManyWithoutLocationInput>
   }
 
-  export type StockLocationCreateWithoutPackagedStockInput = {
-    id?: string
-    branchId: string
-    type: $Enums.LocationType
-    isBoutique?: boolean
-    createdAt?: Date | string
-    shelfStock?: ShelfStockCreateNestedManyWithoutLocationInput
-    shipmentsIn?: ShipmentCreateNestedManyWithoutLocationInput
+  export type InventoryMovementUpsertWithWhereUniqueWithoutLocationInput = {
+    where: InventoryMovementWhereUniqueInput
+    update: XOR<InventoryMovementUpdateWithoutLocationInput, InventoryMovementUncheckedUpdateWithoutLocationInput>
+    create: XOR<InventoryMovementCreateWithoutLocationInput, InventoryMovementUncheckedCreateWithoutLocationInput>
   }
 
-  export type StockLocationUncheckedCreateWithoutPackagedStockInput = {
-    id?: string
-    branchId: string
-    type: $Enums.LocationType
-    isBoutique?: boolean
-    createdAt?: Date | string
-    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutLocationInput
-    shipmentsIn?: ShipmentUncheckedCreateNestedManyWithoutLocationInput
+  export type InventoryMovementUpdateWithWhereUniqueWithoutLocationInput = {
+    where: InventoryMovementWhereUniqueInput
+    data: XOR<InventoryMovementUpdateWithoutLocationInput, InventoryMovementUncheckedUpdateWithoutLocationInput>
   }
 
-  export type StockLocationCreateOrConnectWithoutPackagedStockInput = {
-    where: StockLocationWhereUniqueInput
-    create: XOR<StockLocationCreateWithoutPackagedStockInput, StockLocationUncheckedCreateWithoutPackagedStockInput>
+  export type InventoryMovementUpdateManyWithWhereWithoutLocationInput = {
+    where: InventoryMovementScalarWhereInput
+    data: XOR<InventoryMovementUpdateManyMutationInput, InventoryMovementUncheckedUpdateManyWithoutLocationInput>
   }
 
-  export type ProductVariantCreateWithoutPackagedStockInput = {
-    id?: string
-    sku: string
-    size: string
-    price: Decimal | DecimalJsLike | number | string
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    product: ProductCreateNestedOneWithoutVariantsInput
-    shelfStock?: ShelfStockCreateNestedManyWithoutVariantInput
-    shipmentLines?: ShipmentLineCreateNestedManyWithoutVariantInput
-    movements?: InventoryMovementCreateNestedManyWithoutVariantInput
-    reservations?: InventoryReservationCreateNestedManyWithoutVariantInput
+  export type InventoryReservationUpsertWithWhereUniqueWithoutLocationInput = {
+    where: InventoryReservationWhereUniqueInput
+    update: XOR<InventoryReservationUpdateWithoutLocationInput, InventoryReservationUncheckedUpdateWithoutLocationInput>
+    create: XOR<InventoryReservationCreateWithoutLocationInput, InventoryReservationUncheckedCreateWithoutLocationInput>
   }
 
-  export type ProductVariantUncheckedCreateWithoutPackagedStockInput = {
-    id?: string
-    productId: string
-    sku: string
-    size: string
-    price: Decimal | DecimalJsLike | number | string
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutVariantInput
-    shipmentLines?: ShipmentLineUncheckedCreateNestedManyWithoutVariantInput
-    movements?: InventoryMovementUncheckedCreateNestedManyWithoutVariantInput
-    reservations?: InventoryReservationUncheckedCreateNestedManyWithoutVariantInput
+  export type InventoryReservationUpdateWithWhereUniqueWithoutLocationInput = {
+    where: InventoryReservationWhereUniqueInput
+    data: XOR<InventoryReservationUpdateWithoutLocationInput, InventoryReservationUncheckedUpdateWithoutLocationInput>
   }
 
-  export type ProductVariantCreateOrConnectWithoutPackagedStockInput = {
-    where: ProductVariantWhereUniqueInput
-    create: XOR<ProductVariantCreateWithoutPackagedStockInput, ProductVariantUncheckedCreateWithoutPackagedStockInput>
-  }
-
-  export type PackagingUnitCreateWithoutPackagedStockInput = {
-    id?: string
-    unitType: $Enums.PackagingUnitType
-    name: string
-    countOfChild: number
-    createdAt?: Date | string
-    product: ProductCreateNestedOneWithoutPackagingUnitsInput
-    containsUnit?: PackagingUnitCreateNestedOneWithoutChildUnitsInput
-    childUnits?: PackagingUnitCreateNestedManyWithoutContainsUnitInput
-    shipments?: ShipmentCreateNestedManyWithoutPackagingUnitInput
-  }
-
-  export type PackagingUnitUncheckedCreateWithoutPackagedStockInput = {
-    id?: string
-    productId: string
-    unitType: $Enums.PackagingUnitType
-    name: string
-    containsUnitId?: string | null
-    countOfChild: number
-    createdAt?: Date | string
-    childUnits?: PackagingUnitUncheckedCreateNestedManyWithoutContainsUnitInput
-    shipments?: ShipmentUncheckedCreateNestedManyWithoutPackagingUnitInput
-  }
-
-  export type PackagingUnitCreateOrConnectWithoutPackagedStockInput = {
-    where: PackagingUnitWhereUniqueInput
-    create: XOR<PackagingUnitCreateWithoutPackagedStockInput, PackagingUnitUncheckedCreateWithoutPackagedStockInput>
-  }
-
-  export type StockLocationUpsertWithoutPackagedStockInput = {
-    update: XOR<StockLocationUpdateWithoutPackagedStockInput, StockLocationUncheckedUpdateWithoutPackagedStockInput>
-    create: XOR<StockLocationCreateWithoutPackagedStockInput, StockLocationUncheckedCreateWithoutPackagedStockInput>
-    where?: StockLocationWhereInput
-  }
-
-  export type StockLocationUpdateToOneWithWhereWithoutPackagedStockInput = {
-    where?: StockLocationWhereInput
-    data: XOR<StockLocationUpdateWithoutPackagedStockInput, StockLocationUncheckedUpdateWithoutPackagedStockInput>
-  }
-
-  export type StockLocationUpdateWithoutPackagedStockInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    branchId?: StringFieldUpdateOperationsInput | string
-    type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
-    isBoutique?: BoolFieldUpdateOperationsInput | boolean
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    shelfStock?: ShelfStockUpdateManyWithoutLocationNestedInput
-    shipmentsIn?: ShipmentUpdateManyWithoutLocationNestedInput
-  }
-
-  export type StockLocationUncheckedUpdateWithoutPackagedStockInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    branchId?: StringFieldUpdateOperationsInput | string
-    type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
-    isBoutique?: BoolFieldUpdateOperationsInput | boolean
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    shelfStock?: ShelfStockUncheckedUpdateManyWithoutLocationNestedInput
-    shipmentsIn?: ShipmentUncheckedUpdateManyWithoutLocationNestedInput
-  }
-
-  export type ProductVariantUpsertWithoutPackagedStockInput = {
-    update: XOR<ProductVariantUpdateWithoutPackagedStockInput, ProductVariantUncheckedUpdateWithoutPackagedStockInput>
-    create: XOR<ProductVariantCreateWithoutPackagedStockInput, ProductVariantUncheckedCreateWithoutPackagedStockInput>
-    where?: ProductVariantWhereInput
-  }
-
-  export type ProductVariantUpdateToOneWithWhereWithoutPackagedStockInput = {
-    where?: ProductVariantWhereInput
-    data: XOR<ProductVariantUpdateWithoutPackagedStockInput, ProductVariantUncheckedUpdateWithoutPackagedStockInput>
-  }
-
-  export type ProductVariantUpdateWithoutPackagedStockInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    sku?: StringFieldUpdateOperationsInput | string
-    size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
-    shelfStock?: ShelfStockUpdateManyWithoutVariantNestedInput
-    shipmentLines?: ShipmentLineUpdateManyWithoutVariantNestedInput
-    movements?: InventoryMovementUpdateManyWithoutVariantNestedInput
-    reservations?: InventoryReservationUpdateManyWithoutVariantNestedInput
-  }
-
-  export type ProductVariantUncheckedUpdateWithoutPackagedStockInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    productId?: StringFieldUpdateOperationsInput | string
-    sku?: StringFieldUpdateOperationsInput | string
-    size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    shelfStock?: ShelfStockUncheckedUpdateManyWithoutVariantNestedInput
-    shipmentLines?: ShipmentLineUncheckedUpdateManyWithoutVariantNestedInput
-    movements?: InventoryMovementUncheckedUpdateManyWithoutVariantNestedInput
-    reservations?: InventoryReservationUncheckedUpdateManyWithoutVariantNestedInput
-  }
-
-  export type PackagingUnitUpsertWithoutPackagedStockInput = {
-    update: XOR<PackagingUnitUpdateWithoutPackagedStockInput, PackagingUnitUncheckedUpdateWithoutPackagedStockInput>
-    create: XOR<PackagingUnitCreateWithoutPackagedStockInput, PackagingUnitUncheckedCreateWithoutPackagedStockInput>
-    where?: PackagingUnitWhereInput
-  }
-
-  export type PackagingUnitUpdateToOneWithWhereWithoutPackagedStockInput = {
-    where?: PackagingUnitWhereInput
-    data: XOR<PackagingUnitUpdateWithoutPackagedStockInput, PackagingUnitUncheckedUpdateWithoutPackagedStockInput>
-  }
-
-  export type PackagingUnitUpdateWithoutPackagedStockInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
-    name?: StringFieldUpdateOperationsInput | string
-    countOfChild?: IntFieldUpdateOperationsInput | number
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    product?: ProductUpdateOneRequiredWithoutPackagingUnitsNestedInput
-    containsUnit?: PackagingUnitUpdateOneWithoutChildUnitsNestedInput
-    childUnits?: PackagingUnitUpdateManyWithoutContainsUnitNestedInput
-    shipments?: ShipmentUpdateManyWithoutPackagingUnitNestedInput
-  }
-
-  export type PackagingUnitUncheckedUpdateWithoutPackagedStockInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    productId?: StringFieldUpdateOperationsInput | string
-    unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
-    name?: StringFieldUpdateOperationsInput | string
-    containsUnitId?: NullableStringFieldUpdateOperationsInput | string | null
-    countOfChild?: IntFieldUpdateOperationsInput | number
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    childUnits?: PackagingUnitUncheckedUpdateManyWithoutContainsUnitNestedInput
-    shipments?: ShipmentUncheckedUpdateManyWithoutPackagingUnitNestedInput
+  export type InventoryReservationUpdateManyWithWhereWithoutLocationInput = {
+    where: InventoryReservationScalarWhereInput
+    data: XOR<InventoryReservationUpdateManyMutationInput, InventoryReservationUncheckedUpdateManyWithoutLocationInput>
   }
 
   export type StockLocationCreateWithoutShelfStockInput = {
@@ -20778,7 +23453,8 @@ export namespace Prisma {
     isBoutique?: boolean
     createdAt?: Date | string
     packagedStock?: PackagedStockCreateNestedManyWithoutLocationInput
-    shipmentsIn?: ShipmentCreateNestedManyWithoutLocationInput
+    movements?: InventoryMovementCreateNestedManyWithoutLocationInput
+    reservations?: InventoryReservationCreateNestedManyWithoutLocationInput
   }
 
   export type StockLocationUncheckedCreateWithoutShelfStockInput = {
@@ -20788,7 +23464,8 @@ export namespace Prisma {
     isBoutique?: boolean
     createdAt?: Date | string
     packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutLocationInput
-    shipmentsIn?: ShipmentUncheckedCreateNestedManyWithoutLocationInput
+    movements?: InventoryMovementUncheckedCreateNestedManyWithoutLocationInput
+    reservations?: InventoryReservationUncheckedCreateNestedManyWithoutLocationInput
   }
 
   export type StockLocationCreateOrConnectWithoutShelfStockInput = {
@@ -20800,10 +23477,12 @@ export namespace Prisma {
     id?: string
     sku: string
     size: string
-    price: Decimal | DecimalJsLike | number | string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
     createdAt?: Date | string
     updatedAt?: Date | string
     product: ProductCreateNestedOneWithoutVariantsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutVariantsInput
     packagedStock?: PackagedStockCreateNestedManyWithoutVariantInput
     shipmentLines?: ShipmentLineCreateNestedManyWithoutVariantInput
     movements?: InventoryMovementCreateNestedManyWithoutVariantInput
@@ -20813,9 +23492,11 @@ export namespace Prisma {
   export type ProductVariantUncheckedCreateWithoutShelfStockInput = {
     id?: string
     productId: string
+    sizeGroupId?: string | null
     sku: string
     size: string
-    price: Decimal | DecimalJsLike | number | string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
     createdAt?: Date | string
     updatedAt?: Date | string
     packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutVariantInput
@@ -20833,14 +23514,12 @@ export namespace Prisma {
     id?: string
     color: string
     pairCount?: number
-    updatedAt?: Date | string
   }
 
   export type BoutiqueColorCountUncheckedCreateWithoutShelfStockInput = {
     id?: string
     color: string
     pairCount?: number
-    updatedAt?: Date | string
   }
 
   export type BoutiqueColorCountCreateOrConnectWithoutShelfStockInput = {
@@ -20871,7 +23550,8 @@ export namespace Prisma {
     isBoutique?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     packagedStock?: PackagedStockUpdateManyWithoutLocationNestedInput
-    shipmentsIn?: ShipmentUpdateManyWithoutLocationNestedInput
+    movements?: InventoryMovementUpdateManyWithoutLocationNestedInput
+    reservations?: InventoryReservationUpdateManyWithoutLocationNestedInput
   }
 
   export type StockLocationUncheckedUpdateWithoutShelfStockInput = {
@@ -20881,7 +23561,8 @@ export namespace Prisma {
     isBoutique?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     packagedStock?: PackagedStockUncheckedUpdateManyWithoutLocationNestedInput
-    shipmentsIn?: ShipmentUncheckedUpdateManyWithoutLocationNestedInput
+    movements?: InventoryMovementUncheckedUpdateManyWithoutLocationNestedInput
+    reservations?: InventoryReservationUncheckedUpdateManyWithoutLocationNestedInput
   }
 
   export type ProductVariantUpsertWithoutShelfStockInput = {
@@ -20899,10 +23580,12 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     sku?: StringFieldUpdateOperationsInput | string
     size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutVariantsNestedInput
     packagedStock?: PackagedStockUpdateManyWithoutVariantNestedInput
     shipmentLines?: ShipmentLineUpdateManyWithoutVariantNestedInput
     movements?: InventoryMovementUpdateManyWithoutVariantNestedInput
@@ -20912,9 +23595,11 @@ export namespace Prisma {
   export type ProductVariantUncheckedUpdateWithoutShelfStockInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     sku?: StringFieldUpdateOperationsInput | string
     size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     packagedStock?: PackagedStockUncheckedUpdateManyWithoutVariantNestedInput
@@ -20947,7 +23632,214 @@ export namespace Prisma {
     shelfStockId?: UuidFilter<"BoutiqueColorCount"> | string
     color?: StringFilter<"BoutiqueColorCount"> | string
     pairCount?: IntFilter<"BoutiqueColorCount"> | number
-    updatedAt?: DateTimeFilter<"BoutiqueColorCount"> | Date | string
+  }
+
+  export type StockLocationCreateWithoutPackagedStockInput = {
+    id?: string
+    branchId: string
+    type: $Enums.LocationType
+    isBoutique?: boolean
+    createdAt?: Date | string
+    shelfStock?: ShelfStockCreateNestedManyWithoutLocationInput
+    movements?: InventoryMovementCreateNestedManyWithoutLocationInput
+    reservations?: InventoryReservationCreateNestedManyWithoutLocationInput
+  }
+
+  export type StockLocationUncheckedCreateWithoutPackagedStockInput = {
+    id?: string
+    branchId: string
+    type: $Enums.LocationType
+    isBoutique?: boolean
+    createdAt?: Date | string
+    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutLocationInput
+    movements?: InventoryMovementUncheckedCreateNestedManyWithoutLocationInput
+    reservations?: InventoryReservationUncheckedCreateNestedManyWithoutLocationInput
+  }
+
+  export type StockLocationCreateOrConnectWithoutPackagedStockInput = {
+    where: StockLocationWhereUniqueInput
+    create: XOR<StockLocationCreateWithoutPackagedStockInput, StockLocationUncheckedCreateWithoutPackagedStockInput>
+  }
+
+  export type ProductVariantCreateWithoutPackagedStockInput = {
+    id?: string
+    sku: string
+    size: string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutVariantsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutVariantsInput
+    shelfStock?: ShelfStockCreateNestedManyWithoutVariantInput
+    shipmentLines?: ShipmentLineCreateNestedManyWithoutVariantInput
+    movements?: InventoryMovementCreateNestedManyWithoutVariantInput
+    reservations?: InventoryReservationCreateNestedManyWithoutVariantInput
+  }
+
+  export type ProductVariantUncheckedCreateWithoutPackagedStockInput = {
+    id?: string
+    productId: string
+    sizeGroupId?: string | null
+    sku: string
+    size: string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutVariantInput
+    shipmentLines?: ShipmentLineUncheckedCreateNestedManyWithoutVariantInput
+    movements?: InventoryMovementUncheckedCreateNestedManyWithoutVariantInput
+    reservations?: InventoryReservationUncheckedCreateNestedManyWithoutVariantInput
+  }
+
+  export type ProductVariantCreateOrConnectWithoutPackagedStockInput = {
+    where: ProductVariantWhereUniqueInput
+    create: XOR<ProductVariantCreateWithoutPackagedStockInput, ProductVariantUncheckedCreateWithoutPackagedStockInput>
+  }
+
+  export type PackagingUnitCreateWithoutPackagedStockInput = {
+    id?: string
+    unitType: $Enums.PackagingUnitType
+    name: string
+    countOfChild: number
+    createdAt?: Date | string
+    product: ProductCreateNestedOneWithoutPackagingUnitsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutPackagingUnitsInput
+    containsUnit?: PackagingUnitCreateNestedOneWithoutChildUnitsInput
+    childUnits?: PackagingUnitCreateNestedManyWithoutContainsUnitInput
+    shipments?: ShipmentCreateNestedManyWithoutPackagingUnitInput
+  }
+
+  export type PackagingUnitUncheckedCreateWithoutPackagedStockInput = {
+    id?: string
+    productId: string
+    sizeGroupId?: string | null
+    unitType: $Enums.PackagingUnitType
+    name: string
+    containsUnitId?: string | null
+    countOfChild: number
+    createdAt?: Date | string
+    childUnits?: PackagingUnitUncheckedCreateNestedManyWithoutContainsUnitInput
+    shipments?: ShipmentUncheckedCreateNestedManyWithoutPackagingUnitInput
+  }
+
+  export type PackagingUnitCreateOrConnectWithoutPackagedStockInput = {
+    where: PackagingUnitWhereUniqueInput
+    create: XOR<PackagingUnitCreateWithoutPackagedStockInput, PackagingUnitUncheckedCreateWithoutPackagedStockInput>
+  }
+
+  export type StockLocationUpsertWithoutPackagedStockInput = {
+    update: XOR<StockLocationUpdateWithoutPackagedStockInput, StockLocationUncheckedUpdateWithoutPackagedStockInput>
+    create: XOR<StockLocationCreateWithoutPackagedStockInput, StockLocationUncheckedCreateWithoutPackagedStockInput>
+    where?: StockLocationWhereInput
+  }
+
+  export type StockLocationUpdateToOneWithWhereWithoutPackagedStockInput = {
+    where?: StockLocationWhereInput
+    data: XOR<StockLocationUpdateWithoutPackagedStockInput, StockLocationUncheckedUpdateWithoutPackagedStockInput>
+  }
+
+  export type StockLocationUpdateWithoutPackagedStockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
+    isBoutique?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    shelfStock?: ShelfStockUpdateManyWithoutLocationNestedInput
+    movements?: InventoryMovementUpdateManyWithoutLocationNestedInput
+    reservations?: InventoryReservationUpdateManyWithoutLocationNestedInput
+  }
+
+  export type StockLocationUncheckedUpdateWithoutPackagedStockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
+    isBoutique?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    shelfStock?: ShelfStockUncheckedUpdateManyWithoutLocationNestedInput
+    movements?: InventoryMovementUncheckedUpdateManyWithoutLocationNestedInput
+    reservations?: InventoryReservationUncheckedUpdateManyWithoutLocationNestedInput
+  }
+
+  export type ProductVariantUpsertWithoutPackagedStockInput = {
+    update: XOR<ProductVariantUpdateWithoutPackagedStockInput, ProductVariantUncheckedUpdateWithoutPackagedStockInput>
+    create: XOR<ProductVariantCreateWithoutPackagedStockInput, ProductVariantUncheckedCreateWithoutPackagedStockInput>
+    where?: ProductVariantWhereInput
+  }
+
+  export type ProductVariantUpdateToOneWithWhereWithoutPackagedStockInput = {
+    where?: ProductVariantWhereInput
+    data: XOR<ProductVariantUpdateWithoutPackagedStockInput, ProductVariantUncheckedUpdateWithoutPackagedStockInput>
+  }
+
+  export type ProductVariantUpdateWithoutPackagedStockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sku?: StringFieldUpdateOperationsInput | string
+    size?: StringFieldUpdateOperationsInput | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutVariantsNestedInput
+    shelfStock?: ShelfStockUpdateManyWithoutVariantNestedInput
+    shipmentLines?: ShipmentLineUpdateManyWithoutVariantNestedInput
+    movements?: InventoryMovementUpdateManyWithoutVariantNestedInput
+    reservations?: InventoryReservationUpdateManyWithoutVariantNestedInput
+  }
+
+  export type ProductVariantUncheckedUpdateWithoutPackagedStockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
+    sku?: StringFieldUpdateOperationsInput | string
+    size?: StringFieldUpdateOperationsInput | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    shelfStock?: ShelfStockUncheckedUpdateManyWithoutVariantNestedInput
+    shipmentLines?: ShipmentLineUncheckedUpdateManyWithoutVariantNestedInput
+    movements?: InventoryMovementUncheckedUpdateManyWithoutVariantNestedInput
+    reservations?: InventoryReservationUncheckedUpdateManyWithoutVariantNestedInput
+  }
+
+  export type PackagingUnitUpsertWithoutPackagedStockInput = {
+    update: XOR<PackagingUnitUpdateWithoutPackagedStockInput, PackagingUnitUncheckedUpdateWithoutPackagedStockInput>
+    create: XOR<PackagingUnitCreateWithoutPackagedStockInput, PackagingUnitUncheckedCreateWithoutPackagedStockInput>
+    where?: PackagingUnitWhereInput
+  }
+
+  export type PackagingUnitUpdateToOneWithWhereWithoutPackagedStockInput = {
+    where?: PackagingUnitWhereInput
+    data: XOR<PackagingUnitUpdateWithoutPackagedStockInput, PackagingUnitUncheckedUpdateWithoutPackagedStockInput>
+  }
+
+  export type PackagingUnitUpdateWithoutPackagedStockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
+    name?: StringFieldUpdateOperationsInput | string
+    countOfChild?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutPackagingUnitsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutPackagingUnitsNestedInput
+    containsUnit?: PackagingUnitUpdateOneWithoutChildUnitsNestedInput
+    childUnits?: PackagingUnitUpdateManyWithoutContainsUnitNestedInput
+    shipments?: ShipmentUpdateManyWithoutPackagingUnitNestedInput
+  }
+
+  export type PackagingUnitUncheckedUpdateWithoutPackagedStockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
+    unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
+    name?: StringFieldUpdateOperationsInput | string
+    containsUnitId?: NullableStringFieldUpdateOperationsInput | string | null
+    countOfChild?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    childUnits?: PackagingUnitUncheckedUpdateManyWithoutContainsUnitNestedInput
+    shipments?: ShipmentUncheckedUpdateManyWithoutPackagingUnitNestedInput
   }
 
   export type ShelfStockCreateWithoutColorCountsInput = {
@@ -20955,6 +23847,7 @@ export namespace Prisma {
     pairCount?: number
     reservedPairs?: number
     lowStockThreshold?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
     location: StockLocationCreateNestedOneWithoutShelfStockInput
     variant: ProductVariantCreateNestedOneWithoutShelfStockInput
@@ -20967,6 +23860,7 @@ export namespace Prisma {
     pairCount?: number
     reservedPairs?: number
     lowStockThreshold?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
   }
 
@@ -20991,6 +23885,7 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     location?: StockLocationUpdateOneRequiredWithoutShelfStockNestedInput
     variant?: ProductVariantUpdateOneRequiredWithoutShelfStockNestedInput
@@ -21003,7 +23898,288 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProductVariantCreateWithoutMovementsInput = {
+    id?: string
+    sku: string
+    size: string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutVariantsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutVariantsInput
+    shelfStock?: ShelfStockCreateNestedManyWithoutVariantInput
+    packagedStock?: PackagedStockCreateNestedManyWithoutVariantInput
+    shipmentLines?: ShipmentLineCreateNestedManyWithoutVariantInput
+    reservations?: InventoryReservationCreateNestedManyWithoutVariantInput
+  }
+
+  export type ProductVariantUncheckedCreateWithoutMovementsInput = {
+    id?: string
+    productId: string
+    sizeGroupId?: string | null
+    sku: string
+    size: string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutVariantInput
+    packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutVariantInput
+    shipmentLines?: ShipmentLineUncheckedCreateNestedManyWithoutVariantInput
+    reservations?: InventoryReservationUncheckedCreateNestedManyWithoutVariantInput
+  }
+
+  export type ProductVariantCreateOrConnectWithoutMovementsInput = {
+    where: ProductVariantWhereUniqueInput
+    create: XOR<ProductVariantCreateWithoutMovementsInput, ProductVariantUncheckedCreateWithoutMovementsInput>
+  }
+
+  export type StockLocationCreateWithoutMovementsInput = {
+    id?: string
+    branchId: string
+    type: $Enums.LocationType
+    isBoutique?: boolean
+    createdAt?: Date | string
+    shelfStock?: ShelfStockCreateNestedManyWithoutLocationInput
+    packagedStock?: PackagedStockCreateNestedManyWithoutLocationInput
+    reservations?: InventoryReservationCreateNestedManyWithoutLocationInput
+  }
+
+  export type StockLocationUncheckedCreateWithoutMovementsInput = {
+    id?: string
+    branchId: string
+    type: $Enums.LocationType
+    isBoutique?: boolean
+    createdAt?: Date | string
+    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutLocationInput
+    packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutLocationInput
+    reservations?: InventoryReservationUncheckedCreateNestedManyWithoutLocationInput
+  }
+
+  export type StockLocationCreateOrConnectWithoutMovementsInput = {
+    where: StockLocationWhereUniqueInput
+    create: XOR<StockLocationCreateWithoutMovementsInput, StockLocationUncheckedCreateWithoutMovementsInput>
+  }
+
+  export type ProductVariantUpsertWithoutMovementsInput = {
+    update: XOR<ProductVariantUpdateWithoutMovementsInput, ProductVariantUncheckedUpdateWithoutMovementsInput>
+    create: XOR<ProductVariantCreateWithoutMovementsInput, ProductVariantUncheckedCreateWithoutMovementsInput>
+    where?: ProductVariantWhereInput
+  }
+
+  export type ProductVariantUpdateToOneWithWhereWithoutMovementsInput = {
+    where?: ProductVariantWhereInput
+    data: XOR<ProductVariantUpdateWithoutMovementsInput, ProductVariantUncheckedUpdateWithoutMovementsInput>
+  }
+
+  export type ProductVariantUpdateWithoutMovementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sku?: StringFieldUpdateOperationsInput | string
+    size?: StringFieldUpdateOperationsInput | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutVariantsNestedInput
+    shelfStock?: ShelfStockUpdateManyWithoutVariantNestedInput
+    packagedStock?: PackagedStockUpdateManyWithoutVariantNestedInput
+    shipmentLines?: ShipmentLineUpdateManyWithoutVariantNestedInput
+    reservations?: InventoryReservationUpdateManyWithoutVariantNestedInput
+  }
+
+  export type ProductVariantUncheckedUpdateWithoutMovementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
+    sku?: StringFieldUpdateOperationsInput | string
+    size?: StringFieldUpdateOperationsInput | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    shelfStock?: ShelfStockUncheckedUpdateManyWithoutVariantNestedInput
+    packagedStock?: PackagedStockUncheckedUpdateManyWithoutVariantNestedInput
+    shipmentLines?: ShipmentLineUncheckedUpdateManyWithoutVariantNestedInput
+    reservations?: InventoryReservationUncheckedUpdateManyWithoutVariantNestedInput
+  }
+
+  export type StockLocationUpsertWithoutMovementsInput = {
+    update: XOR<StockLocationUpdateWithoutMovementsInput, StockLocationUncheckedUpdateWithoutMovementsInput>
+    create: XOR<StockLocationCreateWithoutMovementsInput, StockLocationUncheckedCreateWithoutMovementsInput>
+    where?: StockLocationWhereInput
+  }
+
+  export type StockLocationUpdateToOneWithWhereWithoutMovementsInput = {
+    where?: StockLocationWhereInput
+    data: XOR<StockLocationUpdateWithoutMovementsInput, StockLocationUncheckedUpdateWithoutMovementsInput>
+  }
+
+  export type StockLocationUpdateWithoutMovementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
+    isBoutique?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    shelfStock?: ShelfStockUpdateManyWithoutLocationNestedInput
+    packagedStock?: PackagedStockUpdateManyWithoutLocationNestedInput
+    reservations?: InventoryReservationUpdateManyWithoutLocationNestedInput
+  }
+
+  export type StockLocationUncheckedUpdateWithoutMovementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
+    isBoutique?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    shelfStock?: ShelfStockUncheckedUpdateManyWithoutLocationNestedInput
+    packagedStock?: PackagedStockUncheckedUpdateManyWithoutLocationNestedInput
+    reservations?: InventoryReservationUncheckedUpdateManyWithoutLocationNestedInput
+  }
+
+  export type ProductVariantCreateWithoutReservationsInput = {
+    id?: string
+    sku: string
+    size: string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutVariantsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutVariantsInput
+    shelfStock?: ShelfStockCreateNestedManyWithoutVariantInput
+    packagedStock?: PackagedStockCreateNestedManyWithoutVariantInput
+    shipmentLines?: ShipmentLineCreateNestedManyWithoutVariantInput
+    movements?: InventoryMovementCreateNestedManyWithoutVariantInput
+  }
+
+  export type ProductVariantUncheckedCreateWithoutReservationsInput = {
+    id?: string
+    productId: string
+    sizeGroupId?: string | null
+    sku: string
+    size: string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutVariantInput
+    packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutVariantInput
+    shipmentLines?: ShipmentLineUncheckedCreateNestedManyWithoutVariantInput
+    movements?: InventoryMovementUncheckedCreateNestedManyWithoutVariantInput
+  }
+
+  export type ProductVariantCreateOrConnectWithoutReservationsInput = {
+    where: ProductVariantWhereUniqueInput
+    create: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
+  }
+
+  export type StockLocationCreateWithoutReservationsInput = {
+    id?: string
+    branchId: string
+    type: $Enums.LocationType
+    isBoutique?: boolean
+    createdAt?: Date | string
+    shelfStock?: ShelfStockCreateNestedManyWithoutLocationInput
+    packagedStock?: PackagedStockCreateNestedManyWithoutLocationInput
+    movements?: InventoryMovementCreateNestedManyWithoutLocationInput
+  }
+
+  export type StockLocationUncheckedCreateWithoutReservationsInput = {
+    id?: string
+    branchId: string
+    type: $Enums.LocationType
+    isBoutique?: boolean
+    createdAt?: Date | string
+    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutLocationInput
+    packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutLocationInput
+    movements?: InventoryMovementUncheckedCreateNestedManyWithoutLocationInput
+  }
+
+  export type StockLocationCreateOrConnectWithoutReservationsInput = {
+    where: StockLocationWhereUniqueInput
+    create: XOR<StockLocationCreateWithoutReservationsInput, StockLocationUncheckedCreateWithoutReservationsInput>
+  }
+
+  export type ProductVariantUpsertWithoutReservationsInput = {
+    update: XOR<ProductVariantUpdateWithoutReservationsInput, ProductVariantUncheckedUpdateWithoutReservationsInput>
+    create: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
+    where?: ProductVariantWhereInput
+  }
+
+  export type ProductVariantUpdateToOneWithWhereWithoutReservationsInput = {
+    where?: ProductVariantWhereInput
+    data: XOR<ProductVariantUpdateWithoutReservationsInput, ProductVariantUncheckedUpdateWithoutReservationsInput>
+  }
+
+  export type ProductVariantUpdateWithoutReservationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sku?: StringFieldUpdateOperationsInput | string
+    size?: StringFieldUpdateOperationsInput | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutVariantsNestedInput
+    shelfStock?: ShelfStockUpdateManyWithoutVariantNestedInput
+    packagedStock?: PackagedStockUpdateManyWithoutVariantNestedInput
+    shipmentLines?: ShipmentLineUpdateManyWithoutVariantNestedInput
+    movements?: InventoryMovementUpdateManyWithoutVariantNestedInput
+  }
+
+  export type ProductVariantUncheckedUpdateWithoutReservationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
+    sku?: StringFieldUpdateOperationsInput | string
+    size?: StringFieldUpdateOperationsInput | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    shelfStock?: ShelfStockUncheckedUpdateManyWithoutVariantNestedInput
+    packagedStock?: PackagedStockUncheckedUpdateManyWithoutVariantNestedInput
+    shipmentLines?: ShipmentLineUncheckedUpdateManyWithoutVariantNestedInput
+    movements?: InventoryMovementUncheckedUpdateManyWithoutVariantNestedInput
+  }
+
+  export type StockLocationUpsertWithoutReservationsInput = {
+    update: XOR<StockLocationUpdateWithoutReservationsInput, StockLocationUncheckedUpdateWithoutReservationsInput>
+    create: XOR<StockLocationCreateWithoutReservationsInput, StockLocationUncheckedCreateWithoutReservationsInput>
+    where?: StockLocationWhereInput
+  }
+
+  export type StockLocationUpdateToOneWithWhereWithoutReservationsInput = {
+    where?: StockLocationWhereInput
+    data: XOR<StockLocationUpdateWithoutReservationsInput, StockLocationUncheckedUpdateWithoutReservationsInput>
+  }
+
+  export type StockLocationUpdateWithoutReservationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
+    isBoutique?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    shelfStock?: ShelfStockUpdateManyWithoutLocationNestedInput
+    packagedStock?: PackagedStockUpdateManyWithoutLocationNestedInput
+    movements?: InventoryMovementUpdateManyWithoutLocationNestedInput
+  }
+
+  export type StockLocationUncheckedUpdateWithoutReservationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
+    isBoutique?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    shelfStock?: ShelfStockUncheckedUpdateManyWithoutLocationNestedInput
+    packagedStock?: PackagedStockUncheckedUpdateManyWithoutLocationNestedInput
+    movements?: InventoryMovementUncheckedUpdateManyWithoutLocationNestedInput
   }
 
   export type ProductCreateWithoutShipmentsInput = {
@@ -21020,6 +24196,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     variants?: ProductVariantCreateNestedManyWithoutProductInput
+    sizeGroups?: ProductSizeGroupCreateNestedManyWithoutProductInput
     packagingUnits?: PackagingUnitCreateNestedManyWithoutProductInput
   }
 
@@ -21037,6 +24214,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     variants?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
+    sizeGroups?: ProductSizeGroupUncheckedCreateNestedManyWithoutProductInput
     packagingUnits?: PackagingUnitUncheckedCreateNestedManyWithoutProductInput
   }
 
@@ -21045,29 +24223,39 @@ export namespace Prisma {
     create: XOR<ProductCreateWithoutShipmentsInput, ProductUncheckedCreateWithoutShipmentsInput>
   }
 
-  export type StockLocationCreateWithoutShipmentsInInput = {
+  export type ProductSizeGroupCreateWithoutShipmentsInput = {
     id?: string
-    branchId: string
-    type: $Enums.LocationType
-    isBoutique?: boolean
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
     createdAt?: Date | string
-    packagedStock?: PackagedStockCreateNestedManyWithoutLocationInput
-    shelfStock?: ShelfStockCreateNestedManyWithoutLocationInput
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutSizeGroupsInput
+    variants?: ProductVariantCreateNestedManyWithoutSizeGroupInput
+    packagingUnits?: PackagingUnitCreateNestedManyWithoutSizeGroupInput
   }
 
-  export type StockLocationUncheckedCreateWithoutShipmentsInInput = {
+  export type ProductSizeGroupUncheckedCreateWithoutShipmentsInput = {
     id?: string
-    branchId: string
-    type: $Enums.LocationType
-    isBoutique?: boolean
+    productId: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
     createdAt?: Date | string
-    packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutLocationInput
-    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutLocationInput
+    updatedAt?: Date | string
+    variants?: ProductVariantUncheckedCreateNestedManyWithoutSizeGroupInput
+    packagingUnits?: PackagingUnitUncheckedCreateNestedManyWithoutSizeGroupInput
   }
 
-  export type StockLocationCreateOrConnectWithoutShipmentsInInput = {
-    where: StockLocationWhereUniqueInput
-    create: XOR<StockLocationCreateWithoutShipmentsInInput, StockLocationUncheckedCreateWithoutShipmentsInInput>
+  export type ProductSizeGroupCreateOrConnectWithoutShipmentsInput = {
+    where: ProductSizeGroupWhereUniqueInput
+    create: XOR<ProductSizeGroupCreateWithoutShipmentsInput, ProductSizeGroupUncheckedCreateWithoutShipmentsInput>
   }
 
   export type PackagingUnitCreateWithoutShipmentsInput = {
@@ -21077,6 +24265,7 @@ export namespace Prisma {
     countOfChild: number
     createdAt?: Date | string
     product: ProductCreateNestedOneWithoutPackagingUnitsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutPackagingUnitsInput
     containsUnit?: PackagingUnitCreateNestedOneWithoutChildUnitsInput
     childUnits?: PackagingUnitCreateNestedManyWithoutContainsUnitInput
     packagedStock?: PackagedStockCreateNestedManyWithoutUnitInput
@@ -21085,6 +24274,7 @@ export namespace Prisma {
   export type PackagingUnitUncheckedCreateWithoutShipmentsInput = {
     id?: string
     productId: string
+    sizeGroupId?: string | null
     unitType: $Enums.PackagingUnitType
     name: string
     containsUnitId?: string | null
@@ -21101,14 +24291,16 @@ export namespace Prisma {
 
   export type ShipmentLineCreateWithoutShipmentInput = {
     id?: string
-    pairCount: number
+    quantityPairs: number
+    notes?: string | null
     variant: ProductVariantCreateNestedOneWithoutShipmentLinesInput
   }
 
   export type ShipmentLineUncheckedCreateWithoutShipmentInput = {
     id?: string
     variantId: string
-    pairCount: number
+    quantityPairs: number
+    notes?: string | null
   }
 
   export type ShipmentLineCreateOrConnectWithoutShipmentInput = {
@@ -21146,6 +24338,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     variants?: ProductVariantUpdateManyWithoutProductNestedInput
+    sizeGroups?: ProductSizeGroupUpdateManyWithoutProductNestedInput
     packagingUnits?: PackagingUnitUpdateManyWithoutProductNestedInput
   }
 
@@ -21163,38 +24356,49 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     variants?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
+    sizeGroups?: ProductSizeGroupUncheckedUpdateManyWithoutProductNestedInput
     packagingUnits?: PackagingUnitUncheckedUpdateManyWithoutProductNestedInput
   }
 
-  export type StockLocationUpsertWithoutShipmentsInInput = {
-    update: XOR<StockLocationUpdateWithoutShipmentsInInput, StockLocationUncheckedUpdateWithoutShipmentsInInput>
-    create: XOR<StockLocationCreateWithoutShipmentsInInput, StockLocationUncheckedCreateWithoutShipmentsInInput>
-    where?: StockLocationWhereInput
+  export type ProductSizeGroupUpsertWithoutShipmentsInput = {
+    update: XOR<ProductSizeGroupUpdateWithoutShipmentsInput, ProductSizeGroupUncheckedUpdateWithoutShipmentsInput>
+    create: XOR<ProductSizeGroupCreateWithoutShipmentsInput, ProductSizeGroupUncheckedCreateWithoutShipmentsInput>
+    where?: ProductSizeGroupWhereInput
   }
 
-  export type StockLocationUpdateToOneWithWhereWithoutShipmentsInInput = {
-    where?: StockLocationWhereInput
-    data: XOR<StockLocationUpdateWithoutShipmentsInInput, StockLocationUncheckedUpdateWithoutShipmentsInInput>
+  export type ProductSizeGroupUpdateToOneWithWhereWithoutShipmentsInput = {
+    where?: ProductSizeGroupWhereInput
+    data: XOR<ProductSizeGroupUpdateWithoutShipmentsInput, ProductSizeGroupUncheckedUpdateWithoutShipmentsInput>
   }
 
-  export type StockLocationUpdateWithoutShipmentsInInput = {
+  export type ProductSizeGroupUpdateWithoutShipmentsInput = {
     id?: StringFieldUpdateOperationsInput | string
-    branchId?: StringFieldUpdateOperationsInput | string
-    type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
-    isBoutique?: BoolFieldUpdateOperationsInput | boolean
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    packagedStock?: PackagedStockUpdateManyWithoutLocationNestedInput
-    shelfStock?: ShelfStockUpdateManyWithoutLocationNestedInput
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutSizeGroupsNestedInput
+    variants?: ProductVariantUpdateManyWithoutSizeGroupNestedInput
+    packagingUnits?: PackagingUnitUpdateManyWithoutSizeGroupNestedInput
   }
 
-  export type StockLocationUncheckedUpdateWithoutShipmentsInInput = {
+  export type ProductSizeGroupUncheckedUpdateWithoutShipmentsInput = {
     id?: StringFieldUpdateOperationsInput | string
-    branchId?: StringFieldUpdateOperationsInput | string
-    type?: EnumLocationTypeFieldUpdateOperationsInput | $Enums.LocationType
-    isBoutique?: BoolFieldUpdateOperationsInput | boolean
+    productId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    packagedStock?: PackagedStockUncheckedUpdateManyWithoutLocationNestedInput
-    shelfStock?: ShelfStockUncheckedUpdateManyWithoutLocationNestedInput
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    variants?: ProductVariantUncheckedUpdateManyWithoutSizeGroupNestedInput
+    packagingUnits?: PackagingUnitUncheckedUpdateManyWithoutSizeGroupNestedInput
   }
 
   export type PackagingUnitUpsertWithoutShipmentsInput = {
@@ -21215,6 +24419,7 @@ export namespace Prisma {
     countOfChild?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutPackagingUnitsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutPackagingUnitsNestedInput
     containsUnit?: PackagingUnitUpdateOneWithoutChildUnitsNestedInput
     childUnits?: PackagingUnitUpdateManyWithoutContainsUnitNestedInput
     packagedStock?: PackagedStockUpdateManyWithoutUnitNestedInput
@@ -21223,6 +24428,7 @@ export namespace Prisma {
   export type PackagingUnitUncheckedUpdateWithoutShipmentsInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
     name?: StringFieldUpdateOperationsInput | string
     containsUnitId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -21251,25 +24457,27 @@ export namespace Prisma {
   export type ShipmentCreateWithoutLinesInput = {
     id?: string
     status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
     notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
     product: ProductCreateNestedOneWithoutShipmentsInput
-    location: StockLocationCreateNestedOneWithoutShipmentsInInput
-    packagingUnit: PackagingUnitCreateNestedOneWithoutShipmentsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutShipmentsInput
+    packagingUnit?: PackagingUnitCreateNestedOneWithoutShipmentsInput
   }
 
   export type ShipmentUncheckedCreateWithoutLinesInput = {
     id?: string
     productId: string
-    locationId: string
-    packagingUnitId: string
+    sizeGroupId?: string | null
+    packagingUnitId?: string | null
     status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
     notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type ShipmentCreateOrConnectWithoutLinesInput = {
@@ -21281,10 +24489,12 @@ export namespace Prisma {
     id?: string
     sku: string
     size: string
-    price: Decimal | DecimalJsLike | number | string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
     createdAt?: Date | string
     updatedAt?: Date | string
     product: ProductCreateNestedOneWithoutVariantsInput
+    sizeGroup?: ProductSizeGroupCreateNestedOneWithoutVariantsInput
     shelfStock?: ShelfStockCreateNestedManyWithoutVariantInput
     packagedStock?: PackagedStockCreateNestedManyWithoutVariantInput
     movements?: InventoryMovementCreateNestedManyWithoutVariantInput
@@ -21294,9 +24504,11 @@ export namespace Prisma {
   export type ProductVariantUncheckedCreateWithoutShipmentLinesInput = {
     id?: string
     productId: string
+    sizeGroupId?: string | null
     sku: string
     size: string
-    price: Decimal | DecimalJsLike | number | string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
     createdAt?: Date | string
     updatedAt?: Date | string
     shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutVariantInput
@@ -21324,25 +24536,27 @@ export namespace Prisma {
   export type ShipmentUpdateWithoutLinesInput = {
     id?: StringFieldUpdateOperationsInput | string
     status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutShipmentsNestedInput
-    location?: StockLocationUpdateOneRequiredWithoutShipmentsInNestedInput
-    packagingUnit?: PackagingUnitUpdateOneRequiredWithoutShipmentsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutShipmentsNestedInput
+    packagingUnit?: PackagingUnitUpdateOneWithoutShipmentsNestedInput
   }
 
   export type ShipmentUncheckedUpdateWithoutLinesInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
-    packagingUnitId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
+    packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ProductVariantUpsertWithoutShipmentLinesInput = {
@@ -21360,10 +24574,12 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     sku?: StringFieldUpdateOperationsInput | string
     size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutVariantsNestedInput
     shelfStock?: ShelfStockUpdateManyWithoutVariantNestedInput
     packagedStock?: PackagedStockUpdateManyWithoutVariantNestedInput
     movements?: InventoryMovementUpdateManyWithoutVariantNestedInput
@@ -21373,172 +24589,45 @@ export namespace Prisma {
   export type ProductVariantUncheckedUpdateWithoutShipmentLinesInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     sku?: StringFieldUpdateOperationsInput | string
     size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     shelfStock?: ShelfStockUncheckedUpdateManyWithoutVariantNestedInput
     packagedStock?: PackagedStockUncheckedUpdateManyWithoutVariantNestedInput
     movements?: InventoryMovementUncheckedUpdateManyWithoutVariantNestedInput
     reservations?: InventoryReservationUncheckedUpdateManyWithoutVariantNestedInput
-  }
-
-  export type ProductVariantCreateWithoutMovementsInput = {
-    id?: string
-    sku: string
-    size: string
-    price: Decimal | DecimalJsLike | number | string
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    product: ProductCreateNestedOneWithoutVariantsInput
-    shelfStock?: ShelfStockCreateNestedManyWithoutVariantInput
-    packagedStock?: PackagedStockCreateNestedManyWithoutVariantInput
-    shipmentLines?: ShipmentLineCreateNestedManyWithoutVariantInput
-    reservations?: InventoryReservationCreateNestedManyWithoutVariantInput
-  }
-
-  export type ProductVariantUncheckedCreateWithoutMovementsInput = {
-    id?: string
-    productId: string
-    sku: string
-    size: string
-    price: Decimal | DecimalJsLike | number | string
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutVariantInput
-    packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutVariantInput
-    shipmentLines?: ShipmentLineUncheckedCreateNestedManyWithoutVariantInput
-    reservations?: InventoryReservationUncheckedCreateNestedManyWithoutVariantInput
-  }
-
-  export type ProductVariantCreateOrConnectWithoutMovementsInput = {
-    where: ProductVariantWhereUniqueInput
-    create: XOR<ProductVariantCreateWithoutMovementsInput, ProductVariantUncheckedCreateWithoutMovementsInput>
-  }
-
-  export type ProductVariantUpsertWithoutMovementsInput = {
-    update: XOR<ProductVariantUpdateWithoutMovementsInput, ProductVariantUncheckedUpdateWithoutMovementsInput>
-    create: XOR<ProductVariantCreateWithoutMovementsInput, ProductVariantUncheckedCreateWithoutMovementsInput>
-    where?: ProductVariantWhereInput
-  }
-
-  export type ProductVariantUpdateToOneWithWhereWithoutMovementsInput = {
-    where?: ProductVariantWhereInput
-    data: XOR<ProductVariantUpdateWithoutMovementsInput, ProductVariantUncheckedUpdateWithoutMovementsInput>
-  }
-
-  export type ProductVariantUpdateWithoutMovementsInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    sku?: StringFieldUpdateOperationsInput | string
-    size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
-    shelfStock?: ShelfStockUpdateManyWithoutVariantNestedInput
-    packagedStock?: PackagedStockUpdateManyWithoutVariantNestedInput
-    shipmentLines?: ShipmentLineUpdateManyWithoutVariantNestedInput
-    reservations?: InventoryReservationUpdateManyWithoutVariantNestedInput
-  }
-
-  export type ProductVariantUncheckedUpdateWithoutMovementsInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    productId?: StringFieldUpdateOperationsInput | string
-    sku?: StringFieldUpdateOperationsInput | string
-    size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    shelfStock?: ShelfStockUncheckedUpdateManyWithoutVariantNestedInput
-    packagedStock?: PackagedStockUncheckedUpdateManyWithoutVariantNestedInput
-    shipmentLines?: ShipmentLineUncheckedUpdateManyWithoutVariantNestedInput
-    reservations?: InventoryReservationUncheckedUpdateManyWithoutVariantNestedInput
-  }
-
-  export type ProductVariantCreateWithoutReservationsInput = {
-    id?: string
-    sku: string
-    size: string
-    price: Decimal | DecimalJsLike | number | string
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    product: ProductCreateNestedOneWithoutVariantsInput
-    shelfStock?: ShelfStockCreateNestedManyWithoutVariantInput
-    packagedStock?: PackagedStockCreateNestedManyWithoutVariantInput
-    shipmentLines?: ShipmentLineCreateNestedManyWithoutVariantInput
-    movements?: InventoryMovementCreateNestedManyWithoutVariantInput
-  }
-
-  export type ProductVariantUncheckedCreateWithoutReservationsInput = {
-    id?: string
-    productId: string
-    sku: string
-    size: string
-    price: Decimal | DecimalJsLike | number | string
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    shelfStock?: ShelfStockUncheckedCreateNestedManyWithoutVariantInput
-    packagedStock?: PackagedStockUncheckedCreateNestedManyWithoutVariantInput
-    shipmentLines?: ShipmentLineUncheckedCreateNestedManyWithoutVariantInput
-    movements?: InventoryMovementUncheckedCreateNestedManyWithoutVariantInput
-  }
-
-  export type ProductVariantCreateOrConnectWithoutReservationsInput = {
-    where: ProductVariantWhereUniqueInput
-    create: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
-  }
-
-  export type ProductVariantUpsertWithoutReservationsInput = {
-    update: XOR<ProductVariantUpdateWithoutReservationsInput, ProductVariantUncheckedUpdateWithoutReservationsInput>
-    create: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
-    where?: ProductVariantWhereInput
-  }
-
-  export type ProductVariantUpdateToOneWithWhereWithoutReservationsInput = {
-    where?: ProductVariantWhereInput
-    data: XOR<ProductVariantUpdateWithoutReservationsInput, ProductVariantUncheckedUpdateWithoutReservationsInput>
-  }
-
-  export type ProductVariantUpdateWithoutReservationsInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    sku?: StringFieldUpdateOperationsInput | string
-    size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
-    shelfStock?: ShelfStockUpdateManyWithoutVariantNestedInput
-    packagedStock?: PackagedStockUpdateManyWithoutVariantNestedInput
-    shipmentLines?: ShipmentLineUpdateManyWithoutVariantNestedInput
-    movements?: InventoryMovementUpdateManyWithoutVariantNestedInput
-  }
-
-  export type ProductVariantUncheckedUpdateWithoutReservationsInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    productId?: StringFieldUpdateOperationsInput | string
-    sku?: StringFieldUpdateOperationsInput | string
-    size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    shelfStock?: ShelfStockUncheckedUpdateManyWithoutVariantNestedInput
-    packagedStock?: PackagedStockUncheckedUpdateManyWithoutVariantNestedInput
-    shipmentLines?: ShipmentLineUncheckedUpdateManyWithoutVariantNestedInput
-    movements?: InventoryMovementUncheckedUpdateManyWithoutVariantNestedInput
   }
 
   export type ProductVariantCreateManyProductInput = {
     id?: string
+    sizeGroupId?: string | null
     sku: string
     size: string
-    price: Decimal | DecimalJsLike | number | string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ProductSizeGroupCreateManyProductInput = {
+    id?: string
+    name: string
+    sizeRunMin: number
+    sizeRunMax: number
+    pairingRuleApplies?: boolean
+    pairingLeniencyEnabled?: boolean
+    leniencyScope?: $Enums.LeniencyScope
     createdAt?: Date | string
     updatedAt?: Date | string
   }
 
   export type PackagingUnitCreateManyProductInput = {
     id?: string
+    sizeGroupId?: string | null
     unitType: $Enums.PackagingUnitType
     name: string
     containsUnitId?: string | null
@@ -21548,22 +24637,25 @@ export namespace Prisma {
 
   export type ShipmentCreateManyProductInput = {
     id?: string
-    locationId: string
-    packagingUnitId: string
+    sizeGroupId?: string | null
+    packagingUnitId?: string | null
     status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
     notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type ProductVariantUpdateWithoutProductInput = {
     id?: StringFieldUpdateOperationsInput | string
     sku?: StringFieldUpdateOperationsInput | string
     size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutVariantsNestedInput
     shelfStock?: ShelfStockUpdateManyWithoutVariantNestedInput
     packagedStock?: PackagedStockUpdateManyWithoutVariantNestedInput
     shipmentLines?: ShipmentLineUpdateManyWithoutVariantNestedInput
@@ -21573,9 +24665,11 @@ export namespace Prisma {
 
   export type ProductVariantUncheckedUpdateWithoutProductInput = {
     id?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     sku?: StringFieldUpdateOperationsInput | string
     size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     shelfStock?: ShelfStockUncheckedUpdateManyWithoutVariantNestedInput
@@ -21587,9 +24681,53 @@ export namespace Prisma {
 
   export type ProductVariantUncheckedUpdateManyWithoutProductInput = {
     id?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     sku?: StringFieldUpdateOperationsInput | string
     size?: StringFieldUpdateOperationsInput | string
-    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProductSizeGroupUpdateWithoutProductInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    variants?: ProductVariantUpdateManyWithoutSizeGroupNestedInput
+    packagingUnits?: PackagingUnitUpdateManyWithoutSizeGroupNestedInput
+    shipments?: ShipmentUpdateManyWithoutSizeGroupNestedInput
+  }
+
+  export type ProductSizeGroupUncheckedUpdateWithoutProductInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    variants?: ProductVariantUncheckedUpdateManyWithoutSizeGroupNestedInput
+    packagingUnits?: PackagingUnitUncheckedUpdateManyWithoutSizeGroupNestedInput
+    shipments?: ShipmentUncheckedUpdateManyWithoutSizeGroupNestedInput
+  }
+
+  export type ProductSizeGroupUncheckedUpdateManyWithoutProductInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sizeRunMin?: IntFieldUpdateOperationsInput | number
+    sizeRunMax?: IntFieldUpdateOperationsInput | number
+    pairingRuleApplies?: BoolFieldUpdateOperationsInput | boolean
+    pairingLeniencyEnabled?: BoolFieldUpdateOperationsInput | boolean
+    leniencyScope?: EnumLeniencyScopeFieldUpdateOperationsInput | $Enums.LeniencyScope
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -21600,6 +24738,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     countOfChild?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutPackagingUnitsNestedInput
     containsUnit?: PackagingUnitUpdateOneWithoutChildUnitsNestedInput
     childUnits?: PackagingUnitUpdateManyWithoutContainsUnitNestedInput
     packagedStock?: PackagedStockUpdateManyWithoutUnitNestedInput
@@ -21608,6 +24747,7 @@ export namespace Prisma {
 
   export type PackagingUnitUncheckedUpdateWithoutProductInput = {
     id?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
     name?: StringFieldUpdateOperationsInput | string
     containsUnitId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -21620,6 +24760,7 @@ export namespace Prisma {
 
   export type PackagingUnitUncheckedUpdateManyWithoutProductInput = {
     id?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
     name?: StringFieldUpdateOperationsInput | string
     containsUnitId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -21630,36 +24771,189 @@ export namespace Prisma {
   export type ShipmentUpdateWithoutProductInput = {
     id?: StringFieldUpdateOperationsInput | string
     status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
-    location?: StockLocationUpdateOneRequiredWithoutShipmentsInNestedInput
-    packagingUnit?: PackagingUnitUpdateOneRequiredWithoutShipmentsNestedInput
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutShipmentsNestedInput
+    packagingUnit?: PackagingUnitUpdateOneWithoutShipmentsNestedInput
     lines?: ShipmentLineUpdateManyWithoutShipmentNestedInput
   }
 
   export type ShipmentUncheckedUpdateWithoutProductInput = {
     id?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
-    packagingUnitId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
+    packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lines?: ShipmentLineUncheckedUpdateManyWithoutShipmentNestedInput
   }
 
   export type ShipmentUncheckedUpdateManyWithoutProductInput = {
     id?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
-    packagingUnitId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
+    packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProductVariantCreateManySizeGroupInput = {
+    id?: string
+    productId: string
+    sku: string
+    size: string
+    wholesalePrice: Decimal | DecimalJsLike | number | string
+    retailPrice: Decimal | DecimalJsLike | number | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PackagingUnitCreateManySizeGroupInput = {
+    id?: string
+    productId: string
+    unitType: $Enums.PackagingUnitType
+    name: string
+    containsUnitId?: string | null
+    countOfChild: number
+    createdAt?: Date | string
+  }
+
+  export type ShipmentCreateManySizeGroupInput = {
+    id?: string
+    productId: string
+    packagingUnitId?: string | null
+    status?: $Enums.ShipmentStatus
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ProductVariantUpdateWithoutSizeGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sku?: StringFieldUpdateOperationsInput | string
+    size?: StringFieldUpdateOperationsInput | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
+    shelfStock?: ShelfStockUpdateManyWithoutVariantNestedInput
+    packagedStock?: PackagedStockUpdateManyWithoutVariantNestedInput
+    shipmentLines?: ShipmentLineUpdateManyWithoutVariantNestedInput
+    movements?: InventoryMovementUpdateManyWithoutVariantNestedInput
+    reservations?: InventoryReservationUpdateManyWithoutVariantNestedInput
+  }
+
+  export type ProductVariantUncheckedUpdateWithoutSizeGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    sku?: StringFieldUpdateOperationsInput | string
+    size?: StringFieldUpdateOperationsInput | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    shelfStock?: ShelfStockUncheckedUpdateManyWithoutVariantNestedInput
+    packagedStock?: PackagedStockUncheckedUpdateManyWithoutVariantNestedInput
+    shipmentLines?: ShipmentLineUncheckedUpdateManyWithoutVariantNestedInput
+    movements?: InventoryMovementUncheckedUpdateManyWithoutVariantNestedInput
+    reservations?: InventoryReservationUncheckedUpdateManyWithoutVariantNestedInput
+  }
+
+  export type ProductVariantUncheckedUpdateManyWithoutSizeGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    sku?: StringFieldUpdateOperationsInput | string
+    size?: StringFieldUpdateOperationsInput | string
+    wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    retailPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PackagingUnitUpdateWithoutSizeGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
+    name?: StringFieldUpdateOperationsInput | string
+    countOfChild?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutPackagingUnitsNestedInput
+    containsUnit?: PackagingUnitUpdateOneWithoutChildUnitsNestedInput
+    childUnits?: PackagingUnitUpdateManyWithoutContainsUnitNestedInput
+    packagedStock?: PackagedStockUpdateManyWithoutUnitNestedInput
+    shipments?: ShipmentUpdateManyWithoutPackagingUnitNestedInput
+  }
+
+  export type PackagingUnitUncheckedUpdateWithoutSizeGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
+    name?: StringFieldUpdateOperationsInput | string
+    containsUnitId?: NullableStringFieldUpdateOperationsInput | string | null
+    countOfChild?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    childUnits?: PackagingUnitUncheckedUpdateManyWithoutContainsUnitNestedInput
+    packagedStock?: PackagedStockUncheckedUpdateManyWithoutUnitNestedInput
+    shipments?: ShipmentUncheckedUpdateManyWithoutPackagingUnitNestedInput
+  }
+
+  export type PackagingUnitUncheckedUpdateManyWithoutSizeGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
+    name?: StringFieldUpdateOperationsInput | string
+    containsUnitId?: NullableStringFieldUpdateOperationsInput | string | null
+    countOfChild?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ShipmentUpdateWithoutSizeGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutShipmentsNestedInput
+    packagingUnit?: PackagingUnitUpdateOneWithoutShipmentsNestedInput
+    lines?: ShipmentLineUpdateManyWithoutShipmentNestedInput
+  }
+
+  export type ShipmentUncheckedUpdateWithoutSizeGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lines?: ShipmentLineUncheckedUpdateManyWithoutShipmentNestedInput
+  }
+
+  export type ShipmentUncheckedUpdateManyWithoutSizeGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ShelfStockCreateManyVariantInput = {
@@ -21668,6 +24962,7 @@ export namespace Prisma {
     pairCount?: number
     reservedPairs?: number
     lowStockThreshold?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
   }
 
@@ -21676,14 +24971,15 @@ export namespace Prisma {
     locationId: string
     unitId: string
     unitCount?: number
-    reservedUnits?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
   }
 
   export type ShipmentLineCreateManyVariantInput = {
     id?: string
     shipmentId: string
-    pairCount: number
+    quantityPairs: number
+    notes?: string | null
   }
 
   export type InventoryMovementCreateManyVariantInput = {
@@ -21704,9 +25000,9 @@ export namespace Prisma {
     locationId: string
     quantity: number
     referenceId: string
+    createdBy: string
     expiresAt: Date | string
     status?: $Enums.ReservationStatus
-    createdBy: string
     releasedAt?: Date | string | null
     completedAt?: Date | string | null
     createdAt?: Date | string
@@ -21717,6 +25013,7 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     location?: StockLocationUpdateOneRequiredWithoutShelfStockNestedInput
     colorCounts?: BoutiqueColorCountUpdateManyWithoutShelfStockNestedInput
@@ -21728,6 +25025,7 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     colorCounts?: BoutiqueColorCountUncheckedUpdateManyWithoutShelfStockNestedInput
   }
@@ -21738,13 +25036,14 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PackagedStockUpdateWithoutVariantInput = {
     id?: StringFieldUpdateOperationsInput | string
     unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     location?: StockLocationUpdateOneRequiredWithoutPackagedStockNestedInput
     unit?: PackagingUnitUpdateOneRequiredWithoutPackagedStockNestedInput
@@ -21755,7 +25054,7 @@ export namespace Prisma {
     locationId?: StringFieldUpdateOperationsInput | string
     unitId?: StringFieldUpdateOperationsInput | string
     unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -21764,31 +25063,33 @@ export namespace Prisma {
     locationId?: StringFieldUpdateOperationsInput | string
     unitId?: StringFieldUpdateOperationsInput | string
     unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ShipmentLineUpdateWithoutVariantInput = {
     id?: StringFieldUpdateOperationsInput | string
-    pairCount?: IntFieldUpdateOperationsInput | number
+    quantityPairs?: IntFieldUpdateOperationsInput | number
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
     shipment?: ShipmentUpdateOneRequiredWithoutLinesNestedInput
   }
 
   export type ShipmentLineUncheckedUpdateWithoutVariantInput = {
     id?: StringFieldUpdateOperationsInput | string
     shipmentId?: StringFieldUpdateOperationsInput | string
-    pairCount?: IntFieldUpdateOperationsInput | number
+    quantityPairs?: IntFieldUpdateOperationsInput | number
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type ShipmentLineUncheckedUpdateManyWithoutVariantInput = {
     id?: StringFieldUpdateOperationsInput | string
     shipmentId?: StringFieldUpdateOperationsInput | string
-    pairCount?: IntFieldUpdateOperationsInput | number
+    quantityPairs?: IntFieldUpdateOperationsInput | number
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type InventoryMovementUpdateWithoutVariantInput = {
     id?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
     type?: EnumMovementTypeFieldUpdateOperationsInput | $Enums.MovementType
     quantity?: IntFieldUpdateOperationsInput | number
     packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -21797,6 +25098,7 @@ export namespace Prisma {
     performedBy?: StringFieldUpdateOperationsInput | string
     referenceId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    location?: StockLocationUpdateOneRequiredWithoutMovementsNestedInput
   }
 
   export type InventoryMovementUncheckedUpdateWithoutVariantInput = {
@@ -21827,15 +25129,15 @@ export namespace Prisma {
 
   export type InventoryReservationUpdateWithoutVariantInput = {
     id?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
     quantity?: IntFieldUpdateOperationsInput | number
     referenceId?: StringFieldUpdateOperationsInput | string
+    createdBy?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumReservationStatusFieldUpdateOperationsInput | $Enums.ReservationStatus
-    createdBy?: StringFieldUpdateOperationsInput | string
     releasedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    location?: StockLocationUpdateOneRequiredWithoutReservationsNestedInput
   }
 
   export type InventoryReservationUncheckedUpdateWithoutVariantInput = {
@@ -21843,9 +25145,9 @@ export namespace Prisma {
     locationId?: StringFieldUpdateOperationsInput | string
     quantity?: IntFieldUpdateOperationsInput | number
     referenceId?: StringFieldUpdateOperationsInput | string
+    createdBy?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumReservationStatusFieldUpdateOperationsInput | $Enums.ReservationStatus
-    createdBy?: StringFieldUpdateOperationsInput | string
     releasedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -21856,9 +25158,9 @@ export namespace Prisma {
     locationId?: StringFieldUpdateOperationsInput | string
     quantity?: IntFieldUpdateOperationsInput | number
     referenceId?: StringFieldUpdateOperationsInput | string
+    createdBy?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumReservationStatusFieldUpdateOperationsInput | $Enums.ReservationStatus
-    createdBy?: StringFieldUpdateOperationsInput | string
     releasedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -21867,6 +25169,7 @@ export namespace Prisma {
   export type PackagingUnitCreateManyContainsUnitInput = {
     id?: string
     productId: string
+    sizeGroupId?: string | null
     unitType: $Enums.PackagingUnitType
     name: string
     countOfChild: number
@@ -21878,19 +25181,20 @@ export namespace Prisma {
     locationId: string
     variantId: string
     unitCount?: number
-    reservedUnits?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
   }
 
   export type ShipmentCreateManyPackagingUnitInput = {
     id?: string
     productId: string
-    locationId: string
+    sizeGroupId?: string | null
     status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
+    receivedAt?: Date | string | null
+    supplierRef?: string | null
     notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type PackagingUnitUpdateWithoutContainsUnitInput = {
@@ -21900,6 +25204,7 @@ export namespace Prisma {
     countOfChild?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutPackagingUnitsNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutPackagingUnitsNestedInput
     childUnits?: PackagingUnitUpdateManyWithoutContainsUnitNestedInput
     packagedStock?: PackagedStockUpdateManyWithoutUnitNestedInput
     shipments?: ShipmentUpdateManyWithoutPackagingUnitNestedInput
@@ -21908,6 +25213,7 @@ export namespace Prisma {
   export type PackagingUnitUncheckedUpdateWithoutContainsUnitInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
     name?: StringFieldUpdateOperationsInput | string
     countOfChild?: IntFieldUpdateOperationsInput | number
@@ -21920,6 +25226,7 @@ export namespace Prisma {
   export type PackagingUnitUncheckedUpdateManyWithoutContainsUnitInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     unitType?: EnumPackagingUnitTypeFieldUpdateOperationsInput | $Enums.PackagingUnitType
     name?: StringFieldUpdateOperationsInput | string
     countOfChild?: IntFieldUpdateOperationsInput | number
@@ -21929,7 +25236,7 @@ export namespace Prisma {
   export type PackagedStockUpdateWithoutUnitInput = {
     id?: StringFieldUpdateOperationsInput | string
     unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     location?: StockLocationUpdateOneRequiredWithoutPackagedStockNestedInput
     variant?: ProductVariantUpdateOneRequiredWithoutPackagedStockNestedInput
@@ -21940,7 +25247,7 @@ export namespace Prisma {
     locationId?: StringFieldUpdateOperationsInput | string
     variantId?: StringFieldUpdateOperationsInput | string
     unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -21949,52 +25256,46 @@ export namespace Prisma {
     locationId?: StringFieldUpdateOperationsInput | string
     variantId?: StringFieldUpdateOperationsInput | string
     unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ShipmentUpdateWithoutPackagingUnitInput = {
     id?: StringFieldUpdateOperationsInput | string
     status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutShipmentsNestedInput
-    location?: StockLocationUpdateOneRequiredWithoutShipmentsInNestedInput
+    sizeGroup?: ProductSizeGroupUpdateOneWithoutShipmentsNestedInput
     lines?: ShipmentLineUpdateManyWithoutShipmentNestedInput
   }
 
   export type ShipmentUncheckedUpdateWithoutPackagingUnitInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lines?: ShipmentLineUncheckedUpdateManyWithoutShipmentNestedInput
   }
 
   export type ShipmentUncheckedUpdateManyWithoutPackagingUnitInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
-    locationId?: StringFieldUpdateOperationsInput | string
+    sizeGroupId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    receivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    supplierRef?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
-  }
-
-  export type PackagedStockCreateManyLocationInput = {
-    id?: string
-    variantId: string
-    unitId: string
-    unitCount?: number
-    reservedUnits?: number
-    updatedAt?: Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ShelfStockCreateManyLocationInput = {
@@ -22003,45 +25304,43 @@ export namespace Prisma {
     pairCount?: number
     reservedPairs?: number
     lowStockThreshold?: number
+    createdAt?: Date | string
     updatedAt?: Date | string
   }
 
-  export type ShipmentCreateManyLocationInput = {
+  export type PackagedStockCreateManyLocationInput = {
     id?: string
-    productId: string
-    packagingUnitId: string
-    status?: $Enums.ShipmentStatus
-    reference?: string | null
-    receivedBy: string
-    receivedAt?: Date | string
-    notes?: string | null
+    variantId: string
+    unitId: string
+    unitCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
-  export type PackagedStockUpdateWithoutLocationInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    variant?: ProductVariantUpdateOneRequiredWithoutPackagedStockNestedInput
-    unit?: PackagingUnitUpdateOneRequiredWithoutPackagedStockNestedInput
+  export type InventoryMovementCreateManyLocationInput = {
+    id?: string
+    variantId: string
+    type: $Enums.MovementType
+    quantity: number
+    packagingUnitId?: string | null
+    packagingQty?: number | null
+    reason?: string | null
+    performedBy: string
+    referenceId?: string | null
+    createdAt?: Date | string
   }
 
-  export type PackagedStockUncheckedUpdateWithoutLocationInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    variantId?: StringFieldUpdateOperationsInput | string
-    unitId?: StringFieldUpdateOperationsInput | string
-    unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type PackagedStockUncheckedUpdateManyWithoutLocationInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    variantId?: StringFieldUpdateOperationsInput | string
-    unitId?: StringFieldUpdateOperationsInput | string
-    unitCount?: IntFieldUpdateOperationsInput | number
-    reservedUnits?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  export type InventoryReservationCreateManyLocationInput = {
+    id?: string
+    variantId: string
+    quantity: number
+    referenceId: string
+    createdBy: string
+    expiresAt: Date | string
+    status?: $Enums.ReservationStatus
+    releasedAt?: Date | string | null
+    completedAt?: Date | string | null
+    createdAt?: Date | string
   }
 
   export type ShelfStockUpdateWithoutLocationInput = {
@@ -22049,6 +25348,7 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     variant?: ProductVariantUpdateOneRequiredWithoutShelfStockNestedInput
     colorCounts?: BoutiqueColorCountUpdateManyWithoutShelfStockNestedInput
@@ -22060,6 +25360,7 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     colorCounts?: BoutiqueColorCountUncheckedUpdateManyWithoutShelfStockNestedInput
   }
@@ -22070,94 +25371,165 @@ export namespace Prisma {
     pairCount?: IntFieldUpdateOperationsInput | number
     reservedPairs?: IntFieldUpdateOperationsInput | number
     lowStockThreshold?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
-  export type ShipmentUpdateWithoutLocationInput = {
+  export type PackagedStockUpdateWithoutLocationInput = {
     id?: StringFieldUpdateOperationsInput | string
-    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    product?: ProductUpdateOneRequiredWithoutShipmentsNestedInput
-    packagingUnit?: PackagingUnitUpdateOneRequiredWithoutShipmentsNestedInput
-    lines?: ShipmentLineUpdateManyWithoutShipmentNestedInput
+    unitCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    variant?: ProductVariantUpdateOneRequiredWithoutPackagedStockNestedInput
+    unit?: PackagingUnitUpdateOneRequiredWithoutPackagedStockNestedInput
   }
 
-  export type ShipmentUncheckedUpdateWithoutLocationInput = {
+  export type PackagedStockUncheckedUpdateWithoutLocationInput = {
     id?: StringFieldUpdateOperationsInput | string
-    productId?: StringFieldUpdateOperationsInput | string
-    packagingUnitId?: StringFieldUpdateOperationsInput | string
-    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    lines?: ShipmentLineUncheckedUpdateManyWithoutShipmentNestedInput
+    variantId?: StringFieldUpdateOperationsInput | string
+    unitId?: StringFieldUpdateOperationsInput | string
+    unitCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
-  export type ShipmentUncheckedUpdateManyWithoutLocationInput = {
+  export type PackagedStockUncheckedUpdateManyWithoutLocationInput = {
     id?: StringFieldUpdateOperationsInput | string
-    productId?: StringFieldUpdateOperationsInput | string
-    packagingUnitId?: StringFieldUpdateOperationsInput | string
-    status?: EnumShipmentStatusFieldUpdateOperationsInput | $Enums.ShipmentStatus
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    receivedBy?: StringFieldUpdateOperationsInput | string
-    receivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    variantId?: StringFieldUpdateOperationsInput | string
+    unitId?: StringFieldUpdateOperationsInput | string
+    unitCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type InventoryMovementUpdateWithoutLocationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumMovementTypeFieldUpdateOperationsInput | $Enums.MovementType
+    quantity?: IntFieldUpdateOperationsInput | number
+    packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
+    packagingQty?: NullableIntFieldUpdateOperationsInput | number | null
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    performedBy?: StringFieldUpdateOperationsInput | string
+    referenceId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    variant?: ProductVariantUpdateOneRequiredWithoutMovementsNestedInput
+  }
+
+  export type InventoryMovementUncheckedUpdateWithoutLocationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    type?: EnumMovementTypeFieldUpdateOperationsInput | $Enums.MovementType
+    quantity?: IntFieldUpdateOperationsInput | number
+    packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
+    packagingQty?: NullableIntFieldUpdateOperationsInput | number | null
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    performedBy?: StringFieldUpdateOperationsInput | string
+    referenceId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type InventoryMovementUncheckedUpdateManyWithoutLocationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    type?: EnumMovementTypeFieldUpdateOperationsInput | $Enums.MovementType
+    quantity?: IntFieldUpdateOperationsInput | number
+    packagingUnitId?: NullableStringFieldUpdateOperationsInput | string | null
+    packagingQty?: NullableIntFieldUpdateOperationsInput | number | null
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    performedBy?: StringFieldUpdateOperationsInput | string
+    referenceId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type InventoryReservationUpdateWithoutLocationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    referenceId?: StringFieldUpdateOperationsInput | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: EnumReservationStatusFieldUpdateOperationsInput | $Enums.ReservationStatus
+    releasedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    variant?: ProductVariantUpdateOneRequiredWithoutReservationsNestedInput
+  }
+
+  export type InventoryReservationUncheckedUpdateWithoutLocationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    referenceId?: StringFieldUpdateOperationsInput | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: EnumReservationStatusFieldUpdateOperationsInput | $Enums.ReservationStatus
+    releasedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type InventoryReservationUncheckedUpdateManyWithoutLocationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    referenceId?: StringFieldUpdateOperationsInput | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: EnumReservationStatusFieldUpdateOperationsInput | $Enums.ReservationStatus
+    releasedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type BoutiqueColorCountCreateManyShelfStockInput = {
     id?: string
     color: string
     pairCount?: number
-    updatedAt?: Date | string
   }
 
   export type BoutiqueColorCountUpdateWithoutShelfStockInput = {
     id?: StringFieldUpdateOperationsInput | string
     color?: StringFieldUpdateOperationsInput | string
     pairCount?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type BoutiqueColorCountUncheckedUpdateWithoutShelfStockInput = {
     id?: StringFieldUpdateOperationsInput | string
     color?: StringFieldUpdateOperationsInput | string
     pairCount?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type BoutiqueColorCountUncheckedUpdateManyWithoutShelfStockInput = {
     id?: StringFieldUpdateOperationsInput | string
     color?: StringFieldUpdateOperationsInput | string
     pairCount?: IntFieldUpdateOperationsInput | number
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ShipmentLineCreateManyShipmentInput = {
     id?: string
     variantId: string
-    pairCount: number
+    quantityPairs: number
+    notes?: string | null
   }
 
   export type ShipmentLineUpdateWithoutShipmentInput = {
     id?: StringFieldUpdateOperationsInput | string
-    pairCount?: IntFieldUpdateOperationsInput | number
+    quantityPairs?: IntFieldUpdateOperationsInput | number
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
     variant?: ProductVariantUpdateOneRequiredWithoutShipmentLinesNestedInput
   }
 
   export type ShipmentLineUncheckedUpdateWithoutShipmentInput = {
     id?: StringFieldUpdateOperationsInput | string
     variantId?: StringFieldUpdateOperationsInput | string
-    pairCount?: IntFieldUpdateOperationsInput | number
+    quantityPairs?: IntFieldUpdateOperationsInput | number
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type ShipmentLineUncheckedUpdateManyWithoutShipmentInput = {
     id?: StringFieldUpdateOperationsInput | string
     variantId?: StringFieldUpdateOperationsInput | string
-    pairCount?: IntFieldUpdateOperationsInput | number
+    quantityPairs?: IntFieldUpdateOperationsInput | number
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
 

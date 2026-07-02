@@ -4,10 +4,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { MovementType } from '@oasis/prisma-inventory';
+import { runSerializable } from '../../../common/serializable-transaction.util';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { GlobalInventoryService } from '../../global-inventory/services/global-inventory.service';
 import { InventoryService } from '../../inventory/services/inventory.service';
-import { MovementsService } from '../../movements/services/movements.service';
 import { CreateTransferDto } from '../dto/create-transfer.dto';
 import { CreatePackagedTransferDto } from '../dto/create-packaged-transfer.dto';
 
@@ -15,7 +15,6 @@ import { CreatePackagedTransferDto } from '../dto/create-packaged-transfer.dto';
 export class TransfersService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly movementsService: MovementsService,
     private readonly inventoryService: InventoryService,
     private readonly globalInventoryService: GlobalInventoryService,
   ) {}
@@ -68,49 +67,75 @@ export class TransfersService {
       );
     }
 
-    // Validate source availability — only free pairs (not reserved) can leave.
-    const sourceStock = await this.prisma.shelfStock.findUnique({
-      where: {
-        locationId_variantId: {
-          locationId: sourceLoc.id,
-          variantId: dto.variantId,
+    // Atomic: check source availability, deduct source, upsert + add to
+    // destination, and record both movements — all inside one serializable
+    // transaction so a concurrent transfer/sale can't oversell the same
+    // source stock between the availability check and the write.
+    await runSerializable(this.prisma, async (tx) => {
+      const sourceStock = await tx.shelfStock.findUnique({
+        where: {
+          locationId_variantId: {
+            locationId: sourceLoc.id,
+            variantId: dto.variantId,
+          },
         },
-      },
-    });
-
-    if (!sourceStock) {
-      throw new BadRequestException(
-        `No shelf stock found for variant ${dto.variantId} at branch ${dto.sourceBranchId}`,
-      );
-    }
-
-    const free = sourceStock.pairCount - sourceStock.reservedPairs;
-    if (free < dto.quantity) {
-      throw new BadRequestException(
-        `Insufficient free stock. Free: ${free}, requested: ${dto.quantity}`,
-      );
-    }
-
-    // Atomic: deduct source, add destination, record both movements.
-    await this.prisma.$transaction(async () => {
-      // Deduct from source shelf.
-      await this.movementsService.createSystemMovement({
-        locationId: sourceLoc.id,
-        variantId: dto.variantId,
-        type: MovementType.TRANSFER_OUT,
-        quantity: dto.quantity,
-        performedBy: dto.performedBy ?? 'system',
-        reason: dto.reason ?? `Transfer to ${dto.destinationBranchId}`,
       });
 
-      // Add to destination shelf.
-      await this.movementsService.createSystemMovement({
-        locationId: destLoc.id,
-        variantId: dto.variantId,
-        type: MovementType.TRANSFER_IN,
-        quantity: dto.quantity,
-        performedBy: dto.performedBy ?? 'system',
-        reason: dto.reason ?? `Transfer from ${dto.sourceBranchId}`,
+      if (!sourceStock) {
+        throw new BadRequestException(
+          `No shelf stock found for variant ${dto.variantId} at branch ${dto.sourceBranchId}`,
+        );
+      }
+
+      const free = sourceStock.pairCount - sourceStock.reservedPairs;
+      if (free < dto.quantity) {
+        throw new BadRequestException(
+          `Insufficient free stock. Free: ${free}, requested: ${dto.quantity}`,
+        );
+      }
+
+      // Deduct from source shelf.
+      await tx.shelfStock.update({
+        where: { id: sourceStock.id },
+        data: { pairCount: { decrement: dto.quantity } },
+      });
+      await tx.inventoryMovement.create({
+        data: {
+          variantId: dto.variantId,
+          locationId: sourceLoc.id,
+          type: MovementType.TRANSFER_OUT,
+          quantity: dto.quantity,
+          performedBy: dto.performedBy ?? 'system',
+          reason: dto.reason ?? `Transfer to ${dto.destinationBranchId}`,
+        },
+      });
+
+      // Add to destination shelf — create the row if this is the first
+      // stock of this variant to ever reach that branch.
+      await tx.shelfStock.upsert({
+        where: {
+          locationId_variantId: {
+            locationId: destLoc.id,
+            variantId: dto.variantId,
+          },
+        },
+        create: {
+          locationId: destLoc.id,
+          variantId: dto.variantId,
+          pairCount: dto.quantity,
+          reservedPairs: 0,
+        },
+        update: { pairCount: { increment: dto.quantity } },
+      });
+      await tx.inventoryMovement.create({
+        data: {
+          variantId: dto.variantId,
+          locationId: destLoc.id,
+          type: MovementType.TRANSFER_IN,
+          quantity: dto.quantity,
+          performedBy: dto.performedBy ?? 'system',
+          reason: dto.reason ?? `Transfer from ${dto.sourceBranchId}`,
+        },
       });
     });
 
@@ -142,23 +167,26 @@ export class TransfersService {
     const anchorVariantId = sizeGroup.variants[0]?.id;
     if (!anchorVariantId) throw new NotFoundException('Size group has no variants');
 
-    // Check warehouse has enough packaged stock
-    const warehouseStock = await this.prisma.packagedStock.findUnique({
-      where: {
-        locationId_variantId_unitId: {
-          locationId: warehouse.id,
-          variantId: anchorVariantId,
-          unitId: dto.packagingUnitId,
+    // Atomic: check warehouse availability, deduct warehouse, upsert + add to
+    // branch back store, and record both movements — all inside one
+    // serializable transaction so a concurrent transfer/crack-open can't
+    // oversell the same warehouse packaged stock between check and write.
+    await runSerializable(this.prisma, async (tx) => {
+      const warehouseStock = await tx.packagedStock.findUnique({
+        where: {
+          locationId_variantId_unitId: {
+            locationId: warehouse.id,
+            variantId: anchorVariantId,
+            unitId: dto.packagingUnitId,
+          },
         },
-      },
-    });
-    if (!warehouseStock || warehouseStock.unitCount < dto.unitCount) {
-      throw new BadRequestException(
-        `Insufficient warehouse stock. Available: ${warehouseStock?.unitCount ?? 0}, requested: ${dto.unitCount}`
-      );
-    }
+      });
+      if (!warehouseStock || warehouseStock.unitCount < dto.unitCount) {
+        throw new BadRequestException(
+          `Insufficient warehouse stock. Available: ${warehouseStock?.unitCount ?? 0}, requested: ${dto.unitCount}`
+        );
+      }
 
-    await this.prisma.$transaction(async (tx) => {
       // Deduct from warehouse
       await tx.packagedStock.update({
         where: { id: warehouseStock.id },
@@ -240,32 +268,34 @@ export class TransfersService {
       );
     }
 
-    // Validate warehouse availability.
-    const warehouseStock = await this.prisma.shelfStock.findUnique({
-      where: {
-        locationId_variantId: {
-          locationId: warehouseLoc.id,
-          variantId: dto.variantId,
+    // Atomic: check warehouse availability, deduct warehouse, upsert + add to
+    // destination branch shelf. The availability check happens inside the
+    // same serializable transaction as the write so a concurrent transfer
+    // can't oversell the same warehouse stock between check and write.
+    await runSerializable(this.prisma, async (tx) => {
+      const warehouseStock = await tx.shelfStock.findUnique({
+        where: {
+          locationId_variantId: {
+            locationId: warehouseLoc.id,
+            variantId: dto.variantId,
+          },
         },
-      },
-    });
+      });
 
-    if (!warehouseStock) {
-      throw new BadRequestException(
-        `No warehouse stock found for variant ${dto.variantId}`,
-      );
-    }
+      if (!warehouseStock) {
+        throw new BadRequestException(
+          `No warehouse stock found for variant ${dto.variantId}`,
+        );
+      }
 
-    const warehouseFree =
-      warehouseStock.pairCount - warehouseStock.reservedPairs;
-    if (warehouseFree < dto.quantity) {
-      throw new BadRequestException(
-        `Insufficient warehouse stock. Available: ${warehouseFree}, requested: ${dto.quantity}`,
-      );
-    }
+      const warehouseFree =
+        warehouseStock.pairCount - warehouseStock.reservedPairs;
+      if (warehouseFree < dto.quantity) {
+        throw new BadRequestException(
+          `Insufficient warehouse stock. Available: ${warehouseFree}, requested: ${dto.quantity}`,
+        );
+      }
 
-    // Atomic: deduct warehouse, upsert + add to destination branch shelf.
-    await this.prisma.$transaction(async (tx) => {
       // Deduct from warehouse ShelfStock directly.
       await tx.shelfStock.update({
         where: {

@@ -26,7 +26,11 @@ export class CreateProductDto {
 
   @IsNumber()
   @Min(0)
-  price!: number;
+  wholesalePrice!: number;
+
+  @IsNumber()
+  @Min(0)
+  retailPrice!: number;
 
   // Optional size run — if provided, size variants are generated immediately.
   @IsOptional()

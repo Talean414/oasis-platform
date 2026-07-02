@@ -30,6 +30,19 @@ export class InventoryClientService {
     return response.data;
   }
 
+  async getVariant(
+    variantId: string,
+  ): Promise<{ id: string; wholesalePrice: string; retailPrice: string }> {
+    const response = await firstValueFrom(
+      this.httpService
+        .get(`${this.baseUrl}/products/variants/${variantId}`, {
+          timeout: TIMEOUT_MS,
+        })
+        .pipe(catchError((err) => this.handleError(err, 'getVariant'))),
+    );
+    return response.data;
+  }
+
   async completeReservation(reservationId: string): Promise<void> {
     await firstValueFrom(
       this.httpService
@@ -56,6 +69,23 @@ export class InventoryClientService {
           catchError((err) => this.handleError(err, 'releaseReservation')),
         ),
     );
+  }
+
+  async validatePairing(
+    productId: string,
+    branchId: string,
+    basket: { variantId: string; quantity: number }[],
+  ): Promise<{ valid: boolean; errors: string[]; warnings: string[] }> {
+    const response = await firstValueFrom(
+      this.httpService
+        .post(
+          `${this.baseUrl}/pairing/validate/${productId}`,
+          { branchId, basket },
+          { timeout: TIMEOUT_MS },
+        )
+        .pipe(catchError((err) => this.handleError(err, 'validatePairing'))),
+    );
+    return response.data;
   }
 
   private handleError(error: any, operation: string): never {

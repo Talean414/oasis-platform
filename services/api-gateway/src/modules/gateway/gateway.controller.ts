@@ -130,7 +130,11 @@ export class GatewayController {
     @CurrentUser() user: AuthUser,
     @Headers('authorization') authorization: string,
   ) {
-    return this.ordersProxy.createOrder(body, { authorization });
+    const effectiveBranchId = user.role === 'SUPER_ADMIN' ? body.branchId : user.branchId;
+    return this.ordersProxy.createOrder(
+      { ...body, branchId: effectiveBranchId },
+      { authorization },
+    );
   }
 
   @Patch('orders/:orderId/approve')
@@ -143,7 +147,12 @@ export class GatewayController {
   ) {
     return this.ordersProxy.approveOrder(
       orderId,
-      { ...body, approvedBy: user.userId },
+      {
+        ...body,
+        approvedBy: user.userId,
+        requestingUserBranchId: user.branchId,
+        requestingUserRole: user.role,
+      },
       { authorization },
     );
   }

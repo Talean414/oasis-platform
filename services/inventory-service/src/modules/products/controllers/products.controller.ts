@@ -82,7 +82,8 @@ export class ProductsController {
       name: string;
       sizeRunMin: number;
       sizeRunMax: number;
-      price: number;
+      wholesalePrice: number;
+      retailPrice: number;
       pairingRuleApplies?: boolean;
       pairingLeniencyEnabled?: boolean;
       leniencyScope?: 'PER_MIRROR_PAIR' | 'WHOLE_RUN';
@@ -114,11 +115,16 @@ export class ProductsController {
     return this.productsService.deleteSizeGroup(groupId);
   }
 
+  @Get('variants/:variantId')
+  async getVariant(@Param('variantId') variantId: string) {
+    return this.productsService.findVariantById(variantId);
+  }
+
   @Patch('variants/:variantId/price')
   async updateVariantPrice(
     @Param('variantId') variantId: string,
-    @Body() dto: { price: number },
+    @Body() dto: { wholesalePrice?: number; retailPrice?: number },
   ) {
-    return this.productsService.updateVariantPrice(variantId, dto.price);
+    return this.productsService.updateVariantPrice(variantId, dto);
   }
 }

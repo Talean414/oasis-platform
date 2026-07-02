@@ -27,6 +27,9 @@ export default () => {
     jwt: {
       accessPublicKey: formatKey(env.JWT_ACCESS_PUBLIC_KEY),
     },
+    internalApiKeys: {
+      employees: env.EMPLOYEE_INTERNAL_API_KEY,
+    },
     services: {
       auth: env.AUTH_SERVICE_URL,
       employees: env.EMPLOYEE_SERVICE_URL,

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { OrderStatus } from '@oasis/prisma-order';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { InventoryClientService } from '../../../common/clients/inventory-client.service';
@@ -17,21 +17,83 @@ export class OrdersService {
   ) {}
 
   async createOrder(dto: CreateOrderDto) {
-    // 1. Calculate subtotal
+    // 1. Resolve authoritative prices from inventory-service — never trust
+    // client-submitted prices for the actual charge. The client's prices are
+    // kept only as a mismatch signal (see below).
+    const resolvedItems = await Promise.all(
+      dto.items.map(async (item) => {
+        const variantId = item.variantId ?? item.productId;
+        const variant = await this.inventoryClientService.getVariant(variantId);
+        const serverPrice =
+          dto.orderType === 'WHOLESALE'
+            ? Number(variant.wholesalePrice)
+            : Number(variant.retailPrice);
+
+        if (Math.abs(serverPrice - item.selectedPrice) > 0.01) {
+          this.logger.warn(
+            {
+              event: 'order.price_mismatch',
+              variantId,
+              orderType: dto.orderType,
+              clientPrice: item.selectedPrice,
+              serverPrice,
+            },
+            'Client-submitted price differs from inventory-service price — using server price',
+          );
+        }
+
+        return {
+          ...item,
+          variantId,
+          wholesalePrice: Number(variant.wholesalePrice),
+          retailPrice: Number(variant.retailPrice),
+          selectedPrice: serverPrice,
+        };
+      }),
+    );
+
+    // 2. Calculate subtotal from resolved (server-truth) prices.
     let subtotal = 0;
-    for (const item of dto.items) {
+    for (const item of resolvedItems) {
       subtotal += item.selectedPrice * item.quantity;
     }
 
-    // 2. Reserve inventory for each item — rollback on partial failure.
+    // 3. Re-validate the wholesale pairing rule server-side. The employee
+    // app already checks this client-side, but that check fails open on
+    // error — this is the real enforcement point, and it fails closed.
+    if (dto.orderType === 'WHOLESALE') {
+      const basketsByProduct = new Map<
+        string,
+        { variantId: string; quantity: number }[]
+      >();
+      for (const item of resolvedItems) {
+        const basket = basketsByProduct.get(item.productId) ?? [];
+        basket.push({ variantId: item.variantId, quantity: item.quantity });
+        basketsByProduct.set(item.productId, basket);
+      }
+
+      for (const [productId, basket] of basketsByProduct) {
+        const result = await this.inventoryClientService.validatePairing(
+          productId,
+          dto.branchId,
+          basket,
+        );
+        if (!result.valid) {
+          throw new BadRequestException(
+            `Pairing rule violation: ${result.errors.join('; ')}`,
+          );
+        }
+      }
+    }
+
+    // 4. Reserve inventory for each item — rollback on partial failure.
     const reservationIds: string[] = [];
     try {
-      for (const item of dto.items) {
+      for (const item of resolvedItems) {
         const reservation = await this.inventoryClientService.reserveInventory({
           branchId: dto.branchId,
           // ReservationsService now expects variantId (not productId).
-          // Fall back to productId for any orders submitted before Phase 5.
-          variantId: item.variantId ?? item.productId,
+          variantId: item.variantId,
           quantity: item.quantity,
           referenceId: `pending:${dto.branchId}:${Date.now()}`,
           createdBy: dto.employeeId,
@@ -58,7 +120,7 @@ export class OrdersService {
       throw err;
     }
 
-    // 3. Create order in DB
+    // 5. Create order in DB
     let order: any;
     try {
       order = await this.prisma.order.create({
@@ -72,7 +134,7 @@ export class OrdersService {
           reservationReference: JSON.stringify(reservationIds),
           notes: dto.notes,
           items: {
-            create: dto.items.map((item) => ({
+            create: resolvedItems.map((item) => ({
               productId: item.productId,
               variantId:  item.variantId  ?? null,
               variantSku: item.variantSku ?? null,
@@ -115,7 +177,7 @@ export class OrdersService {
       itemCount: dto.items.length,
     });
 
-    // 4. Emit realtime event — fire-and-forget
+    // 6. Emit realtime event — fire-and-forget
     this.realtimeClientService
       .emitOrderCreated(dto.branchId, order)
       .catch((e) =>

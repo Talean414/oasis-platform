@@ -10,6 +10,11 @@ export const envSchema = z.object({
   // Those were copied from auth-service and required deployment to supply
   // 7 env vars that were completely unused.
 
+  // Shared secret for internal service-to-service calls (gateway, auth-service).
+  // This service has no request-level auth otherwise — Docker network
+  // isolation alone isn't defense against a compromised sibling container.
+  INTERNAL_API_KEY: z.string().min(16),
+
   LOG_LEVEL: z
     .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal'])
     .default('info'),
