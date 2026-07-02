@@ -34,21 +34,27 @@ echo ""
 run_migration() {
   local SERVICE=$1
   local DB=$2
-  local SCHEMA=$3
 
   echo "▶ Migrating $SERVICE → $DB"
+  # `pnpm --filter X prisma ...` (no `exec`) tries to run a package.json
+  # script literally named "prisma" — there isn't one, so pnpm just warns
+  # "None of the selected packages has a "prisma" script" and exits 0,
+  # silently skipping the migration entirely. `exec` is required to
+  # actually invoke the prisma binary. `--filter X exec` also runs from
+  # that package's own directory, so the schema path is relative to it,
+  # not the repo root.
   DATABASE_URL="${BASE_URL}/${DB}" \
-    pnpm --filter "@oasis/${SERVICE}" prisma migrate deploy \
-    --schema "$SCHEMA"
+    pnpm --filter "@oasis/${SERVICE}" exec prisma migrate deploy \
+    --schema=./schema.prisma
   echo "  ✅ $SERVICE done"
   echo ""
 }
 
-run_migration "prisma-auth"         "oasis_auth"         "packages/prisma-auth/schema.prisma"
-run_migration "prisma-employee"     "oasis_employee"     "packages/prisma-employee/schema.prisma"
-run_migration "prisma-inventory"    "oasis_inventory"    "packages/prisma-inventory/schema.prisma"
-run_migration "prisma-order"        "oasis_order"        "packages/prisma-order/schema.prisma"
-run_migration "prisma-pricing"      "oasis_pricing"      "packages/prisma-pricing/schema.prisma"
-run_migration "prisma-notification" "oasis_notification" "packages/prisma-notification/schema.prisma"
+run_migration "prisma-auth"         "oasis_auth"
+run_migration "prisma-employee"     "oasis_employee"
+run_migration "prisma-inventory"    "oasis_inventory"
+run_migration "prisma-order"        "oasis_order"
+run_migration "prisma-pricing"      "oasis_pricing"
+run_migration "prisma-notification" "oasis_notification"
 
 echo "🎉 All migrations complete"
