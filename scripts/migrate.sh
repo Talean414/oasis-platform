@@ -11,10 +11,16 @@
 
 set -euo pipefail
 
-# Load the docker .env so we have POSTGRES_USER/PASSWORD
+# Load the docker .env so we have POSTGRES_USER/PASSWORD.
+# `source` (not `export $(... | xargs)`) — xargs re-parses the file as
+# whitespace/quote-delimited tokens, which shatters multi-line quoted
+# values (the JWT keys) into garbage. Sourcing lets bash's own parser,
+# which already understands KEY="value" syntax, do the job correctly.
 ENV_FILE="infrastructure/docker/.env"
 if [ -f "$ENV_FILE" ]; then
-  export $(grep -v '^#' "$ENV_FILE" | xargs)
+  set -a
+  source "$ENV_FILE"
+  set +a
 else
   echo "❌ Missing $ENV_FILE — copy from .env.example and fill values"
   exit 1
