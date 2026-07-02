@@ -92,6 +92,6 @@ USER nestjs
 EXPOSE 3005
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
-    CMD wget -qO- http://localhost:3005/api/health || exit 1
+    CMD wget -qO- http://127.0.0.1:3005/api/health || exit 1
 
 CMD ["node", "dist/main"]

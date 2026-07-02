@@ -3,6 +3,9 @@ dist
 .next
 .env
 .env.*
+# .env.example files are templates, not secrets — keep them committed.
+!.env.example
+!**/.env.example
 coverage
 turbo
 infrastructure/keys/*.pem

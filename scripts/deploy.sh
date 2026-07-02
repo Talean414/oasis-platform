@@ -26,6 +26,11 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "📥 Pulling latest code..."
 git pull origin main
 
+# Check env AFTER pulling — a new required var shows up in .env.example only
+# once the pull brings it in, and we need to catch it before touching containers.
+echo "🔍 Checking required environment variables..."
+bash scripts/check-env.sh
+
 echo "🗄️  Running database migrations..."
 bash scripts/migrate.sh
 

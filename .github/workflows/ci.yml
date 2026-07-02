@@ -37,3 +37,9 @@ jobs:
             echo "▶ Typechecking $service"
             (cd "$service" && pnpm exec tsc --noEmit) || exit 1
           done
+
+      - name: Build admin app
+        # Real `next build` — catches type errors AND bundling/dependency
+        # issues plain `tsc --noEmit` misses (e.g. a react/react-dom version
+        # mismatch surfaces here, not in tsc).
+        run: pnpm --filter @oasis/admin build

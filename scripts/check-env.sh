@@ -1,0 +1,53 @@
+#!/bin/bash
+# ─────────────────────────────────────────────────────────────────────────────
+# check-env.sh — Verify infrastructure/docker/.env has every var that
+# infrastructure/docker/.env.example declares, before a deploy touches
+# anything. A missing var here means a service will crash-loop in
+# production after containers restart — better to fail loudly now.
+#
+# Usage (from monorepo root):
+#   bash scripts/check-env.sh
+# ─────────────────────────────────────────────────────────────────────────────
+
+set -euo pipefail
+
+ENV_DIR="infrastructure/docker"
+ENV_FILE="$ENV_DIR/.env"
+EXAMPLE_FILE="$ENV_DIR/.env.example"
+
+if [ ! -f "$EXAMPLE_FILE" ]; then
+  echo "❌ Missing $EXAMPLE_FILE — can't determine required variables"
+  exit 1
+fi
+
+if [ ! -f "$ENV_FILE" ]; then
+  echo "❌ Missing $ENV_FILE — copy $EXAMPLE_FILE and fill in real values"
+  exit 1
+fi
+
+# Required variable names — only lines in .env.example with NO default value
+# (e.g. "POSTGRES_PASSWORD=") count as required. Lines with a default already
+# filled in (e.g. "LOG_LEVEL=info", "GRAFANA_USER=admin") are optional —
+# docker-compose.yml falls back to that same default when unset.
+REQUIRED_VARS=$(grep -oE '^[A-Z_]+=$' "$EXAMPLE_FILE" | sed 's/=$//' || true)
+
+MISSING=()
+for VAR in $REQUIRED_VARS; do
+  # Grep the actual .env for KEY=<something-non-empty>, ignoring comments.
+  VALUE=$(grep -E "^${VAR}=" "$ENV_FILE" | grep -v '^#' | head -n1 | cut -d'=' -f2- || true)
+  if [ -z "$VALUE" ]; then
+    MISSING+=("$VAR")
+  fi
+done
+
+if [ ${#MISSING[@]} -gt 0 ]; then
+  echo "❌ $ENV_FILE is missing (or has empty) required variables:"
+  for VAR in "${MISSING[@]}"; do
+    echo "   - $VAR"
+  done
+  echo ""
+  echo "Add these to $ENV_FILE before deploying — see $EXAMPLE_FILE for context."
+  exit 1
+fi
+
+echo "✅ $ENV_FILE has all required variables"
