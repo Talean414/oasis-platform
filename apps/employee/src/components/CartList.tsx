@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { CartItem, Mode } from '../types/order';
-import { colors, fontSize, radii, spacing } from '../theme';
+import { useSettingsStore } from '../store/settings.store';
+import { colors, fontSize, getFontSize, radii, spacing } from '../theme';
 import { Input } from './Input';
 
 interface CartListProps {
@@ -9,15 +10,19 @@ interface CartListProps {
   mode: Mode;
   pairingErrors: string[];
   pairingWarnings: string[];
-  editingId: string | null;
-  editQty: string;
-  editPrice: string;
-  onOpenEdit: (item: CartItem) => void;
-  onCancelEdit: () => void;
-  onSaveEdit: (itemId: string) => void;
-  onRemoveItem: (id: string) => void;
-  onEditQtyChange: (value: string) => void;
-  onEditPriceChange: (value: string) => void;
+  // Read-only mode (used by OrderReviewModal) hides all edit/remove actions
+  // and shows every group fully expanded — nothing else about the layout
+  // changes, so the review screen looks like the cart it's confirming.
+  readOnly?: boolean;
+  editingId?: string | null;
+  editQty?: string;
+  editPrice?: string;
+  onOpenEdit?: (item: CartItem) => void;
+  onCancelEdit?: () => void;
+  onSaveEdit?: (itemId: string) => void;
+  onRemoveItem?: (id: string) => void;
+  onEditQtyChange?: (value: string) => void;
+  onEditPriceChange?: (value: string) => void;
 }
 
 interface ProductGroup {
@@ -69,9 +74,10 @@ export function CartList({
   mode,
   pairingErrors,
   pairingWarnings,
-  editingId,
-  editQty,
-  editPrice,
+  readOnly = false,
+  editingId = null,
+  editQty = '',
+  editPrice = '',
   onOpenEdit,
   onCancelEdit,
   onSaveEdit,
@@ -81,6 +87,8 @@ export function CartList({
 }: CartListProps) {
   const groups = groupCart(cart);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const fontScale = useSettingsStore((s) => s.fontScale);
+  const fs = getFontSize(fontScale);
 
   // Auto-expand the group containing the item currently being edited,
   // otherwise its edit panel would be hidden behind a collapsed header.
@@ -118,27 +126,28 @@ export function CartList({
       )}
 
       {groups.map((group) => {
-        const isExpanded = !!expanded[group.productId] || group.items.length === 1;
+        const isExpanded = readOnly || !!expanded[group.productId] || group.items.length === 1;
+        const canToggle = !readOnly && group.items.length > 1;
 
         return (
           <View key={group.productId} style={styles.groupCard}>
             <TouchableOpacity
               style={styles.groupHeader}
-              onPress={() => group.items.length > 1 && toggleGroup(group.productId)}
-              activeOpacity={group.items.length > 1 ? 0.7 : 1}
+              onPress={() => canToggle && toggleGroup(group.productId)}
+              activeOpacity={canToggle ? 0.7 : 1}
             >
-              {group.items.length > 1 && (
+              {canToggle && (
                 <Text style={styles.groupChevron}>{isExpanded ? '▾' : '▸'}</Text>
               )}
               <View style={styles.groupInfo}>
-                <Text style={styles.groupName}>{group.productName}</Text>
-                <Text style={styles.groupMeta}>
+                <Text style={[styles.groupName, { fontSize: fs.bodyLg }]}>{group.productName}</Text>
+                <Text style={[styles.groupMeta, { fontSize: fs.body }]}>
                   {group.items.length > 1
                     ? `Sizes ${group.sizeLabel} · ${group.items.length} sizes · ${group.totalQty} pairs`
                     : `Size ${group.sizeLabel} · ${group.totalQty} pairs`}
                 </Text>
               </View>
-              <Text style={styles.groupTotal}>KES {group.totalPrice.toLocaleString()}</Text>
+              <Text style={[styles.groupTotal, { fontSize: fs.bodyLg }]}>KES {group.totalPrice.toLocaleString()}</Text>
             </TouchableOpacity>
 
             {isExpanded && (
@@ -156,36 +165,38 @@ export function CartList({
                           <Text style={styles.cartRowIndexText}>{index + 1}</Text>
                         </View>
                         <View style={styles.cartRowInfo}>
-                          <Text style={styles.cartRowSku}>
+                          <Text style={[styles.cartRowSku, { fontSize: fs.label }]}>
                             {item.variant.sku} · size {item.variant.size}
                           </Text>
-                          <Text style={styles.cartRowMeta}>
+                          <Text style={[styles.cartRowMeta, { fontSize: fs.body }]}>
                             {item.quantity} × KES {item.selectedPrice.toLocaleString()}
                           </Text>
                         </View>
                         <View style={styles.cartRowRight}>
-                          <Text style={styles.cartRowTotal}>KES {item.total.toLocaleString()}</Text>
-                          <View style={styles.cartRowActions}>
-                            {isEditing ? (
-                              <TouchableOpacity onPress={onCancelEdit} hitSlop={6}>
-                                <Text style={styles.actionCancel}>Cancel</Text>
-                              </TouchableOpacity>
-                            ) : (
-                              <>
-                                <TouchableOpacity onPress={() => onOpenEdit(item)} hitSlop={6}>
-                                  <Text style={styles.actionEdit}>Edit</Text>
+                          <Text style={[styles.cartRowTotal, { fontSize: fs.bodyLg }]}>KES {item.total.toLocaleString()}</Text>
+                          {!readOnly && (
+                            <View style={styles.cartRowActions}>
+                              {isEditing ? (
+                                <TouchableOpacity onPress={onCancelEdit} hitSlop={6}>
+                                  <Text style={styles.actionCancel}>Cancel</Text>
                                 </TouchableOpacity>
-                                <Text style={styles.actionDivider}>·</Text>
-                                <TouchableOpacity onPress={() => onRemoveItem(item.id)} hitSlop={6}>
-                                  <Text style={styles.actionRemove}>Remove</Text>
-                                </TouchableOpacity>
-                              </>
-                            )}
-                          </View>
+                              ) : (
+                                <>
+                                  <TouchableOpacity onPress={() => onOpenEdit?.(item)} hitSlop={6}>
+                                    <Text style={styles.actionEdit}>Edit</Text>
+                                  </TouchableOpacity>
+                                  <Text style={styles.actionDivider}>·</Text>
+                                  <TouchableOpacity onPress={() => onRemoveItem?.(item.id)} hitSlop={6}>
+                                    <Text style={styles.actionRemove}>Remove</Text>
+                                  </TouchableOpacity>
+                                </>
+                              )}
+                            </View>
+                          )}
                         </View>
                       </View>
 
-                      {isEditing && (
+                      {!readOnly && isEditing && (
                         <View style={styles.editPanel}>
                           <View style={styles.editPanelDivider} />
                           <Text style={styles.editPanelTitle}>Edit item</Text>
@@ -224,7 +235,7 @@ export function CartList({
                             <TouchableOpacity style={styles.editDiscardBtn} onPress={onCancelEdit}>
                               <Text style={styles.editDiscardText}>Discard</Text>
                             </TouchableOpacity>
-                            <TouchableOpacity style={styles.editSaveBtn} onPress={() => onSaveEdit(item.id)}>
+                            <TouchableOpacity style={styles.editSaveBtn} onPress={() => onSaveEdit?.(item.id)}>
                               <Text style={styles.editSaveText}>Save changes</Text>
                             </TouchableOpacity>
                           </View>

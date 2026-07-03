@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -17,6 +16,7 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { CartList } from '../components/CartList';
 import { Input } from '../components/Input';
+import { OrderReviewModal } from '../components/OrderReviewModal';
 import { OrderSummary } from '../components/OrderSummary';
 import { SearchPanel } from '../components/SearchPanel';
 import { SizeQuantityGrid } from '../components/SizeQuantityGrid';
@@ -24,12 +24,16 @@ import { useNetwork } from '../hooks/useNetwork';
 import { useSocket } from '../hooks/useSocket';
 import { AxiosError } from 'axios';
 import { api } from '../services/api';
+import { showAlert, showToast } from '../services/alert.service';
 import {
   BasketItem,
   getShelfLocationId,
+  getShelfStock,
   ProductResult,
   ProductVariant,
   searchProducts,
+  StockLevel,
+  stockLevelFor,
   validateWholesaleBasket,
 } from '../services/employee.service';
 import {
@@ -39,8 +43,12 @@ import {
 } from '../services/order-queue.service';
 import { OrderStatusPayload } from '../services/order-status.types';
 import { useAuthStore } from '../store/auth.store';
-import { colors, fontSize, radii, spacing } from '../theme';
+import { useCartDraftStore } from '../store/cart-draft.store';
+import { useSettingsStore } from '../store/settings.store';
+import { colors, fontSize, getAccent, radii, spacing } from '../theme';
 import { CartItem, Mode } from '../types/order';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../app';
 
 const KIOSK_ADMIN_PIN = '1234';
 
@@ -80,11 +88,17 @@ interface SentOrder {
   queued?: boolean;
 }
 
-export function CalculatorScreen() {
+type Props = NativeStackScreenProps<RootStackParamList, 'Calculator'>;
+
+export function CalculatorScreen({ navigation }: Props) {
   const { branchId, employeeId, employeeName, kioskMode, clear } = useAuthStore();
   const { isOnline } = useNetwork();
+  const accentTheme = useSettingsStore((s) => s.accentTheme);
+  const accent = getAccent(accentTheme);
 
-  const [mode, setMode] = useState<Mode>('WHOLESALE');
+  // Cart, mode, and notes are persisted (MMKV) so an app crash/kill never
+  // silently loses an in-progress order — see cart-draft.store.ts.
+  const { cart, mode, notes, setCart, setMode, setNotes, clearDraft } = useCartDraftStore();
 
   // Search
   const [query, setQuery] = useState('');
@@ -97,6 +111,9 @@ export function CalculatorScreen() {
   const [staged, setStaged] = useState<ProductResult | null>(null);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [customPrice, setCustomPrice] = useState('');
+  // Advisory stock dots — refetched fresh each time a product is staged
+  // (not polled) since real enforcement stays server-side at order time.
+  const [stockByVariant, setStockByVariant] = useState<Record<string, StockLevel>>({});
 
   // Pairing validation state
   const [pairingErrors, setPairingErrors] = useState<string[]>([]);
@@ -104,11 +121,9 @@ export function CalculatorScreen() {
   const [validatingPairing, setValidatingPairing] = useState(false);
 
   // Order notes
-  const [notes, setNotes] = useState('');
   const [showNotes, setShowNotes] = useState(false);
 
   // Cart
-  const [cart, setCart] = useState<CartItem[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editQty, setEditQty] = useState('');
   const [editPrice, setEditPrice] = useState('');
@@ -117,6 +132,7 @@ export function CalculatorScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [pendingCount, setPendingCount] = useState(getPendingCount());
   const [sentOrder, setSentOrder] = useState<SentOrder | null>(null);
+  const [showReview, setShowReview] = useState(false);
 
   const [notification, setNotification] = useState<OrderNotification | null>(null);
 
@@ -144,10 +160,10 @@ export function CalculatorScreen() {
     startQueueListener((result) => {
       setPendingCount(getPendingCount());
       if (result.succeeded > 0) {
-        Alert.alert('Orders synced', `${result.succeeded} queued order${result.succeeded > 1 ? 's' : ''} sent to admin.`);
+        showToast(`${result.succeeded} queued order${result.succeeded > 1 ? 's' : ''} sent to admin.`, 'success');
       }
       if (result.rejected.length > 0) {
-        Alert.alert(
+        showAlert(
           'Queued order(s) could not be sent',
           result.rejected.map((r) => r.message).join('\n\n'),
         );
@@ -155,16 +171,33 @@ export function CalculatorScreen() {
     });
   }, []);
 
+  // Refresh the queued-count badge whenever this screen regains focus — the
+  // Queued Orders screen can resend/cancel entries while we're away.
+  useEffect(() => {
+    return navigation.addListener('focus', () => setPendingCount(getPendingCount()));
+  }, [navigation]);
+
+  // Restoring a non-empty draft on boot is silent otherwise — the employee
+  // would just see a pre-filled cart with no explanation of why.
+  useEffect(() => {
+    if (cart.length > 0) {
+      showToast(`Restored an in-progress order (${cart.length} item${cart.length > 1 ? 's' : ''})`, 'info');
+    }
+    // Intentionally runs once on mount only — this reports the state the
+    // draft was restored in, not every subsequent cart change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ── Mode switch ────────────────────────────────────────────────────────────
   function handleModeSwitch(next: Mode) {
     if (cart.length > 0) {
-      Alert.alert('Switch mode?', 'Changing mode will clear your current cart.', [
+      showAlert('Switch mode?', 'Changing mode will clear your current cart.', [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Switch', style: 'destructive',
           onPress: () => {
-            setMode(next); resetForm(); setCart([]);
-            setEditingId(null); setSentOrder(null); setNotes('');
+            setMode(next); resetForm(); clearDraft();
+            setEditingId(null); setSentOrder(null);
             setPairingErrors([]); setPairingWarnings([]);
           },
         },
@@ -204,6 +237,16 @@ export function CalculatorScreen() {
     setQuantities({});
     setCustomPrice('');
     setStaged(product);
+    setStockByVariant({});
+
+    if (branchId) {
+      getShelfStock(branchId).then((rows) => {
+        const variantIds = allVariantsOf(product).map((v) => v.id);
+        const map: Record<string, StockLevel> = {};
+        for (const id of variantIds) map[id] = stockLevelFor(id, rows);
+        setStockByVariant(map);
+      });
+    }
   }
 
   function handleChangeQuantity(variantId: string, value: string) {
@@ -229,11 +272,11 @@ export function CalculatorScreen() {
     if (!staged) return;
     const entries = getBatchEntries();
     if (entries.length === 0) {
-      Alert.alert('Enter quantities', 'Enter a quantity for at least one size.');
+      showAlert('Enter quantities', 'Enter a quantity for at least one size.');
       return;
     }
     if (mode === 'RETAIL' && !customPrice) {
-      Alert.alert('Price required', 'Enter a retail price before adding.');
+      showAlert('Price required', 'Enter a retail price before adding.');
       return;
     }
 
@@ -278,7 +321,7 @@ export function CalculatorScreen() {
 
   function handleSaveEdit(itemId: string) {
     const qty = parseInt(editQty, 10);
-    if (!qty || qty < 1) { Alert.alert('Invalid quantity', 'Quantity must be at least 1.'); return; }
+    if (!qty || qty < 1) { showAlert('Invalid quantity', 'Quantity must be at least 1.'); return; }
     Vibration.vibrate(40);
     setCart((prev) =>
       prev.map((item) => {
@@ -348,35 +391,29 @@ export function CalculatorScreen() {
   }
 
   // ── Submit ─────────────────────────────────────────────────────────────────
-  async function handleSubmit() {
+  // Validates, then opens the review modal — the actual network call happens
+  // in handleConfirmSubmit, triggered by the modal's "Confirm & send" button.
+  // Pairing warnings (previously a separate stacked Alert) now show inline
+  // in the review modal instead, so there's one confirmation step, not two.
+  async function handleOpenReview() {
     if (cart.length === 0) {
-      Alert.alert('Empty cart', 'Add at least one item before sending.');
+      showAlert('Empty cart', 'Add at least one item before sending.');
       return;
     }
 
     const pairingOk = await runPairingValidation(cart);
     if (!pairingOk) {
-      Alert.alert(
+      showAlert(
         'Pairing rule violation',
         'This order does not satisfy the pairing rule. Review the errors below and adjust the order.',
       );
       return;
     }
 
-    if (pairingWarnings.length > 0 && mode === 'WHOLESALE') {
-      const confirmed = await new Promise<boolean>((resolve) => {
-        Alert.alert(
-          'Pairing notice',
-          pairingWarnings.join('\n') + '\n\nProceed with this order?',
-          [
-            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-            { text: 'Proceed', onPress: () => resolve(true) },
-          ],
-        );
-      });
-      if (!confirmed) return;
-    }
+    setShowReview(true);
+  }
 
+  async function handleConfirmSubmit() {
     const orderPayload = {
       branchId,
       employeeId,
@@ -406,7 +443,7 @@ export function CalculatorScreen() {
         setPendingCount(getPendingCount());
         Vibration.vibrate([0, 60, 60, 60]);
         setSentOrder({ items: [...cart], total: grandTotal, mode, sentAt, queued: true });
-        setCart([]); resetForm(); setNotes(''); setEditingId(null);
+        clearDraft(); resetForm(); setEditingId(null);
         setPairingErrors([]); setPairingWarnings([]);
         return;
       }
@@ -414,7 +451,7 @@ export function CalculatorScreen() {
       await api.post('/orders', orderPayload);
       Vibration.vibrate([0, 80]);
       setSentOrder({ items: [...cart], total: grandTotal, mode, sentAt, queued: false });
-      setCart([]); resetForm(); setNotes(''); setEditingId(null);
+      clearDraft(); resetForm(); setEditingId(null);
       setPairingErrors([]); setPairingWarnings([]);
     } catch (err) {
       // Only queue for retry when the server was actually unreachable
@@ -427,11 +464,11 @@ export function CalculatorScreen() {
         setPendingCount(getPendingCount());
         Vibration.vibrate([0, 60, 60, 60]);
         setSentOrder({ items: [...cart], total: grandTotal, mode, sentAt, queued: true });
-        setCart([]); resetForm(); setNotes(''); setEditingId(null);
+        clearDraft(); resetForm(); setEditingId(null);
         setPairingErrors([]); setPairingWarnings([]);
       } else {
         const serverMessage = axiosErr.response.data?.message;
-        Alert.alert(
+        showAlert(
           'Order rejected',
           Array.isArray(serverMessage)
             ? serverMessage.join('\n')
@@ -440,6 +477,7 @@ export function CalculatorScreen() {
       }
     } finally {
       setSubmitting(false);
+      setShowReview(false);
     }
   }
 
@@ -456,7 +494,7 @@ export function CalculatorScreen() {
   }
 
   function handleLogout() {
-    Alert.alert('Logout', 'Are you sure you want to logout?', [
+    showAlert('Logout', 'Are you sure you want to logout?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Logout', style: 'destructive', onPress: clear },
     ]);
@@ -489,7 +527,7 @@ export function CalculatorScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.brand}>Oasis Staff</Text>
+          <Text style={[styles.brand, { color: accent.accent }]}>Oasis Staff</Text>
           <Text style={styles.employeeName}>{employeeName ?? 'Staff'}</Text>
         </View>
         <View style={styles.headerRight}>
@@ -499,12 +537,16 @@ export function CalculatorScreen() {
               {isOnline ? 'Live' : 'Offline'}
             </Text>
           </View>
-          {pendingCount > 0 && <Badge label={`${pendingCount} queued`} tone="amber" />}
+          {pendingCount > 0 && (
+            <TouchableOpacity onPress={() => navigation.navigate('QueuedOrders')}>
+              <Badge label={`${pendingCount} queued`} tone="amber" />
+            </TouchableOpacity>
+          )}
           <View style={styles.modeToggle}>
             {(['WHOLESALE', 'RETAIL'] as Mode[]).map((m) => (
               <TouchableOpacity
                 key={m}
-                style={[styles.modeBtn, mode === m && styles.modeBtnActive]}
+                style={[styles.modeBtn, mode === m && { backgroundColor: accent.accent }]}
                 onPress={() => handleModeSwitch(m)}
               >
                 <Text style={[styles.modeBtnText, mode === m && styles.modeBtnTextActive]}>
@@ -513,6 +555,9 @@ export function CalculatorScreen() {
               </TouchableOpacity>
             ))}
           </View>
+          <TouchableOpacity style={styles.gearBtn} onPress={() => navigation.navigate('Settings')}>
+            <Text style={styles.gearText}>⚙</Text>
+          </TouchableOpacity>
           <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
             <Text style={styles.logoutText}>Out</Text>
           </TouchableOpacity>
@@ -577,6 +622,7 @@ export function CalculatorScreen() {
               product={staged}
               quantities={quantities}
               onChangeQuantity={handleChangeQuantity}
+              stockByVariant={stockByVariant}
             />
 
             <View style={styles.stagedPriceRow}>
@@ -649,11 +695,22 @@ export function CalculatorScreen() {
           isOnline={isOnline}
           submitting={submitting}
           validatingPairing={validatingPairing}
-          onSubmit={handleSubmit}
+          onSubmit={handleOpenReview}
           sentOrder={sentOrder}
           onNewOrder={() => setSentOrder(null)}
         />
       </ScrollView>
+
+      <OrderReviewModal
+        visible={showReview}
+        cart={cart}
+        mode={mode}
+        notes={notes}
+        pairingWarnings={pairingWarnings}
+        submitting={submitting}
+        onConfirm={handleConfirmSubmit}
+        onCancel={() => setShowReview(false)}
+      />
 
       {/* Kiosk PIN modal */}
       <Modal visible={showKioskPin} transparent animationType="fade" onRequestClose={() => setShowKioskPin(false)}>
@@ -707,11 +764,12 @@ const styles = StyleSheet.create({
   netLabel: { fontSize: fontSize.caption - 2, fontWeight: '700' },
   modeToggle: { flexDirection: 'row', backgroundColor: colors.bg, borderRadius: radii.sm, padding: 3, borderWidth: 1, borderColor: colors.border },
   modeBtn: { paddingHorizontal: spacing.sm + 2, paddingVertical: 5, borderRadius: radii.sm - 2 },
-  modeBtnActive: { backgroundColor: colors.accent },
   modeBtnText: { color: colors.textDim, fontSize: fontSize.caption - 1, fontWeight: '700' },
   modeBtnTextActive: { color: colors.white },
   logoutBtn: { backgroundColor: colors.surfaceHigh, paddingHorizontal: spacing.sm + 2, paddingVertical: 6, borderRadius: radii.sm - 1, borderWidth: 1, borderColor: colors.border },
   logoutText: { color: colors.red, fontSize: fontSize.caption, fontWeight: '700' },
+  gearBtn: { backgroundColor: colors.surfaceHigh, width: 30, height: 30, borderRadius: radii.sm - 1, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  gearText: { color: colors.textMid, fontSize: fontSize.bodyLg },
   kioskBanner: { backgroundColor: colors.amberDim, borderBottomWidth: 1, borderBottomColor: colors.amberBorder, paddingVertical: 9, alignItems: 'center' },
   kioskBannerText: { color: colors.amber, fontSize: fontSize.caption, fontWeight: '700' },
   notifBanner: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, gap: spacing.md - 2 },

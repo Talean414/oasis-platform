@@ -192,15 +192,19 @@ export class OrdersService {
 
   async getOrders(params: {
     branchId?: string;
+    employeeId?: string;
     status?: OrderStatus;
+    since?: string;
     limit?: number;
     offset?: number;
   }) {
-    const { branchId, status, limit = 50, offset = 0 } = params;
+    const { branchId, employeeId, status, since, limit = 50, offset = 0 } = params;
 
     const where = {
       ...(branchId ? { branchId } : {}),
+      ...(employeeId ? { employeeId } : {}),
       ...(status ? { status } : {}),
+      ...(since ? { createdAt: { gte: new Date(since) } } : {}),
     };
 
     const [orders, total] = await Promise.all([

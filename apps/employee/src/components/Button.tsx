@@ -8,9 +8,11 @@ import {
   TouchableOpacityProps,
   ViewStyle,
 } from 'react-native';
-import { colors, radii, spacing, fontSize } from '../theme';
+import { useSettingsStore } from '../store/settings.store';
+import { colors, getAccent, radii, spacing, fontSize } from '../theme';
 
 type Variant = 'primary' | 'success' | 'successOutline' | 'outline' | 'danger';
+type StaticVariant = Exclude<Variant, 'primary'>;
 
 interface ButtonProps extends Omit<TouchableOpacityProps, 'style'> {
   title: string;
@@ -29,12 +31,21 @@ export function Button({
   style,
   ...rest
 }: ButtonProps) {
+  const accentTheme = useSettingsStore((s) => s.accentTheme);
   const isDisabled = disabled || loading;
+  const variantStyle =
+    variant === 'primary'
+      ? {
+          container: { backgroundColor: getAccent(accentTheme).accent },
+          text: { color: colors.white },
+        }
+      : variantStyles[variant as StaticVariant];
+
   return (
     <TouchableOpacity
       style={[
         styles.base,
-        variantStyles[variant].container,
+        variantStyle.container,
         fullWidth && styles.fullWidth,
         isDisabled && styles.disabled,
         style,
@@ -43,9 +54,9 @@ export function Button({
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator color={variantStyles[variant].text.color as string} />
+        <ActivityIndicator color={variantStyle.text.color as string} />
       ) : (
-        <Text style={[styles.text, variantStyles[variant].text]}>{title}</Text>
+        <Text style={[styles.text, variantStyle.text]}>{title}</Text>
       )}
     </TouchableOpacity>
   );
@@ -64,11 +75,7 @@ const styles = StyleSheet.create({
   text: { fontSize: fontSize.bodyLg, fontWeight: '700' },
 });
 
-const variantStyles: Record<Variant, { container: ViewStyle; text: TextStyle }> = {
-  primary: {
-    container: { backgroundColor: colors.accent },
-    text: { color: colors.white },
-  },
+const variantStyles: Record<StaticVariant, { container: ViewStyle; text: TextStyle }> = {
   success: {
     container: { backgroundColor: colors.green },
     text: { color: '#000' },

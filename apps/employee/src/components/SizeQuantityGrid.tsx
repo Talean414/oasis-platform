@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ProductResult, ProductVariant } from '../services/employee.service';
-import { colors, fontSize, radii, spacing } from '../theme';
+import { ProductResult, ProductVariant, StockLevel } from '../services/employee.service';
+import { useSettingsStore } from '../store/settings.store';
+import { colors, fontSize, getAccent, getFontSize, gridCellWidths, radii, spacing } from '../theme';
 import { Input } from './Input';
 
 interface SizeGroupLike {
@@ -14,7 +15,16 @@ interface SizeQuantityGridProps {
   product: ProductResult;
   quantities: Record<string, string>;
   onChangeQuantity: (variantId: string, value: string) => void;
+  // Advisory only — the real stock check happens server-side at order time.
+  // Absent entries (still loading, or no shelf row) render no dot.
+  stockByVariant?: Record<string, StockLevel>;
 }
+
+const stockDotColor: Record<StockLevel, string> = {
+  green: colors.green,
+  amber: colors.amber,
+  red: colors.red,
+};
 
 function sortBySize(variants: ProductVariant[]): ProductVariant[] {
   return [...variants].sort((a, b) => parseFloat(a.size) - parseFloat(b.size));
@@ -24,7 +34,13 @@ function sortBySize(variants: ProductVariant[]): ProductVariant[] {
 // screen, instead of selecting one size, typing a quantity, tapping "add",
 // and repeating per size — that loop is what made ordering across a size
 // run (e.g. 36-41) feel like N separate operations instead of one.
-export function SizeQuantityGrid({ product, quantities, onChangeQuantity }: SizeQuantityGridProps) {
+export function SizeQuantityGrid({ product, quantities, onChangeQuantity, stockByVariant }: SizeQuantityGridProps) {
+  const gridDensity = useSettingsStore((s) => s.gridDensity);
+  const accentTheme = useSettingsStore((s) => s.accentTheme);
+  const fontScale = useSettingsStore((s) => s.fontScale);
+  const cellWidth = gridCellWidths[gridDensity];
+  const accent = getAccent(accentTheme);
+  const fs = getFontSize(fontScale);
   const hasRealSizes = product.variants.some((v) => v.size !== 'DEFAULT');
 
   if (!hasRealSizes) {
@@ -49,9 +65,20 @@ export function SizeQuantityGrid({ product, quantities, onChangeQuantity }: Size
             {sortBySize(group.variants).map((v) => {
               const qty = quantities[v.id] ?? '';
               const active = !!qty && parseInt(qty, 10) > 0;
+              const stockLevel = stockByVariant?.[v.id];
               return (
-                <View key={v.id} style={[styles.sizeCard, active && styles.sizeCardActive]}>
-                  <Text style={[styles.sizeLabel, active && styles.sizeLabelActive]}>{v.size}</Text>
+                <View
+                  key={v.id}
+                  style={[
+                    styles.sizeCard,
+                    { width: cellWidth },
+                    active && { borderColor: accent.accentBorder, backgroundColor: accent.accentDim },
+                  ]}
+                >
+                  {stockLevel && (
+                    <View style={[styles.stockDot, { backgroundColor: stockDotColor[stockLevel] }]} />
+                  )}
+                  <Text style={[styles.sizeLabel, { fontSize: fs.bodyLg }, active && { color: accent.accent }]}>{v.size}</Text>
                   <Input
                     size="sm"
                     style={styles.qtyInput}
@@ -81,7 +108,6 @@ const styles = StyleSheet.create({
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   sizeCard: {
-    width: 68,
     borderRadius: radii.md,
     backgroundColor: colors.surfaceHigh,
     borderWidth: 1,
@@ -90,9 +116,15 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: 6,
   },
-  sizeCardActive: { borderColor: colors.accentBorder, backgroundColor: colors.accentDim },
+  stockDot: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
   sizeLabel: { color: colors.textMid, fontSize: fontSize.bodyLg, fontWeight: '700' },
-  sizeLabelActive: { color: colors.accent },
   qtyInput: {
     width: 48,
     textAlign: 'center',

@@ -9,6 +9,7 @@ interface JwtPayload {
   sub?: string;
   branchId?: string;
   role?: string;
+  exp?: number; // seconds since epoch, per JWT spec
 }
 
 export interface AuthState {
@@ -16,6 +17,7 @@ export interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
   sessionId: string | null;
+  tokenExpiresAt: number | null; // ms since epoch — when the access token expires
 
   // User identity
   userId: string | null;
@@ -70,6 +72,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   accessToken: storage.getString('accessToken') ?? null,
   refreshToken: storage.getString('refreshToken') ?? null,
   sessionId: storage.getString('sessionId') ?? null,
+  tokenExpiresAt: (() => {
+    const raw = storage.getString('tokenExpiresAt');
+    return raw ? Number(raw) : null;
+  })(),
 
   userId: storage.getString('userId') ?? null,
   branchId: storage.getString('branchId') ?? null,
@@ -88,8 +94,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     sessionId: string
   ) => {
     const payload = decodeJwtPayload(access);
+    const expiresAt = payload.exp ? payload.exp * 1000 : null;
 
-    // Persist
+    // Persist — done synchronously, immediately upon receiving the refresh
+    // response, so an app kill right after this call can never lose a
+    // rotated token: MMKV writes land before any other async work resumes.
     storage.set('accessToken', access);
     storage.set('refreshToken', refresh);
     storage.set('sessionId', sessionId);
@@ -100,12 +109,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       payload.branchId?.trim() ?? '',
     );
     storage.set('role', payload.role ?? '');
+    storage.set('tokenExpiresAt', expiresAt ? String(expiresAt) : '');
 
     // Update state
     set({
       accessToken: access,
       refreshToken: refresh,
       sessionId,
+      tokenExpiresAt: expiresAt,
 
       userId: payload.sub ?? null,
       branchId: payload.branchId?.trim() ?? null,
@@ -152,6 +163,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       accessToken: null,
       refreshToken: null,
       sessionId: null,
+      tokenExpiresAt: null,
 
       userId: null,
       branchId: null,

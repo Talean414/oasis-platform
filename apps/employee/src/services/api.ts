@@ -29,20 +29,63 @@ export const api = axios.create({
   },
 });
 
-// Interceptor helper variables
-let isRefreshing = false;
-let failedQueue: any[] = [];
+// ── Token refresh: retried on transient network failure, deduplicated so a
+// reactive (401-triggered) refresh and a proactive (pre-expiry) refresh never
+// race each other into rotating the refresh token twice concurrently. ─────────
 
-const processQueue = (error: any, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
+const REFRESH_RETRY_DELAYS_MS = [500, 1500, 4000];
+
+async function refreshWithRetry(
+  refreshToken: string,
+): Promise<{ accessToken: string; refreshToken: string; sessionId: string }> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= REFRESH_RETRY_DELAYS_MS.length; attempt++) {
+    try {
+      const { data } = await axios.post(`${BASE_URL}/auth/refresh`, { refreshToken });
+      return data;
+    } catch (err) {
+      lastErr = err;
+      const axiosErr = err as AxiosError;
+      // A response means the server actually looked at the refresh token and
+      // rejected it (expired/replayed) — retrying the same token won't help.
+      // Only retry when there's no response at all (network-level failure).
+      if (axiosErr.response || attempt === REFRESH_RETRY_DELAYS_MS.length) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_DELAYS_MS[attempt]));
     }
-  });
-  failedQueue = [];
-};
+  }
+  throw lastErr;
+}
+
+let refreshPromise: Promise<string> | null = null;
+
+// Exported so a proactive pre-expiry timer (app/index.tsx) can trigger the
+// exact same refresh path as the reactive 401 handler below, sharing the
+// in-flight promise so only one refresh is ever running at a time.
+export function performTokenRefresh(): Promise<string> {
+  if (refreshPromise) return refreshPromise;
+
+  const { refreshToken, setTokens, clear } = useAuthStore.getState();
+  if (!refreshToken) {
+    return Promise.reject(new Error('No refresh token available'));
+  }
+
+  refreshPromise = refreshWithRetry(refreshToken)
+    .then(({ accessToken, refreshToken: newRefresh, sessionId }) => {
+      setTokens(accessToken, newRefresh, sessionId);
+      return accessToken;
+    })
+    .catch((err) => {
+      clear();
+      throw err;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
+}
 
 // 1. Request Interceptor
 api.interceptors.request.use(
@@ -87,44 +130,14 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        failedQueue.push({ resolve, reject });
-      })
-        .then((token) => {
-          originalRequest.headers.Authorization = `Bearer ${token}`;
-          return api(originalRequest);
-        })
-        .catch((err) => Promise.reject(err));
-    }
-
     originalRequest._retry = true;
-    isRefreshing = true;
 
     try {
-      const { refreshToken, setTokens, clear } = useAuthStore.getState();
-      if (!refreshToken) {
-        throw new Error('No refresh token available');
-      }
-
-      const { data } = await axios.post(`${BASE_URL}/auth/refresh`, {
-        refreshToken,
-      });
-
-      const { accessToken, refreshToken: newRefresh, sessionId } = data;
-
-      setTokens(accessToken, newRefresh, sessionId);
-
-      processQueue(null, accessToken);
-
+      const accessToken = await performTokenRefresh();
       originalRequest.headers.Authorization = `Bearer ${accessToken}`;
       return api(originalRequest);
     } catch (refreshError) {
-      processQueue(refreshError, null);
-      useAuthStore.getState().clear();
       return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
     }
   }
 );

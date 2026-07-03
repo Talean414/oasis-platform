@@ -56,3 +56,45 @@ export const fontSize = {
   heading: 20,
   display: 26, // login brand mark
 } as const;
+
+// ── Settings-driven customization ───────────────────────────────────────────
+// The app stays dark-only (a kiosk used in one fixed lighting environment
+// doesn't need a light theme, and a real one would mean threading a
+// ThemeProvider through every screen). Accent color, text size, and grid
+// density are the personalization surface instead — small, static lookups
+// keyed by apps/employee/src/store/settings.store.ts's persisted choice.
+
+export type AccentTheme = 'indigo' | 'emerald' | 'rose' | 'amber';
+export type FontScale = 'small' | 'medium' | 'large';
+export type GridDensity = 'compact' | 'comfortable' | 'spacious';
+
+export const accentThemes: Record<AccentTheme, { accent: string; accentDim: string; accentBorder: string }> = {
+  indigo: { accent: '#4f46e5', accentDim: '#1e1b4b', accentBorder: '#312e81' },
+  emerald: { accent: '#10b981', accentDim: '#064e3b', accentBorder: '#065f46' },
+  rose: { accent: '#f43f5e', accentDim: '#4c0519', accentBorder: '#9f1239' },
+  amber: { accent: '#f59e0b', accentDim: '#451a03', accentBorder: '#92400e' },
+};
+
+export function getAccent(theme: AccentTheme) {
+  return accentThemes[theme];
+}
+
+const fontScaleMultipliers: Record<FontScale, number> = {
+  small: 0.9,
+  medium: 1,
+  large: 1.15,
+};
+
+export function getFontSize(scale: FontScale): typeof fontSize {
+  const m = fontScaleMultipliers[scale];
+  if (m === 1) return fontSize;
+  return Object.fromEntries(
+    Object.entries(fontSize).map(([key, value]) => [key, Math.round(value * m)]),
+  ) as typeof fontSize;
+}
+
+export const gridCellWidths: Record<GridDensity, number> = {
+  compact: 56,
+  comfortable: 68,
+  spacious: 84,
+};

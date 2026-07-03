@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Input } from '../components/Input';
+import { showAlert } from '../services/alert.service';
 import { login } from '../services/auth.service';
 import { colors, fontSize, spacing } from '../theme';
 
@@ -23,7 +23,7 @@ export function LoginScreen() {
 
   async function handleLogin() {
     if (!email || !password || !branchId) {
-      Alert.alert('Missing fields', 'Please fill in all fields.');
+      showAlert('Missing fields', 'Please fill in all fields.');
       return;
     }
 
@@ -34,7 +34,7 @@ export function LoginScreen() {
     } catch (err: any) {
       const message =
         err?.response?.data?.message ?? 'Login failed. Check your credentials.';
-      Alert.alert('Login failed', message);
+      showAlert('Login failed', message);
     } finally {
       setLoading(false);
     }

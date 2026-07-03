@@ -46,6 +46,54 @@ export function clearQueue() {
   storage.delete(QUEUE_KEY);
 }
 
+// ── Queue management (view/edit/resend/cancel individual orders) ──────────────
+
+export function getQueue(): QueuedOrder[] {
+  return readQueue();
+}
+
+// A queued payload is a flat snapshot (ids/names/prices as sent to the
+// server), not a reconstructible cart — this only patches that snapshot
+// in place (qty/price/item removal), it never re-runs pairing validation.
+export function updateQueuedOrder(id: string, payload: any): void {
+  const queue = readQueue();
+  const idx = queue.findIndex((q) => q.id === id);
+  if (idx === -1) return;
+  queue[idx] = { ...queue[idx], payload };
+  writeQueue(queue);
+}
+
+export function removeQueuedOrder(id: string): void {
+  writeQueue(readQueue().filter((q) => q.id !== id));
+}
+
+// Resend a single queued order on demand (as opposed to flushOrderQueue's
+// bulk retry-on-reconnect). Same success/reject rules as flushOrderQueue.
+export async function resendOne(id: string): Promise<{ success: boolean; message?: string }> {
+  const queue = readQueue();
+  const item = queue.find((q) => q.id === id);
+  if (!item) return { success: false, message: 'Order not found in queue.' };
+
+  try {
+    await api.post('/orders', item.payload);
+    writeQueue(queue.filter((q) => q.id !== id));
+    return { success: true };
+  } catch (err) {
+    const axiosErr = err as AxiosError<{ message?: string | string[] }>;
+    if (!axiosErr.response) {
+      return { success: false, message: 'Still no connection — try again shortly.' };
+    }
+    // A real rejection — drop it, same as flushOrderQueue, since retrying
+    // the identical payload will just fail the same way again.
+    const serverMessage = axiosErr.response.data?.message;
+    writeQueue(queue.filter((q) => q.id !== id));
+    return {
+      success: false,
+      message: Array.isArray(serverMessage) ? serverMessage.join('\n') : serverMessage ?? 'Order rejected by server.',
+    };
+  }
+}
+
 // ── Flush — called when network comes back online ─────────────────────────────
 // Returns { succeeded, failed } counts.
 

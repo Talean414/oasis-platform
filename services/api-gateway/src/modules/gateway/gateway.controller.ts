@@ -106,18 +106,37 @@ export class GatewayController {
   // ── Orders ────────────────────────────────────────────────────────────────
 
   @Get('orders')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async getOrders(
     @CurrentUser() user: AuthUser,
     @Query('branchId') branchId?: string,
+    @Query('employeeId') employeeId?: string,
     @Query('status') status?: string,
+    @Query('since') since?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
+    // An EMPLOYEE caller can only ever see their own order history — derive
+    // their employeeId from the authenticated user rather than trusting a
+    // client-supplied employeeId, so one employee can't query another's
+    // orders by editing the query string.
+    if (user.role === 'EMPLOYEE') {
+      const employee = await this.employeeProxy.getEmployeeByAuthUserId(user.userId);
+      return this.ordersProxy.getOrders({
+        branchId: user.branchId,
+        employeeId: employee.id,
+        status,
+        since,
+        limit: limit ? parseInt(limit, 10) : undefined,
+        offset: offset ? parseInt(offset, 10) : undefined,
+      });
+    }
+
     const effectiveBranchId = user.role === 'SUPER_ADMIN' ? branchId : user.branchId;
     return this.ordersProxy.getOrders({
       branchId: effectiveBranchId,
       status,
+      since,
       limit: limit ? parseInt(limit, 10) : undefined,
       offset: offset ? parseInt(offset, 10) : undefined,
     });

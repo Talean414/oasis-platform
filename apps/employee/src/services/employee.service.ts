@@ -108,26 +108,114 @@ export async function validateWholesaleBasket(
 }
 
 // ─────────────────────────────────────────────
-// SHELF LOCATION
+// ORDER HISTORY (this employee's own orders only — server enforces the
+// employeeId scoping from the JWT, see api-gateway's GatewayController)
 // ─────────────────────────────────────────────
 
-// Resolves the SHELF StockLocation UUID for a branch.
-// Cached after first call — this doesn't change at runtime.
+export interface OrderHistoryItem {
+  id: string;
+  orderType: 'WHOLESALE' | 'RETAIL';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'ON_HOLD';
+  total: string; // decimal as string from the API
+  notes: string | null;
+  createdAt: string;
+  items: {
+    id: string;
+    productName: string;
+    size: string | null;
+    quantity: number;
+    selectedPrice: string;
+    total: string;
+  }[];
+}
+
+export async function fetchMyOrders(params: {
+  status?: OrderHistoryItem['status'];
+  since?: string;
+  limit?: number;
+  offset?: number;
+} = {}): Promise<{ orders: OrderHistoryItem[]; total: number }> {
+  const { data } = await api.get('/orders', { params });
+  return data;
+}
+
+export interface ShiftSummary {
+  count: number;
+  totalKes: number;
+  wholesaleTotal: number;
+  retailTotal: number;
+}
+
+// Excludes rejected/cancelled orders — a running total should reflect sales
+// that actually stand, not ones the admin turned down.
+export function summarizeOrders(orders: OrderHistoryItem[]): ShiftSummary {
+  const counted = orders.filter((o) => o.status !== 'REJECTED' && o.status !== 'CANCELLED');
+  return {
+    count: counted.length,
+    totalKes: counted.reduce((sum, o) => sum + Number(o.total), 0),
+    wholesaleTotal: counted
+      .filter((o) => o.orderType === 'WHOLESALE')
+      .reduce((sum, o) => sum + Number(o.total), 0),
+    retailTotal: counted
+      .filter((o) => o.orderType === 'RETAIL')
+      .reduce((sum, o) => sum + Number(o.total), 0),
+  };
+}
+
+// ─────────────────────────────────────────────
+// SHELF STOCK (also resolves the SHELF StockLocation UUID for a branch —
+// one endpoint serves both the pairing-validation location lookup and the
+// per-size stock availability dots in SizeQuantityGrid)
+// ─────────────────────────────────────────────
+
+export interface ShelfStockRow {
+  variantId: string;
+  pairCount: number;
+  reservedPairs: number;
+  lowStockThreshold: number;
+  locationId: string;
+}
+
+export type StockLevel = 'red' | 'amber' | 'green';
+
+// locationId doesn't change at runtime, so it's safe to cache once resolved —
+// but the stock counts themselves are refetched fresh on every call (no
+// caching) since they change during a shift as other sales happen.
 const locationCache = new Map<string, string>();
+
+export async function getShelfStock(branchId: string): Promise<ShelfStockRow[]> {
+  try {
+    const { data } = await api.get(`/inventory/${branchId}`);
+    const rows: ShelfStockRow[] = Array.isArray(data)
+      ? data.map((row: any) => ({
+          variantId: row.variantId,
+          pairCount: row.pairCount,
+          reservedPairs: row.reservedPairs,
+          lowStockThreshold: row.lowStockThreshold,
+          locationId: row.locationId,
+        }))
+      : [];
+    if (rows.length > 0) locationCache.set(branchId, rows[0].locationId);
+    return rows;
+  } catch {
+    return [];
+  }
+}
 
 export async function getShelfLocationId(branchId: string): Promise<string | null> {
   if (locationCache.has(branchId)) return locationCache.get(branchId)!;
-  try {
-    const { data } = await api.get(`/inventory/${branchId}`);
-    // The shelf stock response doesn't directly give us the locationId,
-    // so we read it from the first item returned.
-    const items: Array<{ locationId: string }> = Array.isArray(data) ? data : [];
-    if (items.length > 0) {
-      locationCache.set(branchId, items[0].locationId);
-      return items[0].locationId;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  const rows = await getShelfStock(branchId);
+  return rows.length > 0 ? rows[0].locationId : null;
+}
+
+// Mirrors the same available <= lowStockThreshold comparison used
+// server-side in inventory-service for low-stock alerts, so the employee-app
+// dot and admin low-stock alerts always agree.
+export function stockLevelFor(variantId: string, rows: ShelfStockRow[]): StockLevel {
+  const row = rows.find((r) => r.variantId === variantId);
+  if (!row) return 'red';
+  const available = row.pairCount - row.reservedPairs;
+  if (available <= 0) return 'red';
+  if (available <= row.lowStockThreshold) return 'amber';
+  return 'green';
 }
