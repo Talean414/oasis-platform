@@ -1,3 +1,4 @@
+import { AxiosError } from 'axios';
 import NetInfo from '@react-native-community/netinfo';
 import { MMKV } from 'react-native-mmkv';
 import { api } from './api';
@@ -51,12 +52,14 @@ export function clearQueue() {
 export async function flushOrderQueue(): Promise<{
   succeeded: number;
   failed: number;
+  rejected: { id: string; message: string }[];
 }> {
   const queue = readQueue();
-  if (queue.length === 0) return { succeeded: 0, failed: 0 };
+  if (queue.length === 0) return { succeeded: 0, failed: 0, rejected: [] };
 
   let succeeded = 0;
   let failed = 0;
+  const rejected: { id: string; message: string }[] = [];
   const remaining: QueuedOrder[] = [];
 
   for (const item of queue) {
@@ -64,18 +67,32 @@ export async function flushOrderQueue(): Promise<{
       await api.post('/orders', item.payload);
       succeeded++;
       // Discard on success — do not keep in queue
-    } catch {
-      failed++;
-      // Keep in queue with incremented attempt count
-      // Drop after 5 attempts to avoid infinite loops
-      if (item.attempts < 4) {
-        remaining.push({ ...item, attempts: item.attempts + 1 });
+    } catch (err) {
+      // Only a true connectivity failure (no response) belongs back in the
+      // queue for a later retry. A response means the server actually
+      // looked at the order and rejected it — retrying the same payload
+      // will just fail the same way, so drop it and tell the cashier why
+      // instead of silently discarding it after N attempts.
+      const axiosErr = err as AxiosError<{ message?: string | string[] }>;
+      if (!axiosErr.response) {
+        failed++;
+        if (item.attempts < 4) {
+          remaining.push({ ...item, attempts: item.attempts + 1 });
+        } else {
+          rejected.push({ id: item.id, message: 'Gave up after 5 attempts — could not reach the server.' });
+        }
+      } else {
+        const serverMessage = axiosErr.response.data?.message;
+        rejected.push({
+          id: item.id,
+          message: Array.isArray(serverMessage) ? serverMessage.join('\n') : serverMessage ?? 'Order rejected by server.',
+        });
       }
     }
   }
 
   writeQueue(remaining);
-  return { succeeded, failed };
+  return { succeeded, failed, rejected };
 }
 
 // ── Network listener — auto-flush when online ─────────────────────────────────
@@ -84,7 +101,7 @@ export async function flushOrderQueue(): Promise<{
 let listenerActive = false;
 
 export function startQueueListener(
-  onFlush?: (result: { succeeded: number; failed: number }) => void,
+  onFlush?: (result: { succeeded: number; failed: number; rejected: { id: string; message: string }[] }) => void,
 ) {
   if (listenerActive) return;
   listenerActive = true;
@@ -92,7 +109,7 @@ export function startQueueListener(
   NetInfo.addEventListener((state) => {
     if (state.isConnected && state.isInternetReachable) {
       flushOrderQueue().then((result) => {
-        if (result.succeeded > 0 || result.failed > 0) {
+        if (result.succeeded > 0 || result.failed > 0 || result.rejected.length > 0) {
           onFlush?.(result);
         }
       });

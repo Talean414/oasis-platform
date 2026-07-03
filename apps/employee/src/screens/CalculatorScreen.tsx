@@ -22,6 +22,7 @@ import { SearchPanel } from '../components/SearchPanel';
 import { SizeQuantityGrid } from '../components/SizeQuantityGrid';
 import { useNetwork } from '../hooks/useNetwork';
 import { useSocket } from '../hooks/useSocket';
+import { AxiosError } from 'axios';
 import { api } from '../services/api';
 import {
   BasketItem,
@@ -144,6 +145,12 @@ export function CalculatorScreen() {
       setPendingCount(getPendingCount());
       if (result.succeeded > 0) {
         Alert.alert('Orders synced', `${result.succeeded} queued order${result.succeeded > 1 ? 's' : ''} sent to admin.`);
+      }
+      if (result.rejected.length > 0) {
+        Alert.alert(
+          'Queued order(s) could not be sent',
+          result.rejected.map((r) => r.message).join('\n\n'),
+        );
       }
     });
   }, []);
@@ -409,13 +416,28 @@ export function CalculatorScreen() {
       setSentOrder({ items: [...cart], total: grandTotal, mode, sentAt, queued: false });
       setCart([]); resetForm(); setNotes(''); setEditingId(null);
       setPairingErrors([]); setPairingWarnings([]);
-    } catch {
-      enqueueOrder(orderPayload);
-      setPendingCount(getPendingCount());
-      Vibration.vibrate([0, 60, 60, 60]);
-      setSentOrder({ items: [...cart], total: grandTotal, mode, sentAt, queued: true });
-      setCart([]); resetForm(); setNotes(''); setEditingId(null);
-      setPairingErrors([]); setPairingWarnings([]);
+    } catch (err) {
+      // Only queue for retry when the server was actually unreachable
+      // (no response came back). A response — even an error one — means
+      // the server rejected the order for a real reason, so surface it
+      // instead of silently queuing something that will never succeed.
+      const axiosErr = err as AxiosError<{ message?: string | string[] }>;
+      if (!axiosErr.response) {
+        enqueueOrder(orderPayload);
+        setPendingCount(getPendingCount());
+        Vibration.vibrate([0, 60, 60, 60]);
+        setSentOrder({ items: [...cart], total: grandTotal, mode, sentAt, queued: true });
+        setCart([]); resetForm(); setNotes(''); setEditingId(null);
+        setPairingErrors([]); setPairingWarnings([]);
+      } else {
+        const serverMessage = axiosErr.response.data?.message;
+        Alert.alert(
+          'Order rejected',
+          Array.isArray(serverMessage)
+            ? serverMessage.join('\n')
+            : serverMessage ?? 'The server rejected this order. Review the cart and try again.',
+        );
+      }
     } finally {
       setSubmitting(false);
     }
