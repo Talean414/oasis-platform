@@ -15,9 +15,6 @@ export async function fetchMyProfile(): Promise<EmployeeProfile> {
 }
 
 export async function bootstrapEmployeeProfile() {
-  const { accessToken, employeeId } = useAuthStore.getState();
-  console.log('ACCESS TOKEN:', accessToken);
-  console.log('EMPLOYEE ID:', employeeId);
   const profile = await fetchMyProfile();
   const fullName = `${profile.firstName} ${profile.lastName}`;
   useAuthStore.getState().setEmployeeProfile(profile.id, fullName);

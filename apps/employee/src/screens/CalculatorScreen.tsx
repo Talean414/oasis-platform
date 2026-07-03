@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Modal,
@@ -9,11 +8,18 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   Vibration,
   View,
 } from 'react-native';
+import { Badge } from '../components/Badge';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { CartList } from '../components/CartList';
+import { Input } from '../components/Input';
+import { OrderSummary } from '../components/OrderSummary';
+import { SearchPanel } from '../components/SearchPanel';
+import { SizeQuantityGrid } from '../components/SizeQuantityGrid';
 import { useNetwork } from '../hooks/useNetwork';
 import { useSocket } from '../hooks/useSocket';
 import { api } from '../services/api';
@@ -32,36 +38,30 @@ import {
 } from '../services/order-queue.service';
 import { OrderStatusPayload } from '../services/order-status.types';
 import { useAuthStore } from '../store/auth.store';
+import { colors, fontSize, radii, spacing } from '../theme';
+import { CartItem, Mode } from '../types/order';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+const KIOSK_ADMIN_PIN = '1234';
 
-type Mode = 'WHOLESALE' | 'RETAIL';
-
-interface CartItem {
-  id: string;
-  product: ProductResult;
-  variant: ProductVariant;         // the specific size selected
-  wholesalePrice: number;
-  retailPrice: number | null;
-  selectedPrice: number;
-  quantity: number;
-  total: number;
-}
-
-interface StagedProduct {
-  product: ProductResult;
-  selectedVariant: ProductVariant | null;
+function uid() {
+  return Math.random().toString(36).slice(2, 9);
 }
 
 // Prices live per size-group (on each variant) — fall back to the product's
-// first real variant for display before a specific size is chosen.
+// first real variant for a representative display price.
 function representativeVariant(product: ProductResult): ProductVariant | null {
   return product.variants.find((v) => v.size !== 'DEFAULT') ?? product.variants[0] ?? null;
 }
 
-function displayWholesalePrice(staged: StagedProduct): number {
-  const variant = staged.selectedVariant ?? representativeVariant(staged.product);
+function displayWholesalePrice(product: ProductResult): number {
+  const variant = representativeVariant(product);
   return variant ? Number(variant.wholesalePrice) : 0;
+}
+
+function allVariantsOf(product: ProductResult): ProductVariant[] {
+  return product.sizeGroups.length > 0
+    ? product.sizeGroups.flatMap((g) => g.variants)
+    : product.variants;
 }
 
 interface OrderNotification {
@@ -71,13 +71,13 @@ interface OrderNotification {
   seenAt: string;
 }
 
-function uid() {
-  return Math.random().toString(36).slice(2, 9);
+interface SentOrder {
+  items: CartItem[];
+  total: number;
+  mode: Mode;
+  sentAt: string;
+  queued?: boolean;
 }
-
-const KIOSK_ADMIN_PIN = '1234';
-
-// ─── Component ────────────────────────────────────────────────────────────────
 
 export function CalculatorScreen() {
   const { branchId, employeeId, employeeName, kioskMode, clear } = useAuthStore();
@@ -90,9 +90,11 @@ export function CalculatorScreen() {
   const [results, setResults] = useState<ProductResult[]>([]);
   const [searching, setSearching] = useState(false);
 
-  // Staged item — now includes size selection step
-  const [staged, setStaged] = useState<StagedProduct | null>(null);
-  const [quantity, setQuantity] = useState('');
+  // Staged product — quantities is a per-variant map so an employee can
+  // enter several sizes at once instead of selecting one size, adding it,
+  // and repeating per size.
+  const [staged, setStaged] = useState<ProductResult | null>(null);
+  const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [customPrice, setCustomPrice] = useState('');
 
   // Pairing validation state
@@ -113,13 +115,7 @@ export function CalculatorScreen() {
   // Submission
   const [submitting, setSubmitting] = useState(false);
   const [pendingCount, setPendingCount] = useState(getPendingCount());
-  const [sentOrder, setSentOrder] = useState<{
-    items: CartItem[];
-    total: number;
-    mode: Mode;
-    sentAt: string;
-    queued?: boolean;
-  } | null>(null);
+  const [sentOrder, setSentOrder] = useState<SentOrder | null>(null);
 
   const [notification, setNotification] = useState<OrderNotification | null>(null);
 
@@ -129,7 +125,6 @@ export function CalculatorScreen() {
   const [pinError, setPinError] = useState(false);
 
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const quantityRef = useRef<TextInput>(null);
 
   // ── Socket ────────────────────────────────────────────────────────────────
   const handleOrderStatus = useCallback((payload: OrderStatusPayload) => {
@@ -195,86 +190,76 @@ export function CalculatorScreen() {
     }, 350);
   }, []);
 
-  // ── Select product (step 1 — pick the shoe) ────────────────────────────────
+  // ── Select product ──────────────────────────────────────────────────────────
   function handleSelectProduct(product: ProductResult) {
     setResults([]);
     setQuery(product.name);
-    setQuantity('');
+    setQuantities({});
     setCustomPrice('');
-    // Prices already came back with the search results (per size-group,
-    // on each variant) — no separate pricing lookup needed.
-    setStaged({ product, selectedVariant: null });
+    setStaged(product);
   }
 
-  // ── Select size (step 2 — pick the variant) ────────────────────────────────
-  function handleSelectVariant(variant: ProductVariant) {
-    setStaged((prev) => prev ? { ...prev, selectedVariant: variant } : prev);
-    setTimeout(() => quantityRef.current?.focus(), 100);
+  function handleChangeQuantity(variantId: string, value: string) {
+    setQuantities((prev) => ({ ...prev, [variantId]: value }));
   }
 
-  function resolvedPrice(): number {
-    if (!staged) return 0;
-    const wholesale = displayWholesalePrice(staged);
-    if (mode === 'WHOLESALE') return wholesale;
-    return customPrice ? parseFloat(customPrice) : wholesale;
+  function getBatchEntries(): { variant: ProductVariant; qty: number }[] {
+    if (!staged) return [];
+    return allVariantsOf(staged)
+      .map((v) => ({ variant: v, qty: parseInt(quantities[v.id] ?? '0', 10) || 0 }))
+      .filter((e) => e.qty > 0);
   }
 
-  // ── Add to cart ────────────────────────────────────────────────────────────
-  function handleAddToCart() {
+  function resetForm() {
+    setQuery(''); setResults([]); setStaged(null);
+    setQuantities({}); setCustomPrice('');
+  }
+
+  // ── Add batch to cart ────────────────────────────────────────────────────────
+  // Commits every size with a quantity entered as its own cart line, in one
+  // action, then clears the form so the next product can be searched right away.
+  function handleAddBatchToCart() {
     if (!staged) return;
-
-    if (!staged.selectedVariant) {
-      Alert.alert('Select a size', 'Please select a size before adding to the order.');
+    const entries = getBatchEntries();
+    if (entries.length === 0) {
+      Alert.alert('Enter quantities', 'Enter a quantity for at least one size.');
       return;
     }
-
-    const qty = parseInt(quantity, 10);
-    if (!qty || qty < 1) {
-      Alert.alert('Quantity required', 'Enter a quantity before adding.');
-      return;
-    }
-
     if (mode === 'RETAIL' && !customPrice) {
       Alert.alert('Price required', 'Enter a retail price before adding.');
       return;
     }
 
     Vibration.vibrate(40);
-    const price = resolvedPrice();
+    const product = staged;
 
-    // If same product+variant already in cart, merge quantities.
-    const existing = cart.findIndex(
-      (c) => c.product.id === staged.product.id && c.variant.id === staged.selectedVariant!.id,
-    );
+    setCart((prev) => {
+      const next = [...prev];
+      for (const { variant, qty } of entries) {
+        const price = mode === 'WHOLESALE' ? Number(variant.wholesalePrice) : parseFloat(customPrice);
+        const existingIndex = next.findIndex(
+          (c) => c.product.id === product.id && c.variant.id === variant.id,
+        );
+        if (existingIndex >= 0) {
+          const newQty = next[existingIndex].quantity + qty;
+          next[existingIndex] = { ...next[existingIndex], quantity: newQty, total: newQty * next[existingIndex].selectedPrice };
+        } else {
+          next.push({
+            id: uid(),
+            product,
+            variant,
+            wholesalePrice: Number(variant.wholesalePrice),
+            retailPrice: Number(variant.retailPrice),
+            selectedPrice: price,
+            quantity: qty,
+            total: qty * price,
+          });
+        }
+      }
+      return next;
+    });
 
-    if (existing >= 0) {
-      setCart((prev) =>
-        prev.map((item, i) => {
-          if (i !== existing) return item;
-          const newQty = item.quantity + qty;
-          return { ...item, quantity: newQty, total: newQty * item.selectedPrice };
-        }),
-      );
-    } else {
-      setCart((prev) => [
-        ...prev,
-        {
-          id: uid(),
-          product: staged.product,
-          variant: staged.selectedVariant!,
-          wholesalePrice: Number(staged.selectedVariant!.wholesalePrice),
-          retailPrice: Number(staged.selectedVariant!.retailPrice),
-          selectedPrice: price,
-          quantity: qty,
-          total: qty * price,
-        },
-      ]);
-    }
-    // Keep product staged — clear only size selection and quantity
-    // so employee can immediately select another size from the same product.
-    setStaged((prev) => prev ? { ...prev, selectedVariant: null } : prev);
-    setQuantity('');
-    setCustomPrice('');
+    resetForm();
   }
 
   // ── Edit ───────────────────────────────────────────────────────────────────
@@ -306,16 +291,10 @@ export function CalculatorScreen() {
     setPairingWarnings([]);
   }
 
-  function resetForm() {
-    setQuery(''); setResults([]); setStaged(null);
-    setQuantity(''); setCustomPrice('');
-  }
-
   // ── Pairing validation (wholesale only) ───────────────────────────────────
   async function runPairingValidation(currentCart: CartItem[]): Promise<boolean> {
     if (mode !== 'WHOLESALE' || currentCart.length === 0) return true;
 
-    // Group cart items by product for validation.
     const byProduct = new Map<string, { productId: string; items: CartItem[] }>();
     for (const item of currentCart) {
       if (!byProduct.has(item.product.id)) {
@@ -324,7 +303,6 @@ export function CalculatorScreen() {
       byProduct.get(item.product.id)!.items.push(item);
     }
 
-    // Only validate products that have the pairing rule.
     const productsNeedingValidation = [...byProduct.values()].filter(({ productId }) => {
       const product = currentCart.find((c) => c.product.id === productId)?.product;
       return product?.pairingRuleApplies;
@@ -339,7 +317,6 @@ export function CalculatorScreen() {
     try {
       const locationId = await getShelfLocationId(branchId!);
       if (!locationId) {
-        // Can't validate without a location — allow through with warning.
         setPairingWarnings(['Could not resolve shelf location — pairing check skipped.']);
         return true;
       }
@@ -370,10 +347,8 @@ export function CalculatorScreen() {
       return;
     }
 
-    // Run pairing validation for wholesale — block on errors.
     const pairingOk = await runPairingValidation(cart);
     if (!pairingOk) {
-      // Errors already set in state — the UI shows them below the cart.
       Alert.alert(
         'Pairing rule violation',
         'This order does not satisfy the pairing rule. Review the errors below and adjust the order.',
@@ -381,7 +356,6 @@ export function CalculatorScreen() {
       return;
     }
 
-    // If there are only warnings (leniency applied), ask for confirmation.
     if (pairingWarnings.length > 0 && mode === 'WHOLESALE') {
       const confirmed = await new Promise<boolean>((resolve) => {
         Alert.alert(
@@ -467,17 +441,22 @@ export function CalculatorScreen() {
   }
 
   // ── Derived ────────────────────────────────────────────────────────────────
-  const stagedQty = parseInt(quantity, 10) || 0;
-  const stagedPrice = resolvedPrice();
-  const stagedTotal = stagedQty * stagedPrice;
+  const batchEntries = getBatchEntries();
+  const batchPairs = batchEntries.reduce((sum, e) => sum + e.qty, 0);
+  const batchTotal = staged
+    ? batchEntries.reduce((sum, e) => {
+        const price = mode === 'WHOLESALE' ? Number(e.variant.wholesalePrice) : (parseFloat(customPrice) || 0);
+        return sum + e.qty * price;
+      }, 0)
+    : 0;
   const cartTotal = cart.reduce((sum, i) => sum + i.total, 0);
 
   const notifConfig = notification
     ? {
-        APPROVED: { color: C.green, bg: C.greenDim, border: C.greenBorder, icon: '✓', label: 'Order approved' },
-        REJECTED: { color: C.red, bg: '#4c0519', border: '#9f1239', icon: '✗', label: 'Order declined' },
-        CANCELLED: { color: C.red, bg: '#4c0519', border: '#9f1239', icon: '✗', label: 'Order cancelled' },
-        ON_HOLD: { color: C.amber, bg: '#451a03', border: '#92400e', icon: '⏸', label: 'Order on hold' },
+        APPROVED: { color: colors.green, bg: colors.greenDim, border: colors.greenBorder, icon: '✓', label: 'Order approved' },
+        REJECTED: { color: colors.red, bg: colors.redDim, border: colors.redBorder, icon: '✗', label: 'Order declined' },
+        CANCELLED: { color: colors.red, bg: colors.redDim, border: colors.redBorder, icon: '✗', label: 'Order cancelled' },
+        ON_HOLD: { color: colors.amber, bg: colors.amberDim, border: colors.amberBorder, icon: '⏸', label: 'Order on hold' },
       }[notification.status]
     : null;
 
@@ -493,16 +472,12 @@ export function CalculatorScreen() {
         </View>
         <View style={styles.headerRight}>
           <View style={styles.netDot}>
-            <View style={[styles.netDotInner, { backgroundColor: isOnline ? C.green : C.red }]} />
-            <Text style={[styles.netLabel, { color: isOnline ? C.green : C.red }]}>
+            <View style={[styles.netDotInner, { backgroundColor: isOnline ? colors.green : colors.red }]} />
+            <Text style={[styles.netLabel, { color: isOnline ? colors.green : colors.red }]}>
               {isOnline ? 'Live' : 'Offline'}
             </Text>
           </View>
-          {pendingCount > 0 && (
-            <View style={styles.queueBadge}>
-              <Text style={styles.queueBadgeText}>{pendingCount} queued</Text>
-            </View>
-          )}
+          {pendingCount > 0 && <Badge label={`${pendingCount} queued`} tone="amber" />}
           <View style={styles.modeToggle}>
             {(['WHOLESALE', 'RETAIL'] as Mode[]).map((m) => (
               <TouchableOpacity
@@ -555,438 +530,118 @@ export function CalculatorScreen() {
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
 
-        {/* Search */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Add item</Text>
-          <View style={styles.searchWrap}>
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search product e.g. TN190"
-              placeholderTextColor="#555"
-              value={query}
-              onChangeText={handleQueryChange}
-              autoCorrect={false}
-            />
-            {searching && <ActivityIndicator color="#4f46e5" style={{ marginRight: 12 }} />}
-          </View>
-          {results.length > 0 && (
-            <View style={styles.dropdown}>
-              {results.map((item) => (
-                <TouchableOpacity
-                  key={item.id}
-                  style={styles.dropdownItem}
-                  onPress={() => handleSelectProduct(item)}
-                >
-                  <Text style={styles.dropdownSku}>
-                    {item.variants.length > 0 ? item.variants[0].sku.split('-').slice(0, -1).join('-') : '—'}
-                  </Text>
-                  <Text style={styles.dropdownName}>{item.name}</Text>
-                  {item.sizeRunMin && item.sizeRunMax && (
-                    <Text style={styles.dropdownSizes}>{item.sizeRunMin}–{item.sizeRunMax}</Text>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-        </View>
+        <SearchPanel
+          query={query}
+          onQueryChange={handleQueryChange}
+          searching={searching}
+          results={results}
+          onSelectProduct={handleSelectProduct}
+        />
 
-        {/* Staged card — step 1: product selected, step 2: pick a size */}
+        {/* Staged product — enter quantities for as many sizes as needed, then add them all at once */}
         {staged && (
-          <View style={styles.stagedCard}>
+          <Card>
             <View style={styles.stagedHeader}>
-              <View>
-                <Text style={styles.stagedName}>{staged.product.name}</Text>
-                {staged.selectedVariant ? (
-                  <Text style={styles.stagedSku}>
-                    {staged.selectedVariant.sku} · size {staged.selectedVariant.size}
-                  </Text>
-                ) : (
-                  <Text style={[styles.stagedSku, { color: C.amber }]}>Select a size below</Text>
-                )}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.stagedName}>{staged.name}</Text>
+                <Text style={styles.stagedSku}>Enter quantities for each size you need</Text>
               </View>
               <Pressable onPress={resetForm} hitSlop={8}>
                 <Text style={styles.clearStagedText}>✕</Text>
               </Pressable>
             </View>
 
-            {/* Size selector — grouped by size group */}
-            {staged.product.variants.length > 0 && (() => {
-              const hasRealSizes = staged.product.variants.some((v) => v.size !== 'DEFAULT');
-              const sizeGroups = staged.product.sizeGroups ?? [];
-
-              if (!hasRealSizes) {
-                // No size groups configured yet — show nothing, force selection
-                return (
-                  <View>
-                    <Text style={[styles.sizeSelectorLabel, { color: C.amber }]}>
-                      No sizes configured — contact admin
-                    </Text>
-                  </View>
-                );
-              }
-
-              if (sizeGroups.length > 0) {
-                // Show variants grouped by size group
-                return (
-                  <View style={{ gap: 12 }}>
-                    {sizeGroups.map((group) => (
-                      <View key={group.id}>
-                        <Text style={styles.sizeSelectorLabel}>{group.name}</Text>
-                        <View style={styles.sizeGrid}>
-                          {group.variants
-                            .sort((a, b) => parseFloat(a.size) - parseFloat(b.size))
-                            .map((v) => (
-                              <TouchableOpacity
-                                key={v.id}
-                                style={[
-                                  styles.sizeChip,
-                                  staged.selectedVariant?.id === v.id && styles.sizeChipSelected,
-                                ]}
-                                onPress={() => handleSelectVariant(v)}
-                              >
-                                <Text style={[
-                                  styles.sizeChipText,
-                                  staged.selectedVariant?.id === v.id && styles.sizeChipTextSelected,
-                                ]}>
-                                  {v.size}
-                                </Text>
-                              </TouchableOpacity>
-                            ))}
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                );
-              }
-
-              // Fallback: flat list of non-DEFAULT variants
-              return (
-                <View>
-                  <Text style={styles.sizeSelectorLabel}>Size</Text>
-                  <View style={styles.sizeGrid}>
-                    {staged.product.variants
-                      .filter((v) => v.size !== 'DEFAULT')
-                      .sort((a, b) => parseFloat(a.size) - parseFloat(b.size))
-                      .map((v) => (
-                        <TouchableOpacity
-                          key={v.id}
-                          style={[
-                            styles.sizeChip,
-                            staged.selectedVariant?.id === v.id && styles.sizeChipSelected,
-                          ]}
-                          onPress={() => handleSelectVariant(v)}
-                        >
-                          <Text style={[
-                            styles.sizeChipText,
-                            staged.selectedVariant?.id === v.id && styles.sizeChipTextSelected,
-                          ]}>
-                            {v.size}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                  </View>
-                </View>
-              );
-            })()}
+            <SizeQuantityGrid
+              product={staged}
+              quantities={quantities}
+              onChangeQuantity={handleChangeQuantity}
+            />
 
             <View style={styles.stagedPriceRow}>
               <Text style={styles.stagedPriceLabel}>Wholesale</Text>
               <Text style={styles.stagedPriceValue}>
                 {displayWholesalePrice(staged) > 0
-                  ? `KES ${displayWholesalePrice(staged).toLocaleString()}`
+                  ? `KES ${displayWholesalePrice(staged).toLocaleString()}/pair`
                   : 'No price set'}
               </Text>
             </View>
 
             {mode === 'RETAIL' && (
-              <View style={styles.retailSection}>
-                <TextInput
-                  style={styles.priceInput}
-                  placeholder="Retail price (KES)"
-                  placeholderTextColor="#555"
-                  keyboardType="numeric"
-                  value={customPrice}
-                  onChangeText={setCustomPrice}
-                />
-              </View>
-            )}
-
-            <View style={styles.qtyRow}>
-              <TextInput
-                ref={quantityRef}
-                style={styles.qtyInput}
-                placeholder="Qty"
-                placeholderTextColor="#555"
-                keyboardType="number-pad"
-                value={quantity}
-                onChangeText={setQuantity}
+              <Input
+                placeholder="Retail price per pair (KES)"
+                keyboardType="numeric"
+                value={customPrice}
+                onChangeText={setCustomPrice}
               />
-              {stagedQty > 0 && staged.selectedVariant && (
-                <View style={styles.previewTotal}>
-                  <Text style={styles.previewTotalLabel}>Preview</Text>
-                  <Text style={styles.previewTotalValue}>KES {stagedTotal.toLocaleString()}</Text>
-                </View>
-              )}
-            </View>
+            )}
 
-            {/* Cart summary for this product */}
-            {cart.filter((c) => c.product.id === staged.product.id).length > 0 && (
-              <View style={styles.cartSummaryBox}>
-                <Text style={styles.cartSummaryTitle}>Added so far:</Text>
-                {cart
-                  .filter((c) => c.product.id === staged.product.id)
-                  .map((c) => (
-                    <Text key={c.id} style={styles.cartSummaryRow}>
-                      · Size {c.variant.size} × {c.quantity} pairs
-                    </Text>
-                  ))}
-                <Text style={styles.cartSummaryHint}>
-                  {mode === 'WHOLESALE'
-                    ? 'Select mirror sizes to satisfy pairing rule'
-                    : 'Add more sizes or tap Done'}
+            {mode === 'WHOLESALE' && staged.pairingRuleApplies && (
+              <Text style={styles.pairingHint}>
+                Enter mirror sizes together (e.g. 36 &amp; 41) to satisfy the pairing rule.
+              </Text>
+            )}
+
+            {batchPairs > 0 && (
+              <View style={styles.previewRow}>
+                <Text style={styles.previewLabel}>
+                  {batchPairs} {batchPairs === 1 ? 'pair' : 'pairs'} across {batchEntries.length} {batchEntries.length === 1 ? 'size' : 'sizes'}
                 </Text>
+                <Text style={styles.previewValue}>KES {batchTotal.toLocaleString()}</Text>
               </View>
             )}
 
-            <View style={styles.addBtnRow}>
-              <TouchableOpacity
-                style={[styles.addBtn, { flex: 1 }, !staged.selectedVariant && { opacity: 0.5 }]}
-                onPress={handleAddToCart}
-                disabled={!staged.selectedVariant}
-              >
-                <Text style={styles.addBtnText}>
-                  {cart.some((c) => c.product.id === staged.product.id)
-                    ? '+ Add another size'
-                    : '+ Add to order'}
-                </Text>
-              </TouchableOpacity>
-              {cart.some((c) => c.product.id === staged.product.id) && (
-                <TouchableOpacity
-                  style={styles.doneBtn}
-                  onPress={resetForm}
-                >
-                  <Text style={styles.doneBtnText}>Done</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
+            <Button
+              title="+ Add to order"
+              onPress={handleAddBatchToCart}
+              disabled={batchPairs === 0}
+            />
+          </Card>
         )}
 
         {/* Cart */}
         {cart.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionLabel}>
-              Order · {cart.length} {cart.length === 1 ? 'item' : 'items'}
-            </Text>
-
-            {/* Pairing errors */}
-            {pairingErrors.length > 0 && (
-              <View style={styles.pairingErrorBox}>
-                <Text style={styles.pairingErrorTitle}>Pairing rule violation</Text>
-                {pairingErrors.map((err, i) => (
-                  <Text key={i} style={styles.pairingErrorText}>· {err}</Text>
-                ))}
-              </View>
-            )}
-
-            {/* Pairing warnings */}
-            {pairingWarnings.length > 0 && pairingErrors.length === 0 && (
-              <View style={styles.pairingWarnBox}>
-                {pairingWarnings.map((w, i) => (
-                  <Text key={i} style={styles.pairingWarnText}>· {w}</Text>
-                ))}
-              </View>
-            )}
-
-            {cart.map((item, index) => {
-              const isEditing = editingId === item.id;
-              const editedQty = parseInt(editQty, 10) || 0;
-              const editedPrice = mode === 'RETAIL' && editPrice ? parseFloat(editPrice) : item.selectedPrice;
-              const editedTotal = editedQty * editedPrice;
-
-              return (
-                <View key={item.id} style={[styles.cartRow, isEditing && styles.cartRowEditing]}>
-                  <View style={styles.cartRowMain}>
-                    <View style={styles.cartRowIndex}>
-                      <Text style={styles.cartRowIndexText}>{index + 1}</Text>
-                    </View>
-                    <View style={styles.cartRowInfo}>
-                      <Text style={styles.cartRowName}>{item.product.name}</Text>
-                      <Text style={styles.cartRowSku}>
-                        {item.variant.sku} · size {item.variant.size}
-                      </Text>
-                      <Text style={styles.cartRowMeta}>
-                        {item.quantity} × KES {item.selectedPrice.toLocaleString()}
-                      </Text>
-                    </View>
-                    <View style={styles.cartRowRight}>
-                      <Text style={styles.cartRowTotal}>KES {item.total.toLocaleString()}</Text>
-                      <View style={styles.cartRowActions}>
-                        {isEditing ? (
-                          <TouchableOpacity onPress={handleCancelEdit} hitSlop={6}>
-                            <Text style={styles.actionCancel}>Cancel</Text>
-                          </TouchableOpacity>
-                        ) : (
-                          <>
-                            <TouchableOpacity onPress={() => handleOpenEdit(item)} hitSlop={6}>
-                              <Text style={styles.actionEdit}>Edit</Text>
-                            </TouchableOpacity>
-                            <Text style={styles.actionDivider}>·</Text>
-                            <TouchableOpacity onPress={() => handleRemoveItem(item.id)} hitSlop={6}>
-                              <Text style={styles.actionRemove}>Remove</Text>
-                            </TouchableOpacity>
-                          </>
-                        )}
-                      </View>
-                    </View>
-                  </View>
-
-                  {isEditing && (
-                    <View style={styles.editPanel}>
-                      <View style={styles.editPanelDivider} />
-                      <Text style={styles.editPanelTitle}>Edit item</Text>
-                      {mode === 'RETAIL' && (
-                        <View style={styles.editField}>
-                          <Text style={styles.editFieldLabel}>
-                            Price · wholesale KES {item.wholesalePrice.toLocaleString()}
-                          </Text>
-                          <TextInput
-                            style={styles.editInput}
-                            keyboardType="numeric"
-                            value={editPrice}
-                            onChangeText={setEditPrice}
-                            placeholder="Retail price"
-                            placeholderTextColor="#555"
-                            selectTextOnFocus
-                          />
-                        </View>
-                      )}
-                      <View style={styles.editField}>
-                        <Text style={styles.editFieldLabel}>Quantity</Text>
-                        <TextInput
-                          style={styles.editInput}
-                          keyboardType="number-pad"
-                          value={editQty}
-                          onChangeText={setEditQty}
-                          placeholder="Quantity"
-                          placeholderTextColor="#555"
-                          selectTextOnFocus
-                          autoFocus
-                        />
-                      </View>
-                      {editedQty > 0 && (
-                        <View style={styles.editPreviewRow}>
-                          <Text style={styles.editPreviewLabel}>New total</Text>
-                          <Text style={styles.editPreviewValue}>KES {editedTotal.toLocaleString()}</Text>
-                        </View>
-                      )}
-                      <View style={styles.editActions}>
-                        <TouchableOpacity style={styles.editDiscardBtn} onPress={handleCancelEdit}>
-                          <Text style={styles.editDiscardText}>Discard</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.editSaveBtn} onPress={() => handleSaveEdit(item.id)}>
-                          <Text style={styles.editSaveText}>Save changes</Text>
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                  )}
-                </View>
-              );
-            })}
-
-            <TouchableOpacity style={styles.notesToggle} onPress={() => setShowNotes((v) => !v)}>
-              <Text style={styles.notesToggleText}>
-                {showNotes ? '▾ Hide note' : '▸ Add a note to admin'}
-              </Text>
-            </TouchableOpacity>
-            {showNotes && (
-              <TextInput
-                style={styles.notesInput}
-                placeholder="e.g. Customer wants delivery..."
-                placeholderTextColor="#555"
-                multiline
-                numberOfLines={3}
-                value={notes}
-                onChangeText={setNotes}
-              />
-            )}
-
-            <View style={styles.grandTotalRow}>
-              <Text style={styles.grandTotalLabel}>Grand total</Text>
-              <Text style={styles.grandTotalValue}>KES {cartTotal.toLocaleString()}</Text>
-            </View>
-
-            <TouchableOpacity
-              style={[styles.submitBtn, (submitting || validatingPairing) && styles.submitBtnDisabled]}
-              onPress={handleSubmit}
-              disabled={submitting || validatingPairing}
-            >
-              {submitting || validatingPairing ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.submitBtnText}>
-                  {isOnline
-                    ? `Send to admin · ${cart.length} ${cart.length === 1 ? 'item' : 'items'}`
-                    : `Queue order · ${cart.length} ${cart.length === 1 ? 'item' : 'items'}`}
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
+          <CartList
+            cart={cart}
+            mode={mode}
+            pairingErrors={pairingErrors}
+            pairingWarnings={pairingWarnings}
+            editingId={editingId}
+            editQty={editQty}
+            editPrice={editPrice}
+            onOpenEdit={handleOpenEdit}
+            onCancelEdit={handleCancelEdit}
+            onSaveEdit={handleSaveEdit}
+            onRemoveItem={handleRemoveItem}
+            onEditQtyChange={setEditQty}
+            onEditPriceChange={setEditPrice}
+          />
         )}
 
-        {/* Sent receipt */}
-        {sentOrder && (
-          <View style={[styles.receiptCard, sentOrder.queued && styles.receiptCardQueued]}>
-            <View style={styles.receiptHeader}>
-              <View style={[styles.receiptBadge, sentOrder.queued && styles.receiptBadgeQueued]}>
-                <Text style={[styles.receiptBadgeText, sentOrder.queued && { color: C.amber }]}>
-                  {sentOrder.queued ? '⏳ Queued' : '✓ Sent'}
-                </Text>
-              </View>
-              <Text style={styles.receiptTime}>{sentOrder.sentAt}</Text>
-              <Text style={styles.receiptMode}>{sentOrder.mode}</Text>
-            </View>
-            {sentOrder.queued && (
-              <Text style={styles.receiptQueuedHint}>Will send automatically when connection returns</Text>
-            )}
-            <Text style={styles.receiptHint}>Preserved for reference · tap New order to start again</Text>
-            {sentOrder.items.map((item, index) => (
-              <View key={item.id} style={styles.receiptRow}>
-                <Text style={styles.receiptRowNum}>{index + 1}.</Text>
-                <View style={styles.receiptRowInfo}>
-                  <Text style={styles.receiptRowName}>
-                    {item.product.name} · size {item.variant.size}
-                  </Text>
-                  <Text style={styles.receiptRowMeta}>
-                    {item.quantity} × KES {item.selectedPrice.toLocaleString()}
-                  </Text>
-                </View>
-                <Text style={styles.receiptRowTotal}>KES {item.total.toLocaleString()}</Text>
-              </View>
-            ))}
-            <View style={styles.receiptTotalRow}>
-              <Text style={styles.receiptTotalLabel}>Total</Text>
-              <Text style={[styles.receiptTotalValue, sentOrder.queued && { color: C.amber }]}>
-                KES {sentOrder.total.toLocaleString()}
-              </Text>
-            </View>
-            <TouchableOpacity style={styles.newOrderBtn} onPress={() => setSentOrder(null)}>
-              <Text style={styles.newOrderBtnText}>New order</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+        <OrderSummary
+          notes={notes}
+          showNotes={showNotes}
+          onToggleNotes={() => setShowNotes((v) => !v)}
+          onNotesChange={setNotes}
+          cartTotal={cartTotal}
+          cartCount={cart.length}
+          isOnline={isOnline}
+          submitting={submitting}
+          validatingPairing={validatingPairing}
+          onSubmit={handleSubmit}
+          sentOrder={sentOrder}
+          onNewOrder={() => setSentOrder(null)}
+        />
       </ScrollView>
 
       {/* Kiosk PIN modal */}
       <Modal visible={showKioskPin} transparent animationType="fade" onRequestClose={() => setShowKioskPin(false)}>
         <View style={styles.pinOverlay}>
-          <View style={styles.pinCard}>
+          <Card>
             <Text style={styles.pinTitle}>Admin unlock</Text>
             <Text style={styles.pinSubtitle}>Enter admin PIN to exit kiosk mode</Text>
-            <TextInput
-              style={[styles.pinInput, pinError && styles.pinInputError]}
+            <Input
+              style={StyleSheet.flatten([styles.pinInput, pinError && styles.pinInputError])}
               placeholder="PIN"
-              placeholderTextColor="#555"
               secureTextEntry
               keyboardType="number-pad"
               value={kioskPin}
@@ -996,182 +651,74 @@ export function CalculatorScreen() {
             />
             {pinError && <Text style={styles.pinError}>Incorrect PIN. Try again.</Text>}
             <View style={styles.pinActions}>
-              <TouchableOpacity style={styles.pinCancelBtn} onPress={() => { setShowKioskPin(false); setKioskPin(''); setPinError(false); }}>
-                <Text style={styles.pinCancelText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.pinSubmitBtn} onPress={handleKioskPinSubmit}>
-                <Text style={styles.pinSubmitText}>Unlock</Text>
-              </TouchableOpacity>
+              <Button
+                title="Cancel"
+                variant="outline"
+                onPress={() => { setShowKioskPin(false); setKioskPin(''); setPinError(false); }}
+                style={{ flex: 1 }}
+              />
+              <Button
+                title="Unlock"
+                onPress={handleKioskPinSubmit}
+                style={{ flex: 1 }}
+              />
             </View>
-          </View>
+          </Card>
         </View>
       </Modal>
     </KeyboardAvoidingView>
   );
 }
 
-// ─── Design tokens ────────────────────────────────────────────────────────────
-
-const C = {
-  bg: '#0a0a0a', surface: '#141414', surfaceHigh: '#1e1e1e',
-  border: '#2a2a2a', borderLight: '#1f1f1f',
-  accent: '#4f46e5', accentDim: '#1e1b4b', accentBorder: '#312e81',
-  green: '#22c55e', greenDim: '#14532d', greenBorder: '#166534',
-  red: '#e11d48', amber: '#f59e0b', amberDim: '#451a03',
-  text: '#f4f4f5', textMid: '#a1a1aa', textDim: '#52525b',
-};
-
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 18, paddingTop: Platform.OS === 'android' ? 48 : 56,
-    paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.surface,
+    paddingHorizontal: spacing.lg + 2, paddingTop: Platform.OS === 'android' ? 48 : 56,
+    paddingBottom: spacing.md + 2, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface,
   },
-  brand: { color: C.accent, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 2 },
-  employeeName: { color: C.text, fontSize: 16, fontWeight: '700' },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brand: { color: colors.accent, fontSize: fontSize.label, fontWeight: '700', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 2 },
+  employeeName: { color: colors.text, fontSize: fontSize.bodyLg + 1, fontWeight: '700' },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   netDot: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   netDotInner: { width: 7, height: 7, borderRadius: 4 },
-  netLabel: { fontSize: 10, fontWeight: '700' },
-  queueBadge: { backgroundColor: C.amberDim, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: '#92400e' },
-  queueBadgeText: { color: C.amber, fontSize: 10, fontWeight: '700' },
-  modeToggle: { flexDirection: 'row', backgroundColor: C.bg, borderRadius: 8, padding: 3, borderWidth: 1, borderColor: C.border },
-  modeBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
-  modeBtnActive: { backgroundColor: C.accent },
-  modeBtnText: { color: C.textDim, fontSize: 11, fontWeight: '700' },
-  modeBtnTextActive: { color: '#fff' },
-  logoutBtn: { backgroundColor: C.surfaceHigh, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7, borderWidth: 1, borderColor: C.border },
-  logoutText: { color: C.red, fontSize: 12, fontWeight: '700' },
-  kioskBanner: { backgroundColor: '#1c1400', borderBottomWidth: 1, borderBottomColor: '#92400e', paddingVertical: 9, alignItems: 'center' },
-  kioskBannerText: { color: C.amber, fontSize: 12, fontWeight: '700' },
-  notifBanner: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, gap: 10 },
+  netLabel: { fontSize: fontSize.caption - 2, fontWeight: '700' },
+  modeToggle: { flexDirection: 'row', backgroundColor: colors.bg, borderRadius: radii.sm, padding: 3, borderWidth: 1, borderColor: colors.border },
+  modeBtn: { paddingHorizontal: spacing.sm + 2, paddingVertical: 5, borderRadius: radii.sm - 2 },
+  modeBtnActive: { backgroundColor: colors.accent },
+  modeBtnText: { color: colors.textDim, fontSize: fontSize.caption - 1, fontWeight: '700' },
+  modeBtnTextActive: { color: colors.white },
+  logoutBtn: { backgroundColor: colors.surfaceHigh, paddingHorizontal: spacing.sm + 2, paddingVertical: 6, borderRadius: radii.sm - 1, borderWidth: 1, borderColor: colors.border },
+  logoutText: { color: colors.red, fontSize: fontSize.caption, fontWeight: '700' },
+  kioskBanner: { backgroundColor: colors.amberDim, borderBottomWidth: 1, borderBottomColor: colors.amberBorder, paddingVertical: 9, alignItems: 'center' },
+  kioskBannerText: { color: colors.amber, fontSize: fontSize.caption, fontWeight: '700' },
+  notifBanner: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, gap: spacing.md - 2 },
   notifIcon: { fontSize: 18, fontWeight: '800', minWidth: 22, textAlign: 'center' },
   notifBody: { flex: 1 },
-  notifTitle: { fontSize: 13, fontWeight: '700' },
-  notifReason: { color: '#a1a1aa', fontSize: 12, marginTop: 1 },
-  notifTime: { color: '#52525b', fontSize: 11, marginTop: 2 },
-  notifDismiss: { color: '#52525b', fontSize: 16, paddingHorizontal: 4 },
-  offlineBanner: { backgroundColor: '#1c0a00', borderBottomWidth: 1, borderBottomColor: '#7c2d12', paddingVertical: 8, paddingHorizontal: 16 },
-  offlineBannerText: { color: '#fb923c', fontSize: 12, fontWeight: '600' },
+  notifTitle: { fontSize: fontSize.body, fontWeight: '700' },
+  notifReason: { color: colors.textMid, fontSize: fontSize.caption, marginTop: 1 },
+  notifTime: { color: colors.textDim, fontSize: fontSize.label, marginTop: 2 },
+  notifDismiss: { color: colors.textDim, fontSize: 16, paddingHorizontal: 4 },
+  offlineBanner: { backgroundColor: colors.amberDim, borderBottomWidth: 1, borderBottomColor: colors.amberBorder, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
+  offlineBannerText: { color: colors.amber, fontSize: fontSize.caption, fontWeight: '600' },
   scroll: { flex: 1 },
-  scrollContent: { padding: 16, gap: 16, paddingBottom: 48 },
-  section: { gap: 10 },
-  sectionLabel: { color: C.textDim, fontSize: 11, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
-  searchWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 10, borderWidth: 1, borderColor: C.border },
-  searchInput: { flex: 1, color: C.text, fontSize: 15, paddingVertical: 13, paddingHorizontal: 14 },
-  dropdown: { backgroundColor: C.surface, borderRadius: 10, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
-  dropdownItem: { paddingHorizontal: 14, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.borderLight, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dropdownSku: { color: C.accent, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, minWidth: 56 },
-  dropdownName: { color: C.text, fontSize: 14, flex: 1 },
-  dropdownSizes: { color: C.textDim, fontSize: 11 },
-  stagedCard: { backgroundColor: C.surface, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 16, gap: 12 },
+  scrollContent: { padding: spacing.lg, gap: spacing.lg, paddingBottom: 48 },
   stagedHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  stagedName: { color: C.text, fontSize: 17, fontWeight: '700' },
-  stagedSku: { color: C.accent, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginTop: 2 },
-  clearStagedText: { color: C.textDim, fontSize: 16, padding: 4 },
-  sizeSelectorLabel: { color: C.textDim, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 },
-  sizeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  sizeChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: C.surfaceHigh, borderWidth: 1, borderColor: C.border },
-  sizeChipSelected: { backgroundColor: C.accentDim, borderColor: C.accentBorder },
-  sizeChipText: { color: C.textMid, fontSize: 14, fontWeight: '600' },
-  sizeChipTextSelected: { color: C.accent },
-  stagedPriceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.borderLight, borderBottomWidth: 1, borderBottomColor: C.borderLight },
-  stagedPriceLabel: { color: C.textMid, fontSize: 13 },
-  stagedPriceValue: { color: C.text, fontSize: 16, fontWeight: '600' },
-  retailSection: { gap: 8 },
-  priceInput: { backgroundColor: C.surfaceHigh, borderRadius: 8, borderWidth: 1, borderColor: C.border, paddingHorizontal: 13, paddingVertical: 11, color: C.text, fontSize: 15 },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  qtyInput: { flex: 1, backgroundColor: C.surfaceHigh, borderRadius: 8, borderWidth: 1, borderColor: C.border, paddingHorizontal: 13, paddingVertical: 11, color: C.text, fontSize: 15 },
-  previewTotal: { flex: 1, alignItems: 'flex-end' },
-  previewTotalLabel: { color: C.textDim, fontSize: 10, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
-  previewTotalValue: { color: C.text, fontSize: 15, fontWeight: '700' },
-  addBtn: { backgroundColor: C.accent, borderRadius: 8, paddingVertical: 12, alignItems: 'center', marginTop: 4 },
-  addBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  pairingErrorBox: { backgroundColor: '#4c0519', borderRadius: 10, borderWidth: 1, borderColor: '#9f1239', padding: 12, gap: 4 },
-  pairingErrorTitle: { color: '#fda4af', fontSize: 13, fontWeight: '700', marginBottom: 4 },
-  pairingErrorText: { color: '#fda4af', fontSize: 13 },
-  pairingWarnBox: { backgroundColor: '#451a03', borderRadius: 10, borderWidth: 1, borderColor: '#92400e', padding: 12, gap: 4 },
-  pairingWarnText: { color: C.amber, fontSize: 13 },
-  cartRow: { backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
-  cartRowEditing: { borderColor: C.accentBorder },
-  cartRowMain: { flexDirection: 'row', padding: 14, gap: 12 },
-  cartRowIndex: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.surfaceHigh, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  cartRowIndexText: { color: C.textMid, fontSize: 12, fontWeight: '700' },
-  cartRowInfo: { flex: 1 },
-  cartRowName: { color: C.text, fontSize: 15, fontWeight: '600' },
-  cartRowSku: { color: C.textMid, fontSize: 11, marginTop: 2 },
-  cartRowMeta: { color: C.textDim, fontSize: 13, marginTop: 4 },
-  cartRowRight: { alignItems: 'flex-end', justifyContent: 'space-between' },
-  cartRowTotal: { color: C.text, fontSize: 15, fontWeight: '700' },
-  cartRowActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  actionEdit: { color: C.accent, fontSize: 12, fontWeight: '600' },
-  actionDivider: { color: C.textDim, fontSize: 12 },
-  actionRemove: { color: C.red, fontSize: 12, fontWeight: '600' },
-  actionCancel: { color: C.textMid, fontSize: 12, fontWeight: '600' },
-  editPanel: { backgroundColor: C.surfaceHigh, padding: 14, gap: 12 },
-  editPanelDivider: { height: 1, backgroundColor: C.border, position: 'absolute', top: 0, left: 14, right: 14 },
-  editPanelTitle: { color: C.text, fontSize: 13, fontWeight: '700' },
-  editField: { gap: 6 },
-  editFieldLabel: { color: C.textMid, fontSize: 12 },
-  editInput: { backgroundColor: C.surface, borderRadius: 8, borderWidth: 1, borderColor: C.border, paddingHorizontal: 12, paddingVertical: 10, color: C.text, fontSize: 15 },
-  editPreviewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  editPreviewLabel: { color: C.textMid, fontSize: 13 },
-  editPreviewValue: { color: C.text, fontSize: 15, fontWeight: '700' },
-  editActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  editDiscardBtn: { flex: 1, backgroundColor: C.surface, borderRadius: 8, borderWidth: 1, borderColor: C.border, paddingVertical: 10, alignItems: 'center' },
-  editDiscardText: { color: C.textMid, fontSize: 14, fontWeight: '600' },
-  editSaveBtn: { flex: 1, backgroundColor: C.accent, borderRadius: 8, paddingVertical: 10, alignItems: 'center' },
-  editSaveText: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  notesToggle: { alignSelf: 'flex-start', paddingVertical: 4 },
-  notesToggleText: { color: C.accent, fontSize: 13, fontWeight: '600' },
-  notesInput: { backgroundColor: C.surface, borderRadius: 10, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, paddingVertical: 12, color: C.text, fontSize: 14, textAlignVertical: 'top' },
-  grandTotalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, borderTopWidth: 1, borderTopColor: C.borderLight, marginTop: 8 },
-  grandTotalLabel: { color: C.text, fontSize: 16, fontWeight: '700' },
-  grandTotalValue: { color: C.green, fontSize: 20, fontWeight: '800' },
-  submitBtn: { backgroundColor: C.green, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
-  submitBtnDisabled: { opacity: 0.7 },
-  submitBtnText: { color: '#000', fontSize: 16, fontWeight: '800' },
-  receiptCard: { backgroundColor: '#0f172a', borderRadius: 14, borderWidth: 1, borderColor: '#1e293b', padding: 16, gap: 12 },
-  receiptCardQueued: { backgroundColor: '#1c1400', borderColor: '#7c2d12' },
-  receiptHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  receiptBadge: { backgroundColor: C.greenDim, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: C.greenBorder },
-  receiptBadgeQueued: { backgroundColor: '#451a03', borderColor: '#92400e' },
-  receiptBadgeText: { color: C.green, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
-  receiptTime: { color: C.textMid, fontSize: 13, flex: 1 },
-  receiptMode: { color: C.textDim, fontSize: 12, fontWeight: '700' },
-  receiptQueuedHint: { color: '#fb923c', fontSize: 12, fontStyle: 'italic' },
-  receiptHint: { color: C.textDim, fontSize: 12, fontStyle: 'italic' },
-  receiptRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  receiptRowNum: { color: C.textDim, fontSize: 13, width: 16 },
-  receiptRowInfo: { flex: 1 },
-  receiptRowName: { color: C.text, fontSize: 14 },
-  receiptRowMeta: { color: C.textMid, fontSize: 12, marginTop: 2 },
-  receiptRowTotal: { color: C.text, fontSize: 14, fontWeight: '600' },
-  receiptTotalRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, borderTopWidth: 1, borderTopColor: '#1e293b', marginTop: 4 },
-  receiptTotalLabel: { color: C.text, fontSize: 15, fontWeight: '700' },
-  receiptTotalValue: { color: C.green, fontSize: 16, fontWeight: '700' },
-  newOrderBtn: { backgroundColor: C.surfaceHigh, borderRadius: 8, paddingVertical: 12, alignItems: 'center', marginTop: 8, borderWidth: 1, borderColor: C.border },
-  newOrderBtnText: { color: C.text, fontSize: 14, fontWeight: '700' },
-  pinOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', justifyContent: 'center', padding: 24 },
-  pinCard: { backgroundColor: C.surface, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: C.border },
-  pinTitle: { color: C.text, fontSize: 18, fontWeight: '700', marginBottom: 4 },
-  pinSubtitle: { color: C.textMid, fontSize: 14, marginBottom: 16 },
-  pinInput: { backgroundColor: C.surfaceHigh, borderRadius: 10, borderWidth: 1, borderColor: C.border, paddingHorizontal: 16, paddingVertical: 14, color: C.text, fontSize: 20, textAlign: 'center', letterSpacing: 8, marginBottom: 8 },
-  pinInputError: { borderColor: C.red },
-  pinError: { color: C.red, fontSize: 13, textAlign: 'center', marginBottom: 8 },
-  pinActions: { flexDirection: 'row', gap: 12, marginTop: 8 },
-  pinCancelBtn: { flex: 1, backgroundColor: C.surfaceHigh, borderRadius: 8, paddingVertical: 12, alignItems: 'center' },
-  pinCancelText: { color: C.text, fontSize: 15, fontWeight: '600' },
-  pinSubmitBtn: { flex: 1, backgroundColor: C.accent, borderRadius: 8, paddingVertical: 12, alignItems: 'center' },
-  pinSubmitText: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  // textMid needed by loadingPrices
-  textMid: { color: C.textMid },
-  cartSummaryBox: { backgroundColor: C.accentDim, borderRadius: 8, borderWidth: 1, borderColor: C.accentBorder, padding: 10, gap: 4 },
-  cartSummaryTitle: { color: C.accent, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
-  cartSummaryRow: { color: C.text, fontSize: 13 },
-  cartSummaryHint: { color: C.textMid, fontSize: 11, marginTop: 4, fontStyle: 'italic' },
-  addBtnRow: { flexDirection: 'row', gap: 8 },
-  doneBtn: { backgroundColor: C.greenDim, borderRadius: 8, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', borderWidth: 1, borderColor: C.greenBorder },
-  doneBtnText: { color: C.green, fontSize: 15, fontWeight: '700' },
+  stagedName: { color: colors.text, fontSize: fontSize.title, fontWeight: '700' },
+  stagedSku: { color: colors.textMid, fontSize: fontSize.label, marginTop: 2 },
+  clearStagedText: { color: colors.textDim, fontSize: 16, padding: 4 },
+  stagedPriceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: spacing.md - 2, borderTopWidth: 1, borderTopColor: colors.borderLight, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
+  stagedPriceLabel: { color: colors.textMid, fontSize: fontSize.body },
+  stagedPriceValue: { color: colors.text, fontSize: fontSize.bodyLg + 1, fontWeight: '600' },
+  pairingHint: { color: colors.textMid, fontSize: fontSize.caption, fontStyle: 'italic' },
+  previewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.accentDim, borderRadius: radii.sm, borderWidth: 1, borderColor: colors.accentBorder, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2 },
+  previewLabel: { color: colors.accent, fontSize: fontSize.body, fontWeight: '600' },
+  previewValue: { color: colors.text, fontSize: fontSize.bodyLg, fontWeight: '700' },
+  pinOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', justifyContent: 'center', padding: spacing.xl },
+  pinTitle: { color: colors.text, fontSize: fontSize.heading - 2, fontWeight: '700', marginBottom: 4 },
+  pinSubtitle: { color: colors.textMid, fontSize: fontSize.bodyLg - 1, marginBottom: spacing.md },
+  pinInput: { textAlign: 'center', fontSize: fontSize.heading, letterSpacing: 8 },
+  pinInputError: { borderColor: colors.red },
+  pinError: { color: colors.red, fontSize: fontSize.body, textAlign: 'center' },
+  pinActions: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.sm },
 });

@@ -27,6 +27,7 @@ import {
   transferPackagedUnits,
   transferToBranch,
   updateProduct,
+  updateSizeGroup,
   updateSizeGroupPrice,
   type GlobalInventoryItem,
   type GlobalInventoryVariant,
@@ -75,6 +76,11 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [editingPriceFor, setEditingPriceFor] = useState<string | null>(null); // sizeGroup.id
   const [editingWholesaleVal, setEditingWholesaleVal] = useState('');
   const [editingRetailVal, setEditingRetailVal] = useState('');
+  // Pairing rule editing — per size group
+  const [editingPairingFor, setEditingPairingFor] = useState<string | null>(null); // sizeGroup.id
+  const [editingPairingRuleApplies, setEditingPairingRuleApplies] = useState(false);
+  const [editingPairingLeniencyEnabled, setEditingPairingLeniencyEnabled] = useState(false);
+  const [editingLeniencyScope, setEditingLeniencyScope] = useState<'PER_MIRROR_PAIR' | 'WHOLE_RUN'>('PER_MIRROR_PAIR');
   const [expandedProduct, setExpandedProduct] = useState<string | null>(null);
   const [addingSizeGroup, setAddingSizeGroup] = useState<string | null>(null);
   const [newSizeGroup, setNewSizeGroup] = useState({
@@ -432,6 +438,37 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
       loadProducts();
     } catch (e: any) {
       flash(e?.response?.data?.message ?? 'Failed to update price', true);
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  // ── Pairing rule actions ───────────────────────────────────────────────
+
+  function openPairingEdit(group: ProductSizeGroup) {
+    setEditingPairingFor(group.id);
+    setEditingPairingRuleApplies(group.pairingRuleApplies);
+    setEditingPairingLeniencyEnabled(group.pairingLeniencyEnabled);
+    setEditingLeniencyScope(group.leniencyScope);
+  }
+
+  function closePairingEdit() {
+    setEditingPairingFor(null);
+  }
+
+  async function handleSavePairing(group: ProductSizeGroup) {
+    setActionLoading(true);
+    try {
+      await updateSizeGroup(group.id, {
+        pairingRuleApplies: editingPairingRuleApplies,
+        pairingLeniencyEnabled: editingPairingLeniencyEnabled,
+        leniencyScope: editingLeniencyScope,
+      });
+      flash(`Pairing settings updated for ${group.name}`);
+      closePairingEdit();
+      loadProducts();
+    } catch (e: any) {
+      flash(e?.response?.data?.message ?? 'Failed to update pairing settings', true);
     } finally {
       setActionLoading(false);
     }
@@ -1412,7 +1449,9 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                         {group.sizeRunMin}–{group.sizeRunMax}
                                       </span>
                                       {group.pairingRuleApplies && (
-                                        <span className={styles.inheritedBadge} style={{ marginLeft: 8 }}>pairing rule on</span>
+                                        <span className={styles.inheritedBadge} style={{ marginLeft: 8 }}>
+                                          pairing rule on{group.pairingLeniencyEnabled ? ' (leniency)' : ''}
+                                        </span>
                                       )}
                                     </p>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
@@ -1427,7 +1466,65 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                           {group.variants[0]?.wholesalePrice ? '✎ Price' : '+ Price'}
                                         </button>
                                       )}
+                                      {isSuperAdmin && (
+                                        <button
+                                          className={`${styles.priceBtn} ${editingPairingFor === group.id ? styles.btnActive : ''}`}
+                                          onClick={() => editingPairingFor === group.id ? closePairingEdit() : openPairingEdit(group)}
+                                        >
+                                          ✎ Pairing
+                                        </button>
+                                      )}
                                     </div>
+                                    {editingPairingFor === group.id && (
+                                      <div className={styles.inlinePanel} style={{ marginBottom: 8 }}>
+                                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, marginBottom: 6 }}>
+                                          <input
+                                            type="checkbox"
+                                            checked={editingPairingRuleApplies}
+                                            onChange={(e) => setEditingPairingRuleApplies(e.target.checked)}
+                                          />
+                                          Pairing rule applies (require mirror size for wholesale)
+                                        </label>
+                                        {editingPairingRuleApplies && (
+                                          <>
+                                            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, marginBottom: 6 }}>
+                                              <input
+                                                type="checkbox"
+                                                checked={editingPairingLeniencyEnabled}
+                                                onChange={(e) => setEditingPairingLeniencyEnabled(e.target.checked)}
+                                              />
+                                              Allow selling solo when the mirror size is out of shelf stock
+                                            </label>
+                                            {editingPairingLeniencyEnabled && (
+                                              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, marginBottom: 6 }}>
+                                                Leniency scope:
+                                                <select
+                                                  className={styles.inlineInput}
+                                                  value={editingLeniencyScope}
+                                                  onChange={(e) => setEditingLeniencyScope(e.target.value as 'PER_MIRROR_PAIR' | 'WHOLE_RUN')}
+                                                >
+                                                  <option value="PER_MIRROR_PAIR">Per mirror pair</option>
+                                                  <option value="WHOLE_RUN">Whole run</option>
+                                                </select>
+                                              </label>
+                                            )}
+                                          </>
+                                        )}
+                                        <div className={styles.inlineRow2}>
+                                          <button
+                                            className={styles.inlineConfirmBtn}
+                                            onClick={() => handleSavePairing(group)}
+                                            disabled={actionLoading}
+                                          >
+                                            {actionLoading ? '…' : 'Save'}
+                                          </button>
+                                          <button className={styles.inlineCancelBtn} onClick={closePairingEdit}>Cancel</button>
+                                        </div>
+                                        <p className={styles.inlineHint}>
+                                          Applies to all sizes in {group.name}. Leniency lets a size sell alone (with a warning) when its shelf stock outweighs its paired mirror size — useful when retail already sold the mirror size or you're clearing deadstock.
+                                        </p>
+                                      </div>
+                                    )}
                                     {editingPriceFor === group.id && (
                                       <div className={styles.inlinePanel} style={{ marginBottom: 8 }}>
                                         <div className={styles.inlineRow2}>

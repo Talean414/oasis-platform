@@ -1,23 +1,25 @@
 import React, { useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { Input } from '../components/Input';
 import { login } from '../services/auth.service';
+import { colors, fontSize, spacing } from '../theme';
 
 export function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [branchId, setBranchId] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);   // ← Added
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleLogin() {
     if (!email || !password || !branchId) {
@@ -43,26 +45,22 @@ export function LoginScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.card}>
+      <Card style={styles.card}>
         <Text style={styles.brand}>Oasis Staff</Text>
         <Text style={styles.subtitle}>Sign in to your branch</Text>
 
-        <TextInput
-          style={styles.input}
+        <Input
           placeholder="Email"
-          placeholderTextColor="#888"
           autoCapitalize="none"
           keyboardType="email-address"
           value={email}
           onChangeText={setEmail}
         />
 
-        {/* Password Field with Eye Icon */}
         <View style={styles.passwordContainer}>
-          <TextInput
+          <Input
             style={styles.passwordInput}
             placeholder="Password"
-            placeholderTextColor="#888"
             secureTextEntry={!showPassword}
             value={password}
             onChangeText={setPassword}
@@ -77,27 +75,20 @@ export function LoginScreen() {
           </TouchableOpacity>
         </View>
 
-        <TextInput
-          style={styles.input}
+        <Input
           placeholder="Branch ID"
-          placeholderTextColor="#888"
           autoCapitalize="none"
           value={branchId}
           onChangeText={setBranchId}
         />
 
-        <TouchableOpacity
-          style={[styles.button, loading && styles.buttonDisabled]}
+        <Button
+          title="Sign in"
           onPress={handleLogin}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Sign in</Text>
-          )}
-        </TouchableOpacity>
-      </View>
+          loading={loading}
+          style={styles.submitButton}
+        />
+      </Card>
     </KeyboardAvoidingView>
   );
 }
@@ -105,72 +96,45 @@ export function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f0f0f',
+    backgroundColor: colors.bg,
     justifyContent: 'center',
-    padding: 24,
+    padding: spacing.xl,
   },
   card: {
-    backgroundColor: '#1a1a1a',
-    borderRadius: 16,
-    padding: 28,
-    gap: 14,
+    padding: spacing.xl + 4,
+    gap: spacing.md + 2,
   },
   brand: {
-    color: '#ffffff',
-    fontSize: 26,
+    color: colors.text,
+    fontSize: fontSize.display,
     fontWeight: '700',
     marginBottom: 2,
   },
   subtitle: {
-    color: '#888',
-    fontSize: 14,
-    marginBottom: 8,
+    color: colors.textMid,
+    fontSize: fontSize.bodyLg - 1,
+    marginBottom: spacing.sm,
   },
-  input: {
-    backgroundColor: '#2a2a2a',
-    borderRadius: 10,
-    padding: 14,
-    color: '#ffffff',
-    fontSize: 15,
-    borderWidth: 1,
-    borderColor: '#333',
-  },
-
-  // New styles for password field
   passwordContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#2a2a2a',
+    backgroundColor: colors.surfaceHigh,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: colors.border,
   },
   passwordInput: {
     flex: 1,
-    padding: 14,
-    color: '#ffffff',
-    fontSize: 15,
+    borderWidth: 0,
+    backgroundColor: 'transparent',
   },
   eyeIcon: {
-    padding: 14,
+    padding: spacing.md + 2,
   },
   eyeText: {
     fontSize: 20,
   },
-
-  button: {
-    backgroundColor: '#4f46e5',
-    borderRadius: 10,
-    padding: 15,
-    alignItems: 'center',
+  submitButton: {
     marginTop: 4,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    color: '#ffffff',
-    fontWeight: '700',
-    fontSize: 16,
   },
 });

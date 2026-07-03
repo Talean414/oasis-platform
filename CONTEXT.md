@@ -12,8 +12,8 @@ OASIS is a retail management platform for a shoe business in Kenya (shopoasis.ke
 
 ## The Three Client Apps
 
-1. **Admin website** (`admin.shopoasis.ke`) — `apps/admin`, Next.js 15 (React 19), deployed on Vercel. Main panel for inventory management, employee management, order management, pricing, kiosk control.
-2. **Employee app** ("Oasis Staff") — `apps/employee`, React Native (Expo 52, React 18), Android APK. Branch-scoped: an employee from kisii only sees kisii's dashboard/stock. Order calculation (wholesale + retail) happens here.
+1. **Admin website** (`admin.shopoasis.ke`) — `apps/admin`, Next.js 15 (React 19), deployed on Vercel. Main panel for inventory management, employee management, order management, pricing, kiosk control. **UI/UX overhaul not started yet** — see "How to Continue".
+2. **Employee app** ("Oasis Staff") — `apps/employee`, React Native (Expo 52, React 18), Android APK. Branch-scoped: an employee from kisii only sees kisii's dashboard/stock. Order calculation (wholesale + retail) happens here. **Just went through a full UX/UI overhaul** — see "Recent Work" below.
 3. **Public site** (`shopoasis.ke`) — **not started yet**. Will be the customer-facing storefront for online ordering, showing live stock by size.
 
 ## Business Domain
@@ -24,13 +24,13 @@ OASIS is a retail management platform for a shoe business in Kenya (shopoasis.ke
 
 **Products are shoes with size runs ("size groups").** E.g. Nike TN 370 might have a group "36-41". A product can have multiple size groups (multi-run products, e.g. TN 190 has both 36-41 and 40-45). The same size number in two different groups of the same product = two completely separate variants, separate stock, separate SKU.
 
-**Wholesale pairing rule:** sizes pair inward from the ends of a size group. In group 36-41: 36↔41, 37↔40, 38↔39. Can't buy 36 without 41 — except leniency: if one mirror size is out of stock, the odd one can still sell solo. No pairing across different size groups.
+**Wholesale pairing rule:** sizes pair inward from the ends of a size group. In group 36-41: 36↔41, 37↔40, 38↔39. Can't buy 36 without 41 — except leniency: if one mirror size is out of stock, the odd one can still sell solo. No pairing across different size groups. **Now enforced server-side** in order-service before reservation (previously only checked client-side in the employee app, and that client check failed *open* on error — a compromised or buggy client could bypass it entirely). Order-service now fails *closed* instead.
 
-**Pricing is per size group, not per product and not per variant.** Example: TN370 group 36-41 = KES 180/pair, but if TN370 also had a group 40-45, that could be priced at KES 200/pair. All sizes within one group share one price. *(This is a known bug currently — pricing is implemented per-product. Needs fixing to be per-size-group.)*
+**Pricing is per size group, and wholesale/retail have separate prices.** `ProductVariant` has both `wholesalePrice` and `retailPrice` (migration `20260702000000_split_wholesale_retail_price`). Admin sets both per size group via `updateSizeGroupPrice`; order-service resolves the authoritative price server-side at order-creation time (never trusts the client-submitted price, only logs a mismatch if one is seen). The employee app reads prices directly from the product/variant data already returned by search — it no longer calls the old `pricing-service` at all. **`pricing-service` itself is still deployed but is now dead for pricing purposes** — nothing writes to it and only its now-unused AI-recommendation endpoint was ever called from the employee app (that call was removed). It's a candidate for decommissioning, not yet done.
 
-**Stock flow:** Supplier → (usually) global warehouse → transferred to a branch shelf → employee sells from shelf. **Occasionally stock skips the warehouse and goes straight to a branch shelf** — this is rare but must be supported as an option in the receiving flow, not the default path.
+**Stock flow:** Supplier → (usually) global warehouse → transferred to a branch shelf → employee sells from shelf. **Occasionally stock skips the warehouse and goes straight to a branch shelf** — this is rare but must be supported as an option in the receiving flow, not the default path. **Still not implemented** (see Missing Features).
 
-**Supplier delivery documents:** Stock arrives in sacks that are pre-labeled by the supplier with the size group and total pair count, e.g. a sack labeled "TN370, 36-41, 60 pairs." It is NOT itemized qty-per-individual-size — admin receiving flow needs to take a size-group + total-pairs input and can rely on/offer even distribution across the sizes in that group (with manual override), rather than requiring per-size entry one at a time.
+**Supplier delivery documents:** Stock arrives in sacks that are pre-labeled by the supplier with the size group and total pair count, e.g. a sack labeled "TN370, 36-41, 60 pairs." The warehouse receiving UI (Phase A-D, already built) takes a size-group + packaging-unit input and does an even split across sizes on crack-open — there is no manual per-size override yet (see Missing Features).
 
 ## Tech Stack
 
@@ -47,9 +47,9 @@ services/                                    (see docker-compose.yml — this is
   employee-service/    NestJS, port 3002, container oasis-employee   — DB: oasis_employee
   inventory-service/   NestJS, port 3003, container oasis-inventory  — DB: oasis_inventory
   order-service/       NestJS, port 3004, container oasis-order      — DB: oasis_order
-  pricing-service/     NestJS, port 3005, container oasis-pricing    — DB: oasis_pricing
-  realtime-service/    NestJS, port 3006, container oasis-realtime   — WebSocket, no DB
-  notification-service/NestJS, port 3007, container oasis-notification — DB: oasis_notification (email/sms/push/mpesa scaffolding)
+  pricing-service/     NestJS, port 3005, container oasis-pricing    — DB: oasis_pricing (now dead code for pricing — see Business Domain)
+  realtime-service/    NestJS, port 3006, container oasis-realtime   — WebSocket, no DB, now requires a valid JWT at connection
+  notification-service/NestJS, port 3007, container oasis-notification — DB: oasis_notification. 100% inert — sendSms/sendEmail/sendPush are logger.warn stubs, nothing calls this service at all, no MPESA code exists despite the name suggesting scaffolding.
   api-gateway/         NestJS, port 3000, container oasis-gateway    — single entry point, proxies to all above
 
 packages/
@@ -59,14 +59,14 @@ packages/
   prisma-order/         Prisma schema for oasis_order
   prisma-pricing/       Prisma schema for oasis_pricing
   prisma-notification/  Prisma schema for oasis_notification
-  contracts/, events/, security/, types/, utils/   shared packages
+  contracts/, events/, types/   orphaned — no importers anywhere in the repo, not in any package.json dependency list. security/, utils/ still in use.
 ```
 
-**IMPORTANT:** `docker-compose.yml` (in `infrastructure/docker/`) is the source of truth for service topology, ports, and env vars — not older chat summaries. If any doc conflicts with the compose file, trust the compose file.
+**IMPORTANT:** `docker-compose.yml` (in `infrastructure/docker/`) is the source of truth for service topology, ports, and env vars — not older chat summaries. If any doc conflicts with the compose file, trust the compose file. `infrastructure/docker/.env.example` now documents every required var — check a service's env schema against it before assuming a var is optional.
 
 ## Infrastructure
 
-- VPS: `oasis-prod-1`, Docker, path `/opt/oasis-platform`
+- VPS: `oasis-prod-1` (65.108.48.234), Docker, path `/opt/oasis-platform`
 - Postgres: container `oasis-postgres`, host port `5433` → container `5432`, user `oasis_admin`
 - Postgres volume: external volume `docker_oasis_postgres_data`
 - Redis: container `oasis-redis`, used by auth-service
@@ -74,48 +74,68 @@ packages/
 - Public API: `https://api.shopoasis.ke/api`
 - Admin: `https://admin.shopoasis.ke` (Vercel, auto-deploys on push)
 - Observability stack available via `docker-compose.observability.yml`: Prometheus, Loki, Promtail, Grafana (port 3100), postgres-exporter, redis-exporter, node-exporter
-- Backend services deploy via CI pipeline on git push; Vercel auto-deploys admin separately
+- Backend services deploy via CI pipeline on git push to `main`; Vercel auto-deploys admin separately. **The deploy pipeline was hardened this session** — see "Recent Work". `scripts/deploy.sh` is the canonical deploy path (also what `.github/workflows/deploy.yml` now calls) — don't hand-roll a different sequence.
 
 ## Data Model (Key Concepts)
 
-- **Product** — a shoe model (e.g. "Nike TN 370"). Name, SKU prefix, status.
-- **ProductSizeGroup** — a size run for a product (e.g. "36-41"). Has `sizeRunMin`, `sizeRunMax`, `pairingRuleApplies`, `pairingLeniencyEnabled`. **Price belongs here** (per size group — see pricing note above; currently mis-implemented as per-product, needs fix). One product can have multiple size groups.
-- **ProductVariant** — one size within one size group. Has `size`, `sku`. A product with no configured size groups gets a `DEFAULT` variant.
+- **Product** — a shoe model (e.g. "Nike TN 370"). Name, SKU prefix, status. **Known gap:** creating a product with no size range now silently creates zero variants (the old DEFAULT-variant auto-creation was removed in an earlier commit), but the admin "add product" form still tells users it creates a DEFAULT variant. Not yet fixed.
+- **ProductSizeGroup** — a size run for a product (e.g. "36-41"). Has `sizeRunMin`, `sizeRunMax`, `pairingRuleApplies`, `pairingLeniencyEnabled`.
+- **ProductVariant** — one size within one size group. Has `size`, `sku`, `wholesalePrice`, `retailPrice` (both required, split as of this session).
 - **StockLocation** — physical location, `type` ∈ {WAREHOUSE, BACK_STORE, SHELF}, belongs to a branch (or `global` for warehouse).
-- **ShelfStock** — pairs on a branch shelf, per variant per location. `pairCount`, `reservedPairs`, `lowStockThreshold`.
+- **ShelfStock** — pairs on a branch shelf, per variant per location. `pairCount`, `reservedPairs`, `lowStockThreshold`. **Still not auto-provisioned** when a product/size-group is created — only appears once the first transfer targets that variant/location (via `upsert`).
 - **PackagedStock** — whole packaged units, typically in warehouse, per variant per location. Two stock natures overall: PACKAGED (whole units) vs LOOSE (pairs, shelf).
-- **Reservation** — created when an order is placed, expires after 15 min if not completed.
-- **Order** — created by an employee at a branch. Items reference productId/variantId/size/qty/price. States: PENDING → APPROVED / REJECTED. On approval, reservation completes and stock decrements. On rejection, reservation releases and stock returns.
+- **InventoryReservation** — created when an order is placed, expires after 15 min if not completed. **Expiry is now actually enforced** — a `@Cron(EVERY_MINUTE)` job runs `ReservationsService.expireReservations()` (this logic existed before but was never wired to anything — abandoned orders locked stock forever until this session).
+- **Order** — created by an employee at a branch. Items reference productId/variantId/size/qty/price. States: PENDING → APPROVED / REJECTED. On approval, reservation completes and stock decrements. On rejection, reservation releases and stock returns. Branch ownership on create/approve is now enforced both at the gateway and inside order-service (a non-SUPER_ADMIN can no longer create an order for another branch or approve/reject another branch's order).
 
 ## Roles
 
-SUPER_ADMIN, BRANCH_ADMIN (currently has same route access as SUPER_ADMIN — intended to diverge later), EMPLOYEE (branch-scoped).
+SUPER_ADMIN, BRANCH_ADMIN (currently has identical route access to SUPER_ADMIN in every `@Roles(...)` list — intended to diverge later; the exact spot to add BRANCH_ADMIN-specific scoping is the `user.role === 'SUPER_ADMIN' ? ... : user.branchId` ternaries in `gateway.controller.ts`), EMPLOYEE (branch-scoped).
+
+**Branch-scoping enforcement is inconsistent across the gateway** — a `BranchGuard` exists at `services/api-gateway/src/modules/auth/guards/branch.guard.ts` but is applied almost nowhere. Order create/approve now enforce branch ownership explicitly (see above), but most other branch-scoped routes (back-store stock, alerts, some pricing routes) still take `branchId` from the request with no ownership check. Not fully fixed — a real gap if you're touching auth/routing next.
 
 ## What's Working ✅
 
 - Employee login, product search
-- Order creation end-to-end (wholesale + retail)
-- Pairing validation (`/api/pairing/validate/:productId`)
-- Admin panel: product list, size group config UI, pricing display, add product
+- Order creation end-to-end (wholesale + retail), with server-side price resolution and pairing re-validation (no longer trusts the client for either)
+- Pairing validation, enforced both client-side (`/api/pairing/validate/:productId`) and now server-side inside order-service before every wholesale reservation
+- Admin panel: product list, size group config UI, per-size-group wholesale + retail pricing, add product
 - Global inventory endpoint
-- Real-time order notifications
-- Multi-size selection in employee app (add several sizes to one cart, submit together)
-- All DB migrations applied on production
+- Real-time order notifications — realtime-service now verifies the caller's JWT at socket connection and enforces branch scoping on `join_branch` (previously anyone could connect and guess a branch name to watch its live order feed)
+- Multi-size selection in employee app — genuinely batched now: an employee enters quantities for several sizes at once in one grid and adds them all to the order in a single action, then the form clears for the next product. (Previously: select one size → type qty → tap add → repeat per size.)
+- Reservation expiry — actually runs now (see Data Model)
+- Stock race conditions — reservations, transfers (both directions), and stock movements now run their availability-check-then-write inside serializable transactions with retry-on-conflict, so concurrent requests can't oversell the same stock. `branchToBranchTransfer`'s previous "atomic" wrapper was fake (it called into another service's own separate transaction) — now genuinely atomic.
+- All DB migrations applied on production, and the migration tooling itself now actually works (see "Recent Work" — it silently did nothing for a long time)
+- Deploy pipeline: env-var validation, migrations, build, restart, and a post-deploy health check all run automatically on push to `main`
+- Employee app: shared theme (`src/theme.ts`) + component library (`src/components/`), split screens instead of one 1,177-line file, error boundary so a crash doesn't kill the whole app, login screen restyled to match
 
-## Known Bugs (fix in this order)
+## Recent Work (this session — large batch, read before assuming something is broken or missing)
 
-1. **Size count wrong in admin** — e.g. "26-30 (1 sizes)" should read "5 sizes." It's counting size groups instead of variants within the group.
-2. **Pricing is per-product, needs to be per-size-group** — e.g. TN370's 36-41 group should be priced independently from a hypothetical 40-45 group on the same product. Move price onto `ProductSizeGroup`.
-3. **Size group disappears from admin UI after adding a second one** — frontend state reset bug when adding multiple size groups to one product.
-4. **No shelf stock row created when a product/size group is added** — currently requires manual `psql` INSERT. Product/size-group creation flow should auto-provision shelf stock rows (at zero) for relevant locations.
-5. **Full receiving flow missing** — no admin UI to record a supplier delivery and route it to warehouse (or occasionally direct-to-shelf), then transfer warehouse → branch shelf. This needs to support the sack-labeling reality: size group + total pair count → split across sizes (default even split, manual override allowed).
+1. **Critical security/correctness audit and fixes** — pricing split-brain, client-trusted order prices, unenforced pairing rule, missing branch-ownership checks, dead reservation-expiry code, stock race conditions, unauthenticated realtime socket, unguarded employee-service, credential logging on the admin login page. All fixed — see the git log around commit `237ef0b` for the full list and reasoning.
+2. **Deploy pipeline hardening** — `scripts/check-env.sh` (new), `infrastructure/docker/.env.example` (new, was missing and also accidentally `.gitignore`d — fixed), `.github/workflows/deploy.yml` now calls `scripts/deploy.sh` instead of a divergent inline script and verifies health post-deploy, `.github/workflows/ci.yml` now also builds the admin app.
+3. **Two real bugs found and fixed live in production during the first deploy under the new pipeline:**
+   - `scripts/migrate.sh` loaded `.env` via `export $(grep ... | xargs)`, which shattered the multi-line JWT keys — fixed by `source`-ing the file instead.
+   - `scripts/migrate.sh` invoked `pnpm --filter X prisma migrate deploy` (missing `exec`), which pnpm silently treats as "run script named prisma" and no-ops with exit 0 when no such script exists — **migrations had never actually been running via this script**, ever. Fixed and verified against all 6 schemas live.
+   - Also fixed: every service's Docker healthcheck used `wget http://localhost:PORT/...`, and on this environment busybox wget resolves `localhost` to the IPv6 loopback first (services only listen on IPv4), causing permanently-false "unhealthy" status even when the service was serving traffic fine. Switched to `127.0.0.1` everywhere (`docker-compose.yml` + every service's `Dockerfile`).
+4. **Employee app UX/UI overhaul** (admin panel intentionally not started yet — see "How to Continue"). Core fix: multi-size batch ordering (see "What's Working"). Also: shared `theme.ts`, `src/components/` library (Button, Input, Card, Badge, ErrorBoundary, plus screen-specific SearchPanel/SizeQuantityGrid/CartList/OrderSummary), `CalculatorScreen.tsx` split from 1,177 to ~724 lines, `LoginScreen.tsx` restyled onto the shared theme. **As of this writing, needs on-device verification** — the first test showed the old UI, traced to the tester having an older APK still installed rather than a code/build problem (verified by extracting the new APK's JS bundle directly and confirming the new code strings are present, old ones are gone). Confirm a clean uninstall + reinstall of the latest `build-*.apk` actually shows the new flow before trusting this is done.
 
-## Missing Features (priority order, after the bugs above)
+## Known Bugs (still open)
 
-1. Full receiving flow (bug 5 above is really this feature)
-2. Per-size-group pricing (bug 2 above is really this feature)
-3. Oyugis and Boutique branch setup — only Kisii is fully operational today
-4. Public website (`shopoasis.ke`) — not started
+1. **No shelf stock row created when a product/size group is added** — still requires the first transfer to implicitly create it via `upsert`, or a manual `psql` INSERT for immediate stock visibility.
+2. **Product creation with no size range silently creates zero variants**, but the admin UI text still says it creates a DEFAULT variant. Cosmetic/misleading, not a functional blocker, but will confuse whoever hits it.
+3. **Employee app in-progress cart has no persistence** — a submitted order survives an app kill (MMKV-backed offline queue), but a half-built multi-size cart does not. A phone call or Android reclaiming memory mid-sale loses the cart.
+4. **Employee app's `expo-updates` config is still active** despite OTA being confirmed broken/crashing on-device (`expo-updates-error-recovery`) — risk of triggering that exact crash on the next EAS push. Should be disabled until OTA is actually fixed.
+5. **Hardcoded kiosk override PIN** (`1234`, in `CalculatorScreen.tsx`) — baked into the shipped APK, not a real secret.
+6. **Metro's React-19 `blockList`** (employee app) is a fragile hardcoded package list — a new dependency that ships its own React 19 copy won't be caught automatically.
+7. **Branch reassignment doesn't take effect until re-login** — refresh reuses the session's cached branchId rather than re-checking the employee's current assignment.
+
+## Missing Features (priority order)
+
+1. **Full receiving flow, direct-to-shelf option** — the warehouse receiving UI (Phase A-D) exists, but stock always lands in the warehouse first; there's no way to record a delivery straight to a branch shelf, and no manual per-size split override on crack-open (always even split).
+2. **Shelf stock auto-provisioning** at product/size-group creation time (see Known Bugs #1) — the real fix behind that bug.
+3. **Oyugis and Boutique branch setup** — shelf locations exist in the DB, but no products/pricing configured; only Kisii is fully operational.
+4. **Admin panel UX/UI overhaul** — explicitly next up, deliberately not started this session (employee app was prioritized first, per direct user request). Same spirit as the employee app work: shared theme/components, no bloat, fix concrete workflow pain points before restyling.
+5. **Decommission `pricing-service`** (or actually migrate its AI-recommendation feature into inventory-service) — it's now dead for pricing, but still deployed, has gateway routes, and needs an explicit decision rather than silently rotting.
+6. **Public website** (`shopoasis.ke`) — not started.
 
 ## Known Production Data (for testing/debugging — Kisii branch)
 
@@ -139,15 +159,22 @@ EAS project ID:            11d8b481-6c0c-4882-904d-af9372b0bd25
 EAS branch/runtimeVersion: production / 1.0.0
 ```
 
+Note: the `price` column referenced above pre-dates this session's `wholesalePrice`/`retailPrice` split — if querying live data, use the new column names.
+
 ## Other Technical Notes
 
-- OTA updates are broken on-device (`expo-updates-error-recovery` crashes). Every JS change to the employee app requires a fresh APK build (`eas build --local`) and reinstall — no OTA shortcut currently.
-- React version split: root `package.json` hoists React 19 (needed for Next.js 15 admin). Employee app uses a Metro `blockList` to force React 18 at bundle time and prevent React 19 copies of zustand/use-sync-external-store/next/radix-ui leaking in.
+- OTA updates are broken on-device (`expo-updates-error-recovery` crashes) — see Known Bugs #4. Pure JS/TSX changes to the employee app *do* show up live via `expo start --dev-client` connected to Metro, without a fresh build — confirmed working this session. A fresh APK build (`eas build --local`) is only actually required for native module changes, or for handing a build to someone who isn't running a dev-client session.
+- React version split: root `package.json` hoists React 19 (needed for Next.js 15 admin) — **this pin is load-bearing**, removing it (even temporarily/uncommitted) breaks pnpm's hoisting and produces a mismatched React 18/19 pair at the root, which breaks the admin build with cryptic hook errors. Employee app uses a Metro `blockList` to force React 18 at bundle time (see Known Bugs #6 for its fragility).
 - `pnpm.overrides` intentionally NOT used (was causing issues previously).
-- `order-service` has `forbidNonWhitelisted: false`, so extra fields sent by clients are silently stripped rather than causing 400s.
-- Migrations are applied manually on production via `prisma migrate resolve --applied ... --config /app/packages/prisma-inventory/prisma.config.ts` (adjust package name per service) when needed.
+- `order-service` has `forbidNonWhitelisted: false` — confirmed to be the *only* service configured this way; every other service uses `true`. Extra/typo'd fields sent to order-service are silently stripped rather than causing 400s. Not yet made consistent with the rest.
+- Migrations now actually run via `scripts/migrate.sh` (fixed this session — see "Recent Work"). The old manual `prisma migrate resolve --applied` workaround should no longer be necessary going forward, but if you find yourself needing it again, that's a signal the automated path broke again.
 - Docker services reach each other via internal DNS: `inventory-service:3003`, `order-service:3004`, `oasis-gateway:3000`, etc.
+- All service healthchecks use `http://127.0.0.1:PORT/...` now, not `http://localhost:PORT/...` — see "Recent Work" #3 for why this matters on this environment specifically.
 
 ## How to Continue
 
-Start by picking up **Bug 1 (size count)** through **Bug 5 (full receiving flow)** in order — each builds understanding needed for the next, and Bug 2 (per-size-group pricing) and Bug 5 (receiving flow) are really the two real features hiding inside the bug list. Confirm current file contents before patching anything; this file may lag behind the actual code.
+1. **Confirm the employee app changes actually look right on-device** (clean uninstall + fresh install of the latest APK, or a dev-client session) before building further on top of it — it hasn't been visually confirmed by a human yet as of this writing.
+2. **Admin panel UX/UI overhaul** — the explicit next request, same approach as the employee app: survey current screens for concrete pain points and inconsistency first, propose a visual direction, then execute. Don't assume the employee app's component library transfers directly — admin is Next.js/React, not React Native, so it needs its own (parallel-concept) shared theme/components, likely already partially informed by the CSS-module patterns already in `apps/admin/src/components/`.
+3. After that, the remaining items in Known Bugs and Missing Features above, roughly in the order listed — direct-to-shelf receiving and shelf auto-provisioning are the two "real features hiding behind bug reports," similar to how per-size-group pricing was handled this session.
+
+Confirm current file contents before patching anything; this file may still lag behind the actual code on fast-moving areas.
