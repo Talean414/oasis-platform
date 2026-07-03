@@ -1,10 +1,11 @@
 /* ── Dashboard home ─────────────────────────────────────── */
 .dashHome {
-  padding: 28px 32px;
   display: flex;
   flex-direction: column;
   gap: 28px;
-  max-width: 900px;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
 }
 .dashGreeting {
   display: flex;
@@ -200,7 +201,7 @@
 }
 
 @media (max-width: 767px) {
-  .dashHome { padding: 16px; gap: 20px; }
+  .dashHome { gap: 20px; }
   .dashGreetingText h2 { font-size: 17px; }
   .dashGreeting { flex-wrap: wrap; }
 

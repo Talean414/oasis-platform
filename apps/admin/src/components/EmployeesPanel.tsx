@@ -5,6 +5,7 @@ import { Badge, Button, Card, Modal } from './ui';
 import { toast } from '../store/toast.store';
 import { useAdminAuthStore } from '../store/auth.store';
 import {
+  describeError,
   Employee,
   fetchEmployees,
   onboardEmployee,
@@ -55,7 +56,7 @@ export function EmployeesPanel() {
       const result = await fetchEmployees(isSuperAdmin && branchFilter ? { branchId: branchFilter } : undefined);
       setEmployees(result);
     } catch (err: any) {
-      toast.error(err?.response?.data?.message ?? 'Failed to load employees.');
+      toast.error(describeError(err, 'Failed to load employees'));
     } finally {
       setLoading(false);
     }
@@ -95,7 +96,7 @@ export function EmployeesPanel() {
       setCreateForm(emptyCreateForm);
       load();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message ?? 'Failed to onboard employee.');
+      toast.error(describeError(err, 'Failed to onboard employee'));
     } finally {
       setCreating(false);
     }
@@ -119,7 +120,7 @@ export function EmployeesPanel() {
       setTransferTarget(null);
       load();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message ?? 'Failed to transfer employee.');
+      toast.error(describeError(err, 'Failed to transfer employee'));
     } finally {
       setTransferring(false);
     }

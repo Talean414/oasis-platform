@@ -7,6 +7,20 @@
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 13px;
+  /* Cancels AdminShell's .main padding — this panel manages its own full-
+     bleed header/section chrome and expects to fill .main edge-to-edge,
+     unlike the other tabs' centered max-width content blocks. */
+  margin: -28px -32px;
+  width: calc(100% + 64px);
+  height: calc(100% + 56px);
+}
+
+@media (max-width: 767px) {
+  .root {
+    margin: -16px;
+    width: calc(100% + 32px);
+    height: calc(100% + 32px);
+  }
 }
 
 /* ── Header ─────────────────────────────────────────────── */

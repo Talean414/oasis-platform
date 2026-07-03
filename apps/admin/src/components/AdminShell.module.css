@@ -132,11 +132,16 @@
 }
 
 /* ── Main ───────────────────────────────────────────────── */
+/* align-items stays "stretch" (default) so tab-content roots fill the full
+   width and center themselves via their own max-width + margin: 0 auto —
+   using align-items: center here instead would shrink them to their content
+   width and break internal justify-content: space-between layouts. */
 .main {
   flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  padding: 28px 32px;
 }
 
 /* ── Mobile menu button + backdrop (hidden on desktop) ──────────────────── */
@@ -178,5 +183,6 @@
     background: rgba(0, 0, 0, 0.5);
     z-index: 40;
   }
-  .menuBtn { display: flex; }
+  .menuBtn { display: flex; margin: 0 0 12px; }
+  .main { padding: 16px; }
 }

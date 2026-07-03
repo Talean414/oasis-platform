@@ -118,6 +118,24 @@ api.interceptors.response.use(
 );
 
 // ─────────────────────────────────────────────────────────────
+// ERROR HELPERS
+// ─────────────────────────────────────────────────────────────
+
+// A response with no `message` field, or no response at all (timeout/network
+// failure), used to render as a generic "action failed" with zero detail —
+// making it impossible to tell a real validation error apart from the
+// request never reaching the server. This always returns something specific.
+export function describeError(err: any, fallback = 'Request failed'): string {
+  if (!err?.response) {
+    return `${fallback} — no response from the server (network error or timeout). ${err?.message ?? ''}`.trim();
+  }
+  const message = err.response.data?.message;
+  if (Array.isArray(message)) return message.join(', ');
+  if (message) return message;
+  return `${fallback} (HTTP ${err.response.status})`;
+}
+
+// ─────────────────────────────────────────────────────────────
 // TYPES
 // ─────────────────────────────────────────────────────────────
 

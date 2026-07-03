@@ -1,8 +1,13 @@
 .banner {
   background: #1c0f00;
-  border-bottom: 1px solid #92400e;
+  border: 1px solid #92400e;
+  border-radius: var(--radius-lg);
   padding: 0;
   font-size: 13px;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto 20px;
+  overflow: hidden;
 }
 
 /* ── Summary row ── */
