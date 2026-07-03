@@ -86,7 +86,34 @@ export class OrdersService {
       }
     }
 
-    // 4. Reserve inventory for each item — rollback on partial failure.
+    // 4. Check stock availability for every item up front, in one pass — this
+    // is what lets a rejection tell the employee exactly which size(s) are
+    // short and by how much, instead of failing on the first insufficient
+    // item and leaving the rest unknown until they resubmit.
+    const shortfalls = await this.inventoryClientService.checkAvailability(
+      dto.branchId,
+      resolvedItems.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
+    );
+    if (shortfalls.length > 0) {
+      const byVariant = new Map(resolvedItems.map((item) => [item.variantId, item]));
+      const messages = shortfalls.map((s) => {
+        const item = byVariant.get(s.variantId);
+        const label = item
+          ? `${item.productName}${item.size ? ` size ${item.size}` : ''}`
+          : `Variant ${s.variantId}`;
+        if (s.available <= 0) {
+          return `${label}: out of stock — remove this size or check with the warehouse for restock.`;
+        }
+        return (
+          `${label}: only ${s.available} pair${s.available === 1 ? '' : 's'} available, ` +
+          `you requested ${s.requested} — reduce the quantity to ${s.available} or fewer, ` +
+          `or remove this size.`
+        );
+      });
+      throw new BadRequestException(messages);
+    }
+
+    // 5. Reserve inventory for each item — rollback on partial failure.
     const reservationIds: string[] = [];
     try {
       for (const item of resolvedItems) {
@@ -120,7 +147,7 @@ export class OrdersService {
       throw err;
     }
 
-    // 5. Create order in DB
+    // 6. Create order in DB
     let order: any;
     try {
       order = await this.prisma.order.create({
@@ -177,7 +204,7 @@ export class OrdersService {
       itemCount: dto.items.length,
     });
 
-    // 6. Emit realtime event — fire-and-forget
+    // 7. Emit realtime event — fire-and-forget
     this.realtimeClientService
       .emitOrderCreated(dto.branchId, order)
       .catch((e) =>

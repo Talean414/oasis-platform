@@ -126,8 +126,13 @@ export function CartList({
       )}
 
       {groups.map((group) => {
-        const isExpanded = readOnly || !!expanded[group.productId] || group.items.length === 1;
-        const canToggle = !readOnly && group.items.length > 1;
+        // Collapse/expand behaves the same in read-only mode (used by
+        // OrderReviewModal) as in the editable cart — only the row-level
+        // edit/remove actions are hidden, not the grouping itself. Forcing
+        // every group open in review mode is what made large orders look
+        // congested there.
+        const isExpanded = !!expanded[group.productId] || group.items.length === 1;
+        const canToggle = group.items.length > 1;
 
         return (
           <View key={group.productId} style={styles.groupCard}>

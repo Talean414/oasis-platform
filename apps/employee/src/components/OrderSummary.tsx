@@ -1,7 +1,8 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { CartItem, Mode } from '../types/order';
-import { colors, fontSize, radii, spacing } from '../theme';
+import { useSettingsStore } from '../store/settings.store';
+import { colors, fontSize, getFontSize, radii, spacing } from '../theme';
 import { Input } from './Input';
 
 interface SentOrder {
@@ -41,12 +42,15 @@ export function OrderSummary({
   sentOrder,
   onNewOrder,
 }: OrderSummaryProps) {
+  const fontScale = useSettingsStore((s) => s.fontScale);
+  const fs = getFontSize(fontScale);
+
   return (
     <>
       {cartCount > 0 && (
         <View style={{ gap: spacing.md }}>
           <TouchableOpacity style={styles.notesToggle} onPress={onToggleNotes}>
-            <Text style={styles.notesToggleText}>
+            <Text style={[styles.notesToggleText, { fontSize: fs.body }]}>
               {showNotes ? '▾ Hide note' : '▸ Add a note to admin'}
             </Text>
           </TouchableOpacity>
@@ -62,8 +66,8 @@ export function OrderSummary({
           )}
 
           <View style={styles.grandTotalRow}>
-            <Text style={styles.grandTotalLabel}>Grand total</Text>
-            <Text style={styles.grandTotalValue}>KES {cartTotal.toLocaleString()}</Text>
+            <Text style={[styles.grandTotalLabel, { fontSize: fs.heading - 4 }]}>Grand total</Text>
+            <Text style={[styles.grandTotalValue, { fontSize: fs.heading }]}>KES {cartTotal.toLocaleString()}</Text>
           </View>
 
           <TouchableOpacity
@@ -74,7 +78,7 @@ export function OrderSummary({
             {submitting || validatingPairing ? (
               <ActivityIndicator color="#000" />
             ) : (
-              <Text style={styles.submitBtnText}>
+              <Text style={[styles.submitBtnText, { fontSize: fs.title - 1 }]}>
                 {isOnline
                   ? `Send to admin · ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`
                   : `Queue order · ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}

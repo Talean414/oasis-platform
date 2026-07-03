@@ -45,7 +45,7 @@ import { OrderStatusPayload } from '../services/order-status.types';
 import { useAuthStore } from '../store/auth.store';
 import { useCartDraftStore } from '../store/cart-draft.store';
 import { useSettingsStore } from '../store/settings.store';
-import { colors, fontSize, getAccent, radii, spacing } from '../theme';
+import { colors, fontSize, getAccent, getFontSize, radii, spacing } from '../theme';
 import { CartItem, Mode } from '../types/order';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../app';
@@ -94,7 +94,9 @@ export function CalculatorScreen({ navigation }: Props) {
   const { branchId, employeeId, employeeName, kioskMode, clear } = useAuthStore();
   const { isOnline } = useNetwork();
   const accentTheme = useSettingsStore((s) => s.accentTheme);
+  const fontScale = useSettingsStore((s) => s.fontScale);
   const accent = getAccent(accentTheme);
+  const fs = getFontSize(fontScale);
 
   // Cart, mode, and notes are persisted (MMKV) so an app crash/kill never
   // silently loses an in-progress order — see cart-draft.store.ts.
@@ -472,7 +474,9 @@ export function CalculatorScreen({ navigation }: Props) {
           'Order rejected',
           Array.isArray(serverMessage)
             ? serverMessage.join('\n')
-            : serverMessage ?? 'The server rejected this order. Review the cart and try again.',
+            : serverMessage ??
+                `The server rejected this order (HTTP ${axiosErr.response.status}) without a specific reason. ` +
+                  'Review the cart and try again, or tell admin the status code above if it keeps happening.',
         );
       }
     } finally {
@@ -610,8 +614,8 @@ export function CalculatorScreen({ navigation }: Props) {
           <Card>
             <View style={styles.stagedHeader}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.stagedName}>{staged.name}</Text>
-                <Text style={styles.stagedSku}>Enter quantities for each size you need</Text>
+                <Text style={[styles.stagedName, { fontSize: fs.title }]}>{staged.name}</Text>
+                <Text style={[styles.stagedSku, { fontSize: fs.label }]}>Enter quantities for each size you need</Text>
               </View>
               <Pressable onPress={resetForm} hitSlop={8}>
                 <Text style={styles.clearStagedText}>✕</Text>
@@ -626,8 +630,8 @@ export function CalculatorScreen({ navigation }: Props) {
             />
 
             <View style={styles.stagedPriceRow}>
-              <Text style={styles.stagedPriceLabel}>Wholesale</Text>
-              <Text style={styles.stagedPriceValue}>
+              <Text style={[styles.stagedPriceLabel, { fontSize: fs.body }]}>Wholesale</Text>
+              <Text style={[styles.stagedPriceValue, { fontSize: fs.bodyLg + 1 }]}>
                 {displayWholesalePrice(staged) > 0
                   ? `KES ${displayWholesalePrice(staged).toLocaleString()}/pair`
                   : 'No price set'}

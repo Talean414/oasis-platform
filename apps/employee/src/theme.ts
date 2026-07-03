@@ -79,10 +79,12 @@ export function getAccent(theme: AccentTheme) {
   return accentThemes[theme];
 }
 
+// Wide enough deltas to be unmistakable on a small phone screen — a 5-10%
+// nudge reads as "broken", not "smaller/bigger".
 const fontScaleMultipliers: Record<FontScale, number> = {
-  small: 0.9,
+  small: 0.82,
   medium: 1,
-  large: 1.15,
+  large: 1.3,
 };
 
 export function getFontSize(scale: FontScale): typeof fontSize {
@@ -94,7 +96,16 @@ export function getFontSize(scale: FontScale): typeof fontSize {
 }
 
 export const gridCellWidths: Record<GridDensity, number> = {
-  compact: 56,
+  compact: 50,
   comfortable: 68,
-  spacious: 84,
+  spacious: 96,
+};
+
+// The quantity input inside each size card scales with density too —
+// otherwise the inner box stays a fixed size while only its outer card
+// grows/shrinks, which barely reads as a density change at all.
+export const gridInputWidths: Record<GridDensity, number> = {
+  compact: 38,
+  comfortable: 48,
+  spacious: 64,
 };

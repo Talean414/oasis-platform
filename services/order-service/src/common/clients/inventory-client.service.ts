@@ -1,5 +1,6 @@
 import { HttpService } from '@nestjs/axios';
 import {
+  HttpException,
   Injectable,
   InternalServerErrorException,
   ServiceUnavailableException,
@@ -26,6 +27,22 @@ export class InventoryClientService {
       this.httpService
         .post(`${this.baseUrl}/reservations`, payload, { timeout: TIMEOUT_MS })
         .pipe(catchError((err) => this.handleError(err, 'reserveInventory'))),
+    );
+    return response.data;
+  }
+
+  async checkAvailability(
+    branchId: string,
+    items: { variantId: string; quantity: number }[],
+  ): Promise<{ variantId: string; available: number; requested: number }[]> {
+    const response = await firstValueFrom(
+      this.httpService
+        .post(
+          `${this.baseUrl}/reservations/check-availability`,
+          { branchId, items },
+          { timeout: TIMEOUT_MS },
+        )
+        .pipe(catchError((err) => this.handleError(err, 'checkAvailability'))),
     );
     return response.data;
   }
@@ -91,9 +108,21 @@ export class InventoryClientService {
   private handleError(error: any, operation: string): never {
     if (error instanceof AxiosError && error.response) {
       const status = error.response.status;
-      const message = error.response.data?.message ?? 'Inventory service error';
+      const data = error.response.data;
+
+      // A 4xx here is inventory-service correctly rejecting the request
+      // (insufficient stock, not found, bad input) — preserve the original
+      // status and message rather than demoting it to a 500. Wrapping it as
+      // InternalServerErrorException lost the real reason: the gateway's
+      // proxy layer treats 5xx as "don't leak details" and replaces the
+      // message with a generic "downstream service error" before it ever
+      // reaches the employee app.
+      if (status >= 400 && status < 500) {
+        throw new HttpException(data?.message ?? data ?? 'Inventory request rejected', status);
+      }
+
       throw new InternalServerErrorException(
-        `Inventory ${operation} failed (${status}): ${message}`,
+        `Inventory ${operation} failed (${status})`,
       );
     }
     throw new ServiceUnavailableException(

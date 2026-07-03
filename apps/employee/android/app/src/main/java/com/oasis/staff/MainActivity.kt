@@ -9,6 +9,7 @@ import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnable
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 import expo.modules.ReactActivityDelegateWrapper
+import expo.modules.splashscreen.SplashScreenManager
 
 class MainActivity : ReactActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -16,6 +17,11 @@ class MainActivity : ReactActivity() {
     // coloring the background, status bar, and navigation bar.
     // This is required for expo-splash-screen.
     setTheme(R.style.AppTheme);
+    // Registers the native splash so JS's SplashScreen.hideAsync() (called
+    // once auth/profile bootstrap resolves in app/index.tsx) actually
+    // controls when it disappears, instead of Android auto-dismissing it
+    // at first frame draw regardless of preventAutoHideAsync().
+    SplashScreenManager.registerOnActivity(this)
     super.onCreate(null)
   }
 

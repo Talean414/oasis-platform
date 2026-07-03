@@ -77,7 +77,19 @@ export function performTokenRefresh(): Promise<string> {
       return accessToken;
     })
     .catch((err) => {
-      clear();
+      // Only a genuine rejection from the server (expired/replayed refresh
+      // token — a response came back) means the session is actually dead.
+      // A network-level failure (no response, even after retries) just means
+      // we couldn't reach the server this time — the refresh token itself
+      // may still be perfectly valid, so don't destroy the session for that.
+      // This matters a lot for the proactive refresh timer in app/index.tsx,
+      // which fires every ~14 minutes regardless of whether the employee is
+      // doing anything: without this distinction, one bad wifi moment during
+      // a routine background refresh would force a full logout.
+      const axiosErr = err as AxiosError;
+      if (axiosErr.response) {
+        clear();
+      }
       throw err;
     })
     .finally(() => {

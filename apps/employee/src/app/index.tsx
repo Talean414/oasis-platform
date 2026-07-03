@@ -3,7 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import * as SplashScreen from 'expo-splash-screen';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 import { AppAlert } from '../components/AppAlert';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { KioskGuard } from '../kiosk/KioskGuard';
@@ -14,7 +14,7 @@ import { OrderHistoryScreen } from '../screens/OrderHistoryScreen';
 import { QueuedOrdersScreen } from '../screens/QueuedOrdersScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { useAuthStore } from '../store/auth.store';
-import { colors, fontSize } from '../theme';
+import { colors } from '../theme';
 
 // Keep the native splash on screen past JS load — it's only hidden once the
 // auth/profile bootstrap below resolves, so there's no flash of a blank or
@@ -87,11 +87,16 @@ export default function App() {
   }, [accessToken, tokenExpiresAt]);
 
   if (booting) {
-    // Visually matches app.json's native splash (same background color) so
-    // the handoff from native splash to this JS screen is imperceptible.
+    // Same background color and logo mark as the native splash (see
+    // android/app/src/main/res/drawable/splashscreen.xml) so the handoff
+    // from native splash to this JS screen is imperceptible.
     return (
       <View style={styles.boot}>
-        <Text style={styles.bootBrand}>Oasis Staff</Text>
+        <Image
+          source={require('../../assets/oasis-logo-splash.png')}
+          style={styles.bootLogo}
+          resizeMode="contain"
+        />
         <ActivityIndicator size="large" color={colors.accent} style={styles.bootSpinner} />
       </View>
     );
@@ -124,12 +129,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   boot: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.bg },
-  bootBrand: {
-    color: colors.text,
-    fontSize: fontSize.heading,
-    fontWeight: '700',
-    letterSpacing: 1,
-    marginBottom: 20,
-  },
+  bootLogo: { width: 220, height: 146, marginBottom: 24 },
   bootSpinner: { marginTop: 4 },
 });

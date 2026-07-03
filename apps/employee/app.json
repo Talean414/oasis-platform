@@ -25,7 +25,7 @@
     },
 
     "splash": {
-      "image": "./assets/splash.png",
+      "image": "./assets/oasis-logo-splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#0a0a0a"
     },
@@ -36,7 +36,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash.png",
+          "image": "./assets/oasis-logo-splash.png",
           "resizeMode": "contain",
           "backgroundColor": "#0a0a0a"
         }

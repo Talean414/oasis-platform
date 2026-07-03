@@ -20,6 +20,45 @@ export class ReservationsService {
     private readonly inventoryService: InventoryService,
   ) {}
 
+  // ─── Availability pre-check ────────────────────────────────────────────────
+  // Read-only — checks every item's shelf stock in one pass so a caller can
+  // report every shortfall at once instead of only discovering the second
+  // one after fixing the first and resubmitting.
+
+  async checkAvailability(
+    branchId: string,
+    items: { variantId: string; quantity: number }[],
+  ): Promise<
+    { variantId: string; available: number; requested: number }[]
+  > {
+    const location = await this.prisma.stockLocation.findUnique({
+      where: { branchId_type: { branchId, type: 'SHELF' } },
+    });
+    if (!location) {
+      throw new NotFoundException(
+        `Shelf location not found for branch ${branchId}`,
+      );
+    }
+
+    const shelfRows = await this.prisma.shelfStock.findMany({
+      where: {
+        locationId: location.id,
+        variantId: { in: items.map((i) => i.variantId) },
+      },
+    });
+    const byVariant = new Map(shelfRows.map((r) => [r.variantId, r]));
+
+    const shortfalls: { variantId: string; available: number; requested: number }[] = [];
+    for (const item of items) {
+      const row = byVariant.get(item.variantId);
+      const available = row ? row.pairCount - row.reservedPairs : 0;
+      if (available < item.quantity) {
+        shortfalls.push({ variantId: item.variantId, available, requested: item.quantity });
+      }
+    }
+    return shortfalls;
+  }
+
   // ─── Reserve ──────────────────────────────────────────────────────────────
 
   async reserveInventory(dto: CreateReservationDto) {

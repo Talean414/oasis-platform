@@ -26,6 +26,16 @@ export class ReservationsController {
     );
   }
 
+  // Read-only pre-check across every item in an order at once, so the caller
+  // can report every stock shortfall in a single response instead of only
+  // learning about the second problem after fixing and resubmitting the first.
+  @Post('check-availability')
+  async checkAvailability(
+    @Body() dto: { branchId: string; items: { variantId: string; quantity: number }[] },
+  ) {
+    return this.reservationsService.checkAvailability(dto.branchId, dto.items);
+  }
+
   @Patch(':id/release')
   async releaseReservation(
     @Param('id') id: string,
