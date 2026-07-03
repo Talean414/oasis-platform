@@ -1,0 +1,83 @@
+.root { display: flex; flex-direction: column; gap: 20px; max-width: 900px; }
+
+.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.title { color: var(--text); font-size: 22px; font-weight: 700; }
+.subtitle { color: var(--text-dim); font-size: 13px; margin-top: 3px; }
+
+.filterRow { display: flex; gap: 8px; flex-wrap: wrap; }
+.searchInput, .branchInput {
+  background: var(--surface-high);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+  flex: 1;
+  min-width: 200px;
+}
+.searchInput:focus, .branchInput:focus { border-color: var(--accent); }
+.branchInput { flex: 0 1 220px; }
+
+.empty { color: var(--text-dim); font-size: 14px; padding: 40px 0; text-align: center; }
+
+.list { display: flex; flex-direction: column; gap: 10px; }
+
+.card {
+  padding: 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.cardLeft { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; }
+.cardRight { display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name { color: var(--text); font-size: 14px; font-weight: 600; }
+.meta { color: var(--text-dim); font-size: 11px; }
+.branchTag {
+  font-size: 11px;
+  color: var(--text-mid);
+  background: var(--surface-high);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+}
+
+.form { display: flex; flex-direction: column; gap: 10px; }
+.formRow2 { display: flex; gap: 10px; }
+.formRow2 .formInput { flex: 1; }
+.formInput {
+  background: var(--surface-high);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+  width: 100%;
+  font-family: inherit;
+}
+.formInput:focus { border-color: var(--accent); }
+.formActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+@media (max-width: 767px) {
+  .card { flex-wrap: wrap; }
+  .cardRight { flex-basis: 100%; justify-content: flex-start; }
+  .formRow2 { flex-direction: column; }
+}

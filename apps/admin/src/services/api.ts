@@ -645,3 +645,56 @@ export async function updateWarehouseThreshold(
   );
   return data;
 }
+
+// ─────────────────────────────────────────────────────────────
+// EMPLOYEES
+// ─────────────────────────────────────────────────────────────
+
+export interface BranchAssignment {
+  id: string;
+  employeeId: string;
+  branchId: string;
+  role: 'EMPLOYEE' | 'MANAGER' | 'SUPER_ADMIN' | 'BRANCH_ADMIN';
+  active: boolean;
+  createdAt: string;
+}
+
+export interface Employee {
+  id: string;
+  authUserId: string;
+  firstName: string;
+  lastName: string;
+  nationalId?: string | null;
+  phoneNumber?: string | null;
+  createdAt: string;
+  assignments: BranchAssignment[];
+}
+
+export async function fetchEmployees(params?: { branchId?: string }) {
+  const { data } = await api.get('/employees', { params });
+  return data as Employee[];
+}
+
+export async function onboardEmployee(payload: {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  nationalId?: string;
+  phoneNumber?: string;
+  branchId?: string;
+  role: 'EMPLOYEE' | 'MANAGER' | 'BRANCH_ADMIN';
+}) {
+  const { data } = await api.post('/employees/onboard', payload);
+  return data;
+}
+
+export async function transferEmployeeBranch(payload: {
+  employeeId: string;
+  newBranchId: string;
+  role: 'EMPLOYEE' | 'MANAGER' | 'BRANCH_ADMIN' | 'SUPER_ADMIN';
+  transferReason?: string;
+}) {
+  const { data } = await api.post('/assignments/transfer', payload);
+  return data;
+}

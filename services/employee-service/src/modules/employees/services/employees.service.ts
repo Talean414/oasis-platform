@@ -44,4 +44,22 @@ export class EmployeesService {
       },
     });
   }
+
+  // Employee itself has no branchId — that lives on BranchAssignment, so
+  // filtering "employees at branch X" means filtering by their active
+  // assignment's branchId, not a direct column on Employee.
+  async listEmployees(params: { branchId?: string }) {
+    return this.prisma.employee.findMany({
+      where: params.branchId
+        ? { assignments: { some: { branchId: params.branchId, active: true } } }
+        : {},
+      include: {
+        assignments: {
+          where: { active: true },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
 }

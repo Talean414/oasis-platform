@@ -260,3 +260,11 @@
   border-radius: 5px;
   cursor: pointer;
 }
+
+/* ── Responsive ──────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .summary { padding: 10px 12px; flex-wrap: wrap; }
+  .alertList { padding: 8px 12px 12px; }
+  .alertRow { gap: 8px; }
+  .alertStats, .alertActions { flex-basis: 100%; justify-content: flex-start; }
+}

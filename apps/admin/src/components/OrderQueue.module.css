@@ -216,3 +216,21 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* ── Responsive ──────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .header { flex-wrap: wrap; gap: 10px; }
+  .filters { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+  .filterBtn { flex-shrink: 0; }
+
+  .cardHeader { flex-wrap: wrap; }
+  .cardLeft { flex-basis: 100%; }
+  .cardRight { flex-basis: 100%; justify-content: space-between; }
+
+  /* Table stays intact and scrolls instead of squishing columns unreadable */
+  .cardBody { overflow-x: auto; }
+  .itemsTable { min-width: 480px; }
+
+  .actions { flex-direction: column; }
+  .actions > button { width: 100%; flex: none; }
+}

@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Headers,
+  InternalServerErrorException,
   NotFoundException,
   Param,
   Patch,
@@ -77,6 +78,77 @@ export class GatewayController {
     return this.employeeProxy.createEmployee(body);
   }
 
+  // List employees — BRANCH_ADMIN is always forced to their own branch
+  // regardless of any branchId query string, mirroring GET /orders below.
+  @Get('employees')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  async listEmployees(@CurrentUser() user: AuthUser, @Query('branchId') branchId?: string) {
+    const effectiveBranchId = user.role === 'SUPER_ADMIN' ? branchId : user.branchId;
+    return this.employeeProxy.listEmployees(effectiveBranchId);
+  }
+
+  // Orchestrated onboarding: register auth user → create employee profile →
+  // create branch assignment. No automatic rollback on partial failure —
+  // no delete/deactivate endpoint exists anywhere to compensate with, and
+  // building saga infrastructure for a single trusted admin's tool isn't
+  // worth it. Instead each failure names exactly which step failed and
+  // which ID was already created, so it can be manually retried/cleaned up.
+  @Post('employees/onboard')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  async onboardEmployee(
+    @Body()
+    body: {
+      email: string;
+      password: string;
+      firstName: string;
+      lastName: string;
+      nationalId?: string;
+      phoneNumber?: string;
+      branchId?: string;
+      role: string;
+    },
+    @CurrentUser() user: AuthUser,
+  ) {
+    const authUser = await this.authProxy.register({
+      email: body.email,
+      password: body.password,
+      phoneNumber: body.phoneNumber,
+    });
+
+    let employee: any;
+    try {
+      employee = await this.employeeProxy.createEmployee({
+        authUserId: authUser.id,
+        firstName: body.firstName,
+        lastName: body.lastName,
+        nationalId: body.nationalId,
+        phoneNumber: body.phoneNumber,
+      });
+    } catch (err: any) {
+      throw new InternalServerErrorException(
+        `Auth user ${authUser.id} was created but the employee profile failed — ` +
+          `retry by creating the employee profile with authUserId ${authUser.id}. (${err?.message ?? 'unknown error'})`,
+      );
+    }
+
+    try {
+      const assignment = await this.employeeProxy.createAssignment({
+        employeeId: employee.id,
+        branchId: user.role === 'SUPER_ADMIN' ? body.branchId : user.branchId,
+        role: body.role,
+        assignedBy: user.userId,
+        startsAt: new Date().toISOString(),
+        active: true,
+      });
+      return { authUserId: authUser.id, employee, assignment };
+    } catch (err: any) {
+      throw new InternalServerErrorException(
+        `User and employee profile were created (employeeId ${employee.id}) but the branch ` +
+          `assignment failed — retry via the branch assignment step using this employeeId. (${err?.message ?? 'unknown error'})`,
+      );
+    }
+  }
+
   @Get('employees/:id')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
   async getEmployee(@Param('id') id: string) {
@@ -93,8 +165,11 @@ export class GatewayController {
 
   @Post('assignments/transfer')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
-  async transferEmployee(@Body() body: any) {
-    return this.employeeProxy.transferEmployee(body);
+  async transferEmployee(@Body() body: any, @CurrentUser() user: AuthUser) {
+    // TransferAssignmentDto requires assignedBy — inject it from the
+    // authenticated caller rather than trusting the client to supply it,
+    // matching the sibling createAssignment endpoint above.
+    return this.employeeProxy.transferEmployee({ ...body, assignedBy: user.userId });
   }
 
   @Get('assignments/active/:employeeId')

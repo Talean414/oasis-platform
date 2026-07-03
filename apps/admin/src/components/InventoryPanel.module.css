@@ -402,3 +402,10 @@
 .priceLegend { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 4px 0; }
 .legendItem { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); }
 .legendPrimary { font-size: 11px; color: var(--amber); margin-left: auto; }
+
+/* ── Responsive ──────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .header { padding: 16px 16px 12px; }
+  .section { padding: 16px; }
+  .rowActions { justify-content: flex-start; }
+}

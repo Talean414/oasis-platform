@@ -29,6 +29,11 @@ export class EmployeeProxyService extends BaseProxyService {
     return this.get(`${this.baseUrl}/api/employees/${id}`, this.authHeaders);
   }
 
+  async listEmployees(branchId?: string) {
+    const qs = branchId ? `?branchId=${encodeURIComponent(branchId)}` : '';
+    return this.get(`${this.baseUrl}/api/employees${qs}`, this.authHeaders);
+  }
+
   async createEmployee(data: any) {
     return this.post(`${this.baseUrl}/api/employees`, data, this.authHeaders);
   }

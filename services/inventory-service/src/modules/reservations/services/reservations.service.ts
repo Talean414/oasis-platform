@@ -122,8 +122,17 @@ export class ReservationsService {
       where: { id: reservationId },
     });
 
-    if (!reservation || reservation.status !== ReservationStatus.ACTIVE) {
-      throw new BadRequestException('Reservation not active');
+    if (!reservation) {
+      throw new NotFoundException(`Reservation ${reservationId} not found`);
+    }
+
+    // Already released/expired/completed — nothing left to do. Rejecting or
+    // holding an order whose reservation the cron already expired (a long
+    // review-queue wait) is the normal case, not an error: the stock was
+    // already put back, so this call is just confirming that already-true
+    // state rather than something going wrong.
+    if (reservation.status !== ReservationStatus.ACTIVE) {
+      return reservation;
     }
 
     const shelfStock = await this.prisma.shelfStock.findUnique({
@@ -164,8 +173,12 @@ export class ReservationsService {
       where: { id: reservationId },
     });
 
-    if (!reservation || reservation.status !== ReservationStatus.ACTIVE) {
-      throw new BadRequestException('Reservation not active');
+    if (!reservation) {
+      throw new NotFoundException(`Reservation ${reservationId} not found`);
+    }
+
+    if (reservation.status === ReservationStatus.COMPLETED) {
+      return reservation; // already completed — idempotent no-op
     }
 
     const shelfStock = await this.prisma.shelfStock.findUnique({
@@ -176,9 +189,35 @@ export class ReservationsService {
         },
       },
     });
-
     if (!shelfStock) {
       throw new BadRequestException('Shelf stock not found for this reservation');
+    }
+
+    if (reservation.status !== ReservationStatus.ACTIVE) {
+      // The hold lapsed (cron-expired or released) before this order got
+      // approved — a long review-queue wait, not a bug. The order is still
+      // legitimately being approved right now, so re-validate against
+      // CURRENT shelf stock instead of trusting the stale reservation:
+      // other sales may have consumed that stock while this order waited.
+      const available = shelfStock.pairCount - shelfStock.reservedPairs;
+      if (available < reservation.quantity) {
+        throw new BadRequestException(
+          `Stock for this item changed since the order was placed — only ${available} ` +
+            `pair${available === 1 ? '' : 's'} available now, this order needs ${reservation.quantity}. ` +
+            'Reject this order or have the employee resubmit with an adjusted quantity.',
+        );
+      }
+      await this.prisma.$transaction([
+        this.prisma.shelfStock.update({
+          where: { id: shelfStock.id },
+          data: { pairCount: { decrement: reservation.quantity } },
+        }),
+        this.prisma.inventoryReservation.update({
+          where: { id: reservation.id },
+          data: { status: ReservationStatus.COMPLETED, completedAt: new Date() },
+        }),
+      ]);
+      return this.prisma.inventoryReservation.findUnique({ where: { id: reservationId } });
     }
 
     await this.prisma.$transaction([

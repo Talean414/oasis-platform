@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 
+import { AdminShell, NavItem } from '../../components/AdminShell';
+import { EmployeesPanel } from '../../components/EmployeesPanel';
 import { InventoryPanel, InventoryPanelHandle } from '../../components/InventoryPanel';
 import { KioskPanel } from '../../components/KioskPanel';
 import { LowStockBanner } from '../../components/LowStockBanner';
@@ -19,10 +21,11 @@ import {
   type LowStockAlert,
 } from '../../services/api';
 import { useAdminAuthStore } from '../../store/auth.store';
+import { toast } from '../../store/toast.store';
 import { Order } from '../../types';
 import styles from './dashboard.module.css';
 
-type Tab = 'home' | 'orders' | 'inventory' | 'kiosk';
+type Tab = 'home' | 'orders' | 'inventory' | 'kiosk' | 'employees';
 type StatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'ON_HOLD';
 
 export default function DashboardPage() {
@@ -30,7 +33,15 @@ export default function DashboardPage() {
   const inventoryRef = useRef<InventoryPanelHandle>(null);
   const { hydrated, hydrate, accessToken, branchId, role } = useAdminAuthStore();
 
-  const [tab, setTab] = useState<Tab>('home');
+  // Initialized from the URL (?tab=orders) so a tab is bookmarkable/
+  // refreshable without a real nested-route restructure — read directly
+  // from window.location rather than useSearchParams() to avoid that hook's
+  // Suspense-boundary requirement for an otherwise fully client-rendered page.
+  const [tab, setTab] = useState<Tab>(() => {
+    if (typeof window === 'undefined') return 'home';
+    const fromUrl = new URLSearchParams(window.location.search).get('tab') as Tab | null;
+    return fromUrl && ['home', 'orders', 'inventory', 'kiosk', 'employees'].includes(fromUrl) ? fromUrl : 'home';
+  });
   const [orders, setOrders] = useState<Order[]>([]);
   const [total, setTotal] = useState(0);
   const [filter, setFilter] = useState<StatusFilter>('PENDING');
@@ -39,6 +50,11 @@ export default function DashboardPage() {
   const [alerts, setAlerts] = useState<LowStockAlert[]>([]);
   const [alertsLoading, setAlertsLoading] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+
+  function handleTabChange(next: string) {
+    setTab(next as Tab);
+    router.replace(`/dashboard?tab=${next}`, { scroll: false });
+  }
 
   useEffect(() => { hydrate(); }, [hydrate]);
   useEffect(() => {
@@ -115,7 +131,7 @@ export default function DashboardPage() {
       const updated = await updateOrderStatus(orderId, { status, reason });
       setOrders((prev) => prev.map((o) => o.id === orderId ? updated : o));
       if (status !== 'ON_HOLD') setPendingCount((n) => Math.max(0, n - 1));
-    } catch (err: any) { alert(err?.response?.data?.message ?? 'Action failed.'); }
+    } catch (err: any) { toast.error(err?.response?.data?.message ?? 'Action failed.'); }
   }
 
   async function handleLogout() { await adminLogout(); router.push('/login'); }
@@ -143,39 +159,20 @@ export default function DashboardPage() {
 
   if (!hydrated || !accessToken) return null;
 
-  return (
-    <div className={styles.root}>
-      <aside className={styles.sidebar}>
-        <div className={styles.sidebarBrand}>
-          <div className={styles.brandDot} />
-          <span className={styles.brandName}>Oasis</span>
-        </div>
-        <nav className={styles.nav}>
-          <button className={`${styles.navItem} ${tab === 'home' ? styles.navItemActive : ''}`} onClick={() => setTab('home')}>
-            <span className={styles.navIcon}>⌂</span> Dashboard
-          </button>
-          <button className={`${styles.navItem} ${tab === 'orders' ? styles.navItemActive : ''}`} onClick={() => setTab('orders')}>
-            <span className={styles.navIcon}>◈</span> Orders
-            {pendingCount > 0 && <span className={styles.navBadge}>{pendingCount}</span>}
-          </button>
-          <button className={`${styles.navItem} ${tab === 'inventory' ? styles.navItemActive : ''}`} onClick={() => setTab('inventory')}>
-            <span className={styles.navIcon}>⊞</span> Inventory
-            {alerts.length > 0 && <span className={`${styles.navBadge} ${styles.navBadgeWarn}`}>{alerts.length}</span>}
-          </button>
-          <button className={`${styles.navItem} ${tab === 'kiosk' ? styles.navItemActive : ''}`} onClick={() => setTab('kiosk')}>
-            <span className={styles.navIcon}>⊟</span> Kiosk
-          </button>
-        </nav>
-        <div className={styles.sidebarFooter}>
-          <div className={styles.sessionInfo}>
-            <span className={styles.sessionRole}>{role}</span>
-            <span className={styles.sessionBranch}>{branchId}</span>
-          </div>
-          <button className={styles.logoutBtn} onClick={handleLogout}>Sign out</button>
-        </div>
-      </aside>
+  const navItems: NavItem[] = [
+    { key: 'home', label: 'Dashboard', icon: '⌂' },
+    { key: 'orders', label: 'Orders', icon: '◈', badge: pendingCount },
+    { key: 'inventory', label: 'Inventory', icon: '⊞', badge: alerts.length, badgeWarn: true },
+    { key: 'kiosk', label: 'Kiosk', icon: '⊟' },
+    // GET /employees is only gateway-routed for SUPER_ADMIN/BRANCH_ADMIN —
+    // hide the tab for MANAGER so it never shows a screen that 403s.
+    ...(role === 'SUPER_ADMIN' || role === 'BRANCH_ADMIN'
+      ? [{ key: 'employees', label: 'Employees', icon: '👤' }]
+      : []),
+  ];
 
-      <main className={styles.main}>
+  return (
+    <AdminShell navItems={navItems} activeTab={tab} onTabChange={handleTabChange} role={role} branchId={branchId} onLogout={handleLogout}>
         {/* ── DASHBOARD HOME ── */}
         {tab === 'home' && (
           <div className={styles.dashHome}>
@@ -223,14 +220,14 @@ export default function DashboardPage() {
                     <div className={styles.alertRow}>
                       <div className={styles.alertDot} />
                       <div className={styles.alertText}>{pendingCount} order{pendingCount !== 1 ? 's' : ''} waiting for approval</div>
-                      <div className={styles.alertAction} onClick={() => setTab('orders')}>Review →</div>
+                      <div className={styles.alertAction} onClick={() => handleTabChange('orders')}>Review →</div>
                     </div>
                   )}
                   {alerts.slice(0, 3).map((a, i) => (
                     <div key={i} className={styles.alertRow}>
                       <div className={`${styles.alertDot} ${styles.amber}`} />
                       <div className={styles.alertText}>{a.productName} sz{a.size} — {a.availablePairs} pairs free (threshold {a.threshold})</div>
-                      <div className={styles.alertAction} onClick={() => setTab('inventory')}>View →</div>
+                      <div className={styles.alertAction} onClick={() => handleTabChange('inventory')}>View →</div>
                     </div>
                   ))}
                 </div>
@@ -241,17 +238,17 @@ export default function DashboardPage() {
             <div>
               <div className={styles.sectionTitle}>Quick actions</div>
               <div className={styles.quickGrid}>
-                <button className={styles.quickBtn} onClick={() => setTab('inventory')}>
+                <button className={styles.quickBtn} onClick={() => handleTabChange('inventory')}>
                   <div className={styles.quickIcon}>🔓</div>
                   <div className={styles.quickLabel}>Crack open</div>
                   <div className={styles.quickSub}>Open sacks → shelf</div>
                 </button>
-                <button className={styles.quickBtn} onClick={() => { setTab('orders'); }}>
+                <button className={styles.quickBtn} onClick={() => handleTabChange('orders')}>
                   <div className={styles.quickIcon}>◈</div>
                   <div className={styles.quickLabel}>Approve orders</div>
                   <div className={styles.quickSub}>{pendingCount} pending</div>
                 </button>
-                <button className={styles.quickBtn} onClick={() => setTab('inventory')}>
+                <button className={styles.quickBtn} onClick={() => handleTabChange('inventory')}>
                   <div className={styles.quickIcon}>📦</div>
                   <div className={styles.quickLabel}>Receive stock</div>
                   <div className={styles.quickSub}>Record a delivery</div>
@@ -264,7 +261,7 @@ export default function DashboardPage() {
               <div className={styles.sectionTitle}>Recent orders</div>
               <div className={styles.recentOrders}>
                 {orders.slice(0, 5).map((order) => (
-                  <div key={order.id} className={styles.recentOrderRow} onClick={() => setTab('orders')}>
+                  <div key={order.id} className={styles.recentOrderRow} onClick={() => handleTabChange('orders')}>
                     <span className={`${styles.orderPill} ${
                       order.status === 'PENDING' ? styles.orderPillPending :
                       order.status === 'APPROVED' ? styles.orderPillApproved :
@@ -277,14 +274,14 @@ export default function DashboardPage() {
                   </div>
                 ))}
                 {orders.length > 5 && (
-                  <div className={styles.viewAll} onClick={() => setTab('orders')}>View all {total} orders →</div>
+                  <div className={styles.viewAll} onClick={() => handleTabChange('orders')}>View all {total} orders →</div>
                 )}
               </div>
             </div>
           </div>
         )}
 
-        {tab !== 'home' && (
+        {tab !== 'home' && tab !== 'employees' && (
           <LowStockBanner alerts={alerts} loading={alertsLoading} onRefresh={loadAlerts} onUpdateThreshold={handleUpdateThreshold} />
         )}
         {tab === 'orders' && (
@@ -292,7 +289,7 @@ export default function DashboardPage() {
         )}
         {tab === 'inventory' && <InventoryPanel ref={inventoryRef} />}
         {tab === 'kiosk' && <KioskPanel onPushKioskMode={pushKioskMode} />}
-      </main>
-    </div>
+        {tab === 'employees' && <EmployeesPanel />}
+    </AdminShell>
   );
 }

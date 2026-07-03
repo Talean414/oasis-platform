@@ -100,3 +100,9 @@
   color: var(--green);
 }
 .toggleBtnUnlock:hover { background: #1a6b35; }
+
+/* ── Responsive ──────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .card { flex-wrap: wrap; }
+  .cardRight { flex-basis: 100%; justify-content: flex-start; }
+}

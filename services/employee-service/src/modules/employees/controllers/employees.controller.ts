@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { InternalApiKeyGuard } from '../../../common/internal-api-key.guard';
@@ -21,6 +22,14 @@ export class EmployeesController {
   @Get('auth/:authUserId')
   async getEmployeeByAuthUserId(@Param('authUserId') authUserId: string) {
     return this.employeesService.findEmployeeByAuthUserId(authUserId);
+  }
+
+  // List employees, optionally scoped to a branch (via their active
+  // assignment). Role scoping (BRANCH_ADMIN forced to own branch) happens
+  // at the gateway, not here — this internal service trusts its caller.
+  @Get()
+  async listEmployees(@Query('branchId') branchId?: string) {
+    return this.employeesService.listEmployees({ branchId });
   }
 
   @Post()

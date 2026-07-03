@@ -124,7 +124,15 @@ export class OrdersService {
           quantity: item.quantity,
           referenceId: `pending:${dto.branchId}:${Date.now()}`,
           createdBy: dto.employeeId,
-          expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+          // A pending order sits in the admin review queue until someone
+          // acts on it — that can be hours or days, not minutes. This used
+          // to be 15 minutes, which meant the stock hold silently expired
+          // (via the cron in reservations.service.ts) before most orders
+          // ever got reviewed, making every Approve/Reject/Hold fail with
+          // "Reservation not active". 30 days comfortably covers normal
+          // review turnaround; completeReservation/releaseReservation are
+          // also now resilient to a hold that expired anyway.
+          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
         });
         reservationIds.push(reservation.id);
       }
