@@ -285,6 +285,11 @@ services:
     # endpoints then degrade to 503 and the UI hides the buttons).
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    # The gateway process runs as a non-root user; joining the host docker
+    # group is what actually grants it socket access. Override DOCKER_GID if
+    # the host's docker group differs (getent group docker | cut -d: -f3).
+    group_add:
+      - "${DOCKER_GID:-983}"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
       interval: 15s
