@@ -67,6 +67,7 @@ packages/
 ## Infrastructure
 
 - **`oasis_backup.sql` was removed from git tracking (2026-07-21)** — it was a full production DB dump committed to the repo. It still exists in git *history*; if the repo was ever shared, rotate DB credentials and consider a history scrub (git filter-repo).
+- **Deployed 2026-07-21 via git-bundle + deploy.sh directly on the VPS** (local GitHub push credentials unavailable; the VPS deploy key is read-only so it cannot push back). Backend is live at commits `1a9a69e`+`docker-group fix`. **GitHub/origin is BEHIND local+VPS main — push from a credentialed machine to sync origin and trigger the Vercel admin deploy.** Service control verified end-to-end in production (stop/start/restart pricing, 403s for EMPLOYEE, 400s for unknown service/action). Gateway needed `group_add: docker-gid` to read the socket as its non-root user — that fix is in compose now.
 - VPS: `oasis-prod-1` (65.108.48.234), Docker, path `/opt/oasis-platform`
 - Postgres: container `oasis-postgres`, host port `5433` → container `5432`, user `oasis_admin`
 - Postgres volume: external volume `docker_oasis_postgres_data`
