@@ -10,6 +10,7 @@
     ],
 
     "updates": {
+      "enabled": false,
       "url": "https://u.expo.dev/11d8b481-6c0c-4882-904d-af9372b0bd25",
       "fallbackToCacheTimeout": 0
     },

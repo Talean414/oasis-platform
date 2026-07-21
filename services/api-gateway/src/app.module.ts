@@ -8,6 +8,7 @@ import { MetricsModule } from './metrics.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { GatewayModule } from './modules/gateway/gateway.module';
 import { HealthModule } from './modules/health/health.module';
+import { SystemModule } from './modules/system/system.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { HealthModule } from './modules/health/health.module';
     AuthModule,
     GatewayModule,
     HealthModule,
+    SystemModule,
     MetricsModule,
   ],
   providers: [

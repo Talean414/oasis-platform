@@ -66,6 +66,7 @@ packages/
 
 ## Infrastructure
 
+- **`oasis_backup.sql` was removed from git tracking (2026-07-21)** — it was a full production DB dump committed to the repo. It still exists in git *history*; if the repo was ever shared, rotate DB credentials and consider a history scrub (git filter-repo).
 - VPS: `oasis-prod-1` (65.108.48.234), Docker, path `/opt/oasis-platform`
 - Postgres: container `oasis-postgres`, host port `5433` → container `5432`, user `oasis_admin`
 - Postgres volume: external volume `docker_oasis_postgres_data`
@@ -91,7 +92,7 @@ packages/
 
 SUPER_ADMIN, BRANCH_ADMIN (currently has identical route access to SUPER_ADMIN in every `@Roles(...)` list — intended to diverge later; the exact spot to add BRANCH_ADMIN-specific scoping is the `user.role === 'SUPER_ADMIN' ? ... : user.branchId` ternaries in `gateway.controller.ts`), EMPLOYEE (branch-scoped).
 
-**Branch-scoping enforcement is inconsistent across the gateway** — a `BranchGuard` exists at `services/api-gateway/src/modules/auth/guards/branch.guard.ts` but is applied almost nowhere. Order create/approve now enforce branch ownership explicitly (see above), but most other branch-scoped routes (back-store stock, alerts, some pricing routes) still take `branchId` from the request with no ownership check. Not fully fixed — a real gap if you're touching auth/routing next.
+**Branch-scoping is now enforced inline in `gateway.controller.ts`** (2026-07-21 session): alerts, back-store read + crack-open, shelf thresholds, and both transfer routes all derive the effective branch from the caller's JWT for non-SUPER_ADMIN (`user.role === 'SUPER_ADMIN' ? param : user.branchId` pattern). Also that session: `POST /auth/register` is no longer @Public (admin-only now); reservation routes at the gateway are SUPER_ADMIN-only (order-service talks to inventory-service directly, so the order flow is unaffected); refresh tokens re-validate the branch assignment against employee-service on every refresh and revoke the session if it's gone (fixes stale-branch-until-relogin). The old `BranchGuard` file is still unused.
 
 ## What's Working ✅
 
@@ -120,20 +121,20 @@ SUPER_ADMIN, BRANCH_ADMIN (currently has identical route access to SUPER_ADMIN i
 
 ## Known Bugs (still open)
 
-1. **No shelf stock row created when a product/size group is added** — still requires the first transfer to implicitly create it via `upsert`, or a manual `psql` INSERT for immediate stock visibility.
-2. **Product creation with no size range silently creates zero variants**, but the admin UI text still says it creates a DEFAULT variant. Cosmetic/misleading, not a functional blocker, but will confuse whoever hits it.
-3. **Employee app in-progress cart has no persistence** — a submitted order survives an app kill (MMKV-backed offline queue), but a half-built multi-size cart does not. A phone call or Android reclaiming memory mid-sale loses the cart.
-4. **Employee app's `expo-updates` config is still active** despite OTA being confirmed broken/crashing on-device (`expo-updates-error-recovery`) — risk of triggering that exact crash on the next EAS push. Should be disabled until OTA is actually fixed.
-5. **Hardcoded kiosk override PIN** (`1234`, in `CalculatorScreen.tsx`) — baked into the shipped APK, not a real secret.
+1. ~~No shelf stock row created when a product/size group is added~~ **Fixed 2026-07-21** — `createSizeGroup` now provisions zero-count `ShelfStock` rows on every SHELF location inside the same transaction. (Pre-existing size groups created before this fix still have no rows until a transfer touches them.)
+2. ~~Misleading DEFAULT-variant text on add-product form~~ **Fixed 2026-07-21** — hint now says a blank size run creates a product with no sizes.
+3. ~~Cart has no persistence~~ **Already fixed** (cart-draft.store.ts, MMKV-backed, restore toast on relaunch) — this entry was stale.
+4. ~~expo-updates active~~ **Fixed 2026-07-21** — `updates.enabled: false` in app.json (needs a fresh APK build to take effect). Re-enable only once OTA is actually fixed.
+5. **Kiosk override PIN** now comes from `EXPO_PUBLIC_KIOSK_PIN` (set in `apps/employee/.env.production`, falls back to `1234`) — rotatable per build, but still ships in the JS bundle; deterrent only. Change it from 1234 before the next build.
 6. **Metro's React-19 `blockList`** (employee app) is a fragile hardcoded package list — a new dependency that ships its own React 19 copy won't be caught automatically.
-7. **Branch reassignment doesn't take effect until re-login** — refresh reuses the session's cached branchId rather than re-checking the employee's current assignment.
+7. ~~Branch reassignment doesn't take effect until re-login~~ **Fixed 2026-07-21** — refresh re-validates the assignment and revokes the session if it changed (see auth.service.ts refreshToken).
 
 ## Missing Features (priority order)
 
 1. **Full receiving flow, direct-to-shelf option** — the warehouse receiving UI (Phase A-D) exists, but stock always lands in the warehouse first; there's no way to record a delivery straight to a branch shelf, and no manual per-size split override on crack-open (always even split).
 2. **Shelf stock auto-provisioning** at product/size-group creation time (see Known Bugs #1) — the real fix behind that bug.
 3. **Oyugis and Boutique branch setup** — shelf locations exist in the DB, but no products/pricing configured; only Kisii is fully operational.
-4. **Admin panel UX/UI overhaul** — explicitly next up, deliberately not started this session (employee app was prioritized first, per direct user request). Same spirit as the employee app work: shared theme/components, no bloat, fix concrete workflow pain points before restyling.
+4. **Admin panel UX/UI overhaul — phase 1 done (2026-07-21):** upgraded design tokens (shadows/gradients/focus ring in globals.css), shared SVG icon set (`src/components/ui/Icon.tsx`), restyled AdminShell (grouped nav sections, avatar, theme toggle in shell, persisted theme), home dashboard hero revenue metric + 7-day sparkline, and two NEW tabs: **Reports** (`ReportsPanel.tsx` — client-side sales analytics over APPROVED orders via the `since` filter: revenue-by-day chart, top products, wholesale/retail split, per-branch) and **System** (`SystemPanel.tsx` — polls new admin-only gateway endpoint `GET /health/services`, a fan-out health check over all downstream services with latency/uptime; see `system-health.controller.ts`). Phase 2 (same day): all older panel stylesheets token-harmonized (LowStockBanner's hardcoded amber palette was light-mode-broken — now tokenized; radii/titles/elevation unified). **System tab now has service CONTROL**: SUPER_ADMIN can restart/stop/start any backend service (not the gateway itself — deliberate, self-lockout) via new gateway endpoints `GET /system/containers` + `POST /system/services/:name/:action` (`system-control.controller.ts`, Docker Engine API over /var/run/docker.sock; compose now mounts the socket into oasis-gateway — remove the mount to disable, endpoints degrade to 503 and UI hides buttons). Confirm dialogs on restart/stop; every action is audit-logged with the acting user. Also fixed: EmployeesPanel crashed on a non-array /employees response (now guarded). Verified against a local mock gateway; needs a real-backend pass after deploy.
 5. **Decommission `pricing-service`** (or actually migrate its AI-recommendation feature into inventory-service) — it's now dead for pricing, but still deployed, has gateway routes, and needs an explicit decision rather than silently rotting.
 6. **Public website** (`shopoasis.ke`) — not started.
 
@@ -166,7 +167,7 @@ Note: the `price` column referenced above pre-dates this session's `wholesalePri
 - OTA updates are broken on-device (`expo-updates-error-recovery` crashes) — see Known Bugs #4. Pure JS/TSX changes to the employee app *do* show up live via `expo start --dev-client` connected to Metro, without a fresh build — confirmed working this session. A fresh APK build (`eas build --local`) is only actually required for native module changes, or for handing a build to someone who isn't running a dev-client session.
 - React version split: root `package.json` hoists React 19 (needed for Next.js 15 admin) — **this pin is load-bearing**, removing it (even temporarily/uncommitted) breaks pnpm's hoisting and produces a mismatched React 18/19 pair at the root, which breaks the admin build with cryptic hook errors. Employee app uses a Metro `blockList` to force React 18 at bundle time (see Known Bugs #6 for its fragility).
 - `pnpm.overrides` intentionally NOT used (was causing issues previously).
-- `order-service` has `forbidNonWhitelisted: false` — confirmed to be the *only* service configured this way; every other service uses `true`. Extra/typo'd fields sent to order-service are silently stripped rather than causing 400s. Not yet made consistent with the rest.
+- `order-service` now uses `forbidNonWhitelisted: true` like every other service (2026-07-21). Note: very old queued offline orders from pre-Phase-5 APKs could in theory carry unknown fields and now get 400 instead of being stripped — considered acceptable.
 - Migrations now actually run via `scripts/migrate.sh` (fixed this session — see "Recent Work"). The old manual `prisma migrate resolve --applied` workaround should no longer be necessary going forward, but if you find yourself needing it again, that's a signal the automated path broke again.
 - Docker services reach each other via internal DNS: `inventory-service:3003`, `order-service:3004`, `oasis-gateway:3000`, etc.
 - All service healthchecks use `http://127.0.0.1:PORT/...` now, not `http://localhost:PORT/...` — see "Recent Work" #3 for why this matters on this environment specifically.

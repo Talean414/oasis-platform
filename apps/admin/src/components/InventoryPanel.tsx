@@ -1247,7 +1247,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
               </div>
               <p className={styles.inlineHint}>
                 Providing a size run generates variants automatically (e.g. 36–45 → 10 sizes).
-                Leave blank to create a single DEFAULT variant and configure sizes later.
+                Leave blank to create the product with no sizes — add a size group afterwards to make it sellable.
               </p>
             </div>
           )}

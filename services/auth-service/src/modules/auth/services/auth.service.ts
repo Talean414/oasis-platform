@@ -38,12 +38,36 @@ export class AuthService {
       throw new BadRequestException('Email already exists');
     }
 
+    // phoneNumber is unique at the DB level too (users_phoneNumber_key) —
+    // without this check, a collision (e.g. reusing another employee's
+    // phone number by mistake) surfaces as a raw, uncaught Prisma unique-
+    // constraint error instead of a clean rejection, which the gateway then
+    // reports as a generic "downstream service encountered an error" 502
+    // with no indication of what actually went wrong.
+    if (dto.phoneNumber) {
+      const existingPhone = await this.usersService.findByPhoneNumber(dto.phoneNumber);
+      if (existingPhone) {
+        throw new BadRequestException('Phone number already in use by another account');
+      }
+    }
+
     const passwordHash = await this.passwordService.hash(dto.password);
-    const user = await this.usersService.createUser({
-      email: dto.email,
-      passwordHash,
-      phoneNumber: dto.phoneNumber,
-    });
+
+    let user;
+    try {
+      user = await this.usersService.createUser({
+        email: dto.email,
+        passwordHash,
+        phoneNumber: dto.phoneNumber,
+      });
+    } catch (err: any) {
+      // Defensive fallback for a race condition between the check above and
+      // this insert (two concurrent registrations with the same phone/email).
+      if (err?.code === 'P2002') {
+        throw new BadRequestException('Email or phone number already in use by another account');
+      }
+      throw err;
+    }
 
     this.logger.info({ event: 'auth.register.success', userId: user.id });
 
@@ -215,11 +239,32 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
+    // Re-validate the branch assignment on every refresh so a reassignment
+    // (or removal) takes effect within one access-token TTL instead of
+    // persisting until the session expires. If the assignment is gone, the
+    // session is revoked and the client must log in again under its new branch.
+    const assignment = await this.employeeClientService.validateBranchAccess(
+      payload.sub,
+      session.branchId,
+    );
+    if (!assignment.found) {
+      await this.sessionsService.revokeSession(session.id);
+      this.logger.info({
+        event: 'auth.refresh.branch_assignment_gone',
+        sessionId: session.id,
+        userId: session.userId,
+        branchId: session.branchId,
+      });
+      throw new UnauthorizedException(
+        'Branch assignment changed — please log in again',
+      );
+    }
+
     const newAccessToken = await this.tokenService.generateAccessToken({
       sub: payload.sub,
       sessionId: session.id,
       branchId: session.branchId,
-      role: session.role,
+      role: assignment.assignment.role,
     });
 
     const newRefreshToken = await this.tokenService.generateRefreshToken({

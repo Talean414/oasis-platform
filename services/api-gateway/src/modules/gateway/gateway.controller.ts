@@ -44,8 +44,11 @@ export class GatewayController {
 
   // ── Auth ──────────────────────────────────────────────────────────────────
 
-  @Public()
+  // Registration is admin-only: accounts are provisioned via the onboarding
+  // flow, never self-service. (This was previously @Public — anyone on the
+  // internet could create a valid credential set.)
   @Post('auth/register')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async register(@Body() body: any) {
     return this.authProxy.register(body);
   }
@@ -402,8 +405,13 @@ export class GatewayController {
 
   @Get('inventory/alerts/:branchId')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async getBranchAlerts(@Param('branchId') branchId: string) {
-    return this.inventoryProxy.getBranchLowStockAlerts(branchId);
+  async getBranchAlerts(
+    @Param('branchId') branchId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const effectiveBranchId =
+      user.role === 'SUPER_ADMIN' ? branchId : user.branchId;
+    return this.inventoryProxy.getBranchLowStockAlerts(effectiveBranchId);
   }
 
   // ── Threshold Management ──────────────────────────────────────────────────
@@ -424,14 +432,20 @@ export class GatewayController {
     @Param('branchId') branchId: string,
     @Param('variantId') variantId: string,
     @Body() body: any,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.inventoryProxy.updateShelfThreshold(branchId, variantId, body.threshold);
+    const effectiveBranchId =
+      user.role === 'SUPER_ADMIN' ? branchId : user.branchId;
+    return this.inventoryProxy.updateShelfThreshold(effectiveBranchId, variantId, body.threshold);
   }
 
   // ── Reservations ──────────────────────────────────────────────────────────
 
+  // Reservations are normally created/settled by order-service internally.
+  // These gateway routes are an admin escape hatch only — exposing them to
+  // EMPLOYEE would let staff lock or decrement stock outside the order flow.
   @Post('reservations')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  @Roles('SUPER_ADMIN')
   async reserveInventory(
     @Body() body: any,
     @CurrentUser() user: AuthUser,
@@ -444,7 +458,7 @@ export class GatewayController {
   }
 
   @Patch('reservations/:reservationId/complete')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  @Roles('SUPER_ADMIN')
   async completeReservation(
     @Param('reservationId') reservationId: string,
     @Headers('authorization') authorization: string,
@@ -453,7 +467,7 @@ export class GatewayController {
   }
 
   @Patch('reservations/:reservationId/release')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  @Roles('SUPER_ADMIN')
   async releaseReservation(
     @Param('reservationId') reservationId: string,
     @Headers('authorization') authorization: string,
@@ -499,8 +513,13 @@ export class GatewayController {
   // ── Back store ───────────────────────────────────────────────────────────────────
   @Get('inventory/back-store/:branchId')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async getBackStoreStock(@Param('branchId') branchId: string) {
-    return this.inventoryProxy.getBackStoreStock(branchId);
+  async getBackStoreStock(
+    @Param('branchId') branchId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const effectiveBranchId =
+      user.role === 'SUPER_ADMIN' ? branchId : user.branchId;
+    return this.inventoryProxy.getBackStoreStock(effectiveBranchId);
   }
 
   @Post('inventory/back-store/:branchId/crack-open')
@@ -508,21 +527,44 @@ export class GatewayController {
   async crackOpenUnits(
     @Param('branchId') branchId: string,
     @Body() body: any,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.inventoryProxy.crackOpenUnits(branchId, body);
+    // Non-SUPER_ADMIN can only crack open units in their own branch's
+    // back store — this mutates stock, so the param is never trusted.
+    const effectiveBranchId =
+      user.role === 'SUPER_ADMIN' ? branchId : user.branchId;
+    return this.inventoryProxy.crackOpenUnits(effectiveBranchId, body);
   }
 
   // ── Transfers ───────────────────────────────────────────────────────────────────────────
   @Post('transfers')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async transferToBranch(@Body() body: any) {
-    return this.inventoryProxy.transferToBranch(body);
+  async transferToBranch(@Body() body: any, @CurrentUser() user: AuthUser) {
+    // Non-SUPER_ADMIN: may send stock out of their own branch (source must be
+    // theirs), or pull warehouse stock (no source) into their own branch only.
+    // Prevents draining another branch's shelf or rerouting warehouse stock.
+    if (user.role !== 'SUPER_ADMIN') {
+      if (body.sourceBranchId) {
+        body = { ...body, sourceBranchId: user.branchId };
+      } else {
+        body = { ...body, destinationBranchId: user.branchId };
+      }
+    }
+    return this.inventoryProxy.transferToBranch({ ...body, performedBy: user.userId });
   }
 
   @Post('transfers/packaged')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async transferPackagedUnits(@Body() body: any) {
-    return this.inventoryProxy.transferPackagedUnits(body);
+  async transferPackagedUnits(@Body() body: any, @CurrentUser() user: AuthUser) {
+    // Packaged transfers are warehouse → branch back store; non-SUPER_ADMIN
+    // can only receive into their own branch.
+    const destinationBranchId =
+      user.role === 'SUPER_ADMIN' ? body.destinationBranchId : user.branchId;
+    return this.inventoryProxy.transferPackagedUnits({
+      ...body,
+      destinationBranchId,
+      performedBy: user.userId,
+    });
   }
 
   // ── Pricing ───────────────────────────────────────────────────────────────

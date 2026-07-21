@@ -301,6 +301,7 @@ export async function adminLogout() {
 export async function fetchOrders(params?: {
   branchId?: string;
   status?: string;
+  since?: string;
   limit?: number;
   offset?: number;
 }) {
@@ -662,6 +663,42 @@ export async function updateWarehouseThreshold(
     { threshold },
   );
   return data;
+}
+
+// ─────────────────────────────────────────────────────────────
+// SYSTEM HEALTH (admin-only fan-out over all backend services)
+// ─────────────────────────────────────────────────────────────
+
+export interface ServiceHealth {
+  name: string;
+  status: 'up' | 'down';
+  latencyMs: number | null;
+  uptime: number | null;
+  error?: string;
+}
+
+export async function fetchSystemHealth() {
+  const { data } = await api.get('/health/services');
+  return data as { checkedAt: string; services: ServiceHealth[] };
+}
+
+export interface ContainerState {
+  name: string;
+  containerName: string;
+  state: string; // running | exited | restarting | missing | …
+  status: string | null; // e.g. "Up 3 days (healthy)"
+}
+
+// SUPER_ADMIN only. dockerAvailable=false means the deployment has service
+// control disabled (no docker socket mounted) — the UI hides the buttons.
+export async function fetchContainerStates() {
+  const { data } = await api.get('/system/containers');
+  return data as { dockerAvailable: boolean; containers: ContainerState[] };
+}
+
+export async function controlService(name: string, action: 'restart' | 'stop' | 'start') {
+  const { data } = await api.post(`/system/services/${name}/${action}`, {});
+  return data as { ok: boolean };
 }
 
 // ─────────────────────────────────────────────────────────────

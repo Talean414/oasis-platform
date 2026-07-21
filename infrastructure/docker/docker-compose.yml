@@ -278,6 +278,13 @@ services:
       NOTIFICATION_SERVICE_URL: http://notification-service:3007
       CORS_ORIGIN: ${CORS_ORIGIN}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+    # Host Docker socket — powers the admin System tab's service restart/stop
+    # controls (SUPER_ADMIN-only endpoints in system-control.controller.ts).
+    # NOTE: this grants the gateway container control over the host Docker
+    # daemon; remove the mount to disable service control entirely (the
+    # endpoints then degrade to 503 and the UI hides the buttons).
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
       interval: 15s

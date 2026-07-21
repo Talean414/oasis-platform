@@ -1,7 +1,7 @@
 .root { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 1100px; margin: 0 auto; }
 
 .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
-.title { color: var(--text); font-size: 22px; font-weight: 700; }
+.title { color: var(--text); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .subtitle { color: var(--text-dim); font-size: 13px; margin-top: 3px; }
 
 .filterRow { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -24,6 +24,7 @@
 .list { display: flex; flex-direction: column; gap: 10px; }
 
 .card {
+  box-shadow: var(--shadow-sm);
   padding: 16px 18px;
   display: flex;
   justify-content: space-between;

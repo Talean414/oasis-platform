@@ -1,6 +1,6 @@
 .banner {
-  background: #1c0f00;
-  border: 1px solid #92400e;
+  background: var(--amber-dim);
+  border: 1px solid var(--amber-border);
   border-radius: var(--radius-lg);
   padding: 0;
   font-size: 13px;
@@ -26,18 +26,18 @@
 }
 
 .icon {
-  color: #f59e0b;
+  color: var(--amber);
   font-size: 15px;
   line-height: 1;
 }
 
 .summaryText {
-  color: #fcd34d;
+  color: var(--amber);
   font-size: 13px;
 }
 
 .breakdown {
-  color: #d97706;
+  color: var(--amber);
   font-size: 12px;
 }
 
@@ -49,8 +49,8 @@
 
 .toggleBtn {
   background: none;
-  border: 1px solid #92400e;
-  color: #f59e0b;
+  border: 1px solid var(--amber-border);
+  color: var(--amber);
   font-size: 11px;
   padding: 4px 10px;
   border-radius: 5px;
@@ -59,13 +59,13 @@
 }
 
 .toggleBtn:hover {
-  background: #451a03;
+  background: var(--amber-dim);
 }
 
 .refreshBtn {
   background: none;
-  border: 1px solid #374151;
-  color: #9ca3af;
+  border: 1px solid var(--border);
+  color: var(--text-mid);
   font-size: 13px;
   width: 26px;
   height: 26px;
@@ -78,13 +78,13 @@
 }
 
 .refreshBtn:hover {
-  color: #f3f4f6;
+  color: var(--text);
 }
 
 .dismissBtn {
   background: none;
   border: none;
-  color: #6b7280;
+  color: var(--text-dim);
   font-size: 14px;
   cursor: pointer;
   padding: 2px 4px;
@@ -92,12 +92,12 @@
 }
 
 .dismissBtn:hover {
-  color: #f3f4f6;
+  color: var(--text);
 }
 
 /* ── Alert list ── */
 .alertList {
-  border-top: 1px solid #451a03;
+  border-top: 1px solid var(--amber-dim);
   padding: 8px 20px 12px;
   display: flex;
   flex-direction: column;
@@ -111,13 +111,13 @@
 }
 
 .groupLabel {
-  color: #6b7280;
+  color: var(--text-dim);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
   padding-bottom: 4px;
-  border-bottom: 1px solid #1f2937;
+  border-bottom: 1px solid var(--border-light);
 }
 
 .alertRow {
@@ -125,9 +125,9 @@
   align-items: center;
   gap: 16px;
   padding: 7px 10px;
-  background: #111827;
+  background: var(--surface-high);
   border-radius: 7px;
-  border: 1px solid #1f2937;
+  border: 1px solid var(--border-light);
   flex-wrap: wrap;
 }
 
@@ -140,7 +140,7 @@
 }
 
 .alertSku {
-  color: #f59e0b;
+  color: var(--amber);
   font-size: 11px;
   font-weight: 700;
   font-family: monospace;
@@ -148,25 +148,25 @@
 }
 
 .alertName {
-  color: #f3f4f6;
+  color: var(--text);
   font-size: 13px;
   font-weight: 500;
 }
 
 .alertBranch {
-  color: #6b7280;
+  color: var(--text-dim);
   font-size: 11px;
-  background: #1f2937;
+  background: var(--border-light);
   padding: 1px 6px;
   border-radius: 4px;
 }
 
 .alertGlobalBadge {
-  color: #818cf8;
+  color: var(--accent-text);
   font-size: 10px;
   font-weight: 700;
-  background: #1e1b4b;
-  border: 1px solid #312e81;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-border);
   padding: 1px 6px;
   border-radius: 4px;
   text-transform: uppercase;
@@ -180,23 +180,23 @@
 }
 
 .alertFree {
-  color: #f3f4f6;
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
 }
 
 .alertSep {
-  color: #374151;
+  color: var(--border);
   font-size: 12px;
 }
 
 .alertThreshold {
-  color: #9ca3af;
+  color: var(--text-mid);
   font-size: 12px;
 }
 
 .alertDeficit {
-  color: #ef4444;
+  color: var(--red);
   font-size: 12px;
   font-weight: 600;
 }
@@ -210,8 +210,8 @@
 
 .editThresholdBtn {
   background: none;
-  border: 1px solid #374151;
-  color: #9ca3af;
+  border: 1px solid var(--border);
+  color: var(--text-mid);
   font-size: 11px;
   padding: 4px 10px;
   border-radius: 5px;
@@ -221,14 +221,14 @@
 }
 
 .editThresholdBtn:hover {
-  border-color: #f59e0b;
-  color: #f59e0b;
+  border-color: var(--amber);
+  color: var(--amber);
 }
 
 .thresholdInput {
-  background: #1f2937;
-  border: 1px solid #374151;
-  color: #f3f4f6;
+  background: var(--border-light);
+  border: 1px solid var(--border);
+  color: var(--text);
   font-size: 12px;
   padding: 4px 8px;
   border-radius: 5px;
@@ -237,11 +237,11 @@
 }
 
 .thresholdInput:focus {
-  border-color: #f59e0b;
+  border-color: var(--amber);
 }
 
 .saveThresholdBtn {
-  background: #f59e0b;
+  background: var(--amber);
   border: none;
   color: #000;
   font-size: 11px;
@@ -258,8 +258,8 @@
 
 .cancelThresholdBtn {
   background: none;
-  border: 1px solid #374151;
-  color: #6b7280;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
   font-size: 11px;
   padding: 4px 10px;
   border-radius: 5px;

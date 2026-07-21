@@ -50,7 +50,10 @@ import { CartItem, Mode } from '../types/order';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../app';
 
-const KIOSK_ADMIN_PIN = '1234';
+// Set per-build via EXPO_PUBLIC_KIOSK_PIN so the PIN can be rotated without a
+// code change. Any value still ships inside the JS bundle — treat it as a
+// deterrent for shop-floor staff, not a cryptographic secret.
+const KIOSK_ADMIN_PIN = process.env.EXPO_PUBLIC_KIOSK_PIN ?? '1234';
 
 function uid() {
   return Math.random().toString(36).slice(2, 9);

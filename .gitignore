@@ -12,3 +12,15 @@ infrastructure/keys/*.pem
 **/node_modules
 **/dist
 **/apk
+**/.expo/
+**/android/
+**/ios/
+
+# Database dumps must never be committed
+*.sql.dump
+oasis_backup.sql
+/*.sql
+
+# Build artifacts
+*.tsbuildinfo
+apps/employee/build-*.apk

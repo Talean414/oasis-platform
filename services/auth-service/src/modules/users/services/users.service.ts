@@ -11,6 +11,12 @@ export class UsersService {
     });
   }
 
+  async findByPhoneNumber(phoneNumber: string) {
+    return this.prisma.user.findUnique({
+      where: { phoneNumber },
+    });
+  }
+
   async createUser(data: {
     email: string;
     passwordHash: string;

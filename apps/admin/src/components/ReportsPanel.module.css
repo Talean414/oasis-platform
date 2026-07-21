@@ -1,0 +1,222 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.subtitle { color: var(--text-mid); font-size: 13px; margin-top: 2px; }
+.headerActions { display: flex; align-items: center; gap: 8px; }
+
+.rangeTabs {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  gap: 2px;
+}
+.rangeTab {
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-mid);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.12s, color 0.12s;
+}
+.rangeTab:hover { color: var(--text); }
+.rangeTabActive { background: var(--accent-dim); color: var(--accent-text); }
+
+.refreshBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-mid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.12s, border-color 0.12s;
+}
+.refreshBtn:hover { color: var(--text); border-color: var(--text-dim); }
+
+.error {
+  background: var(--red-dim);
+  border: 1px solid var(--red-border);
+  color: var(--red);
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+}
+.empty { color: var(--text-dim); font-size: 13px; padding: 20px 0; text-align: center; }
+
+/* ── KPIs ───────────────────────────────────────────────── */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+.kpiHero {
+  background: var(--grad-surface), var(--surface);
+  border-color: var(--accent-border);
+}
+.kpiLabel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-mid);
+  margin-bottom: 8px;
+}
+.kpiValue { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.kpiValueDim { color: var(--text-mid); font-weight: 600; }
+.kpiSub { font-size: 12px; color: var(--text-mid); margin-top: 4px; }
+
+.splitBar {
+  margin-top: 10px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--green-dim);
+  overflow: hidden;
+}
+.splitWholesale { height: 100%; background: var(--accent); border-radius: 3px; }
+
+/* ── Cards ──────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+.cardTitle {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  letter-spacing: -0.01em;
+}
+
+/* ── Bar chart ──────────────────────────────────────────── */
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 160px;
+}
+.chartCol {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  min-width: 0;
+}
+.chartBarWrap {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.chartBar {
+  width: 100%;
+  max-width: 34px;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent));
+  transition: height 0.3s ease;
+  min-height: 2px;
+}
+.chartCol:hover .chartBar { filter: brightness(1.2); }
+.chartLabel {
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Rank lists ─────────────────────────────────────────── */
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.rankList { display: flex; flex-direction: column; }
+.rankRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 13px;
+}
+.rankRow:last-child { border-bottom: none; }
+.rankNum {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--surface-high);
+  color: var(--text-mid);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.rankName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.rankPairs { color: var(--text-mid); font-size: 12px; flex-shrink: 0; }
+.rankRevenue {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.branchBarWrap {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-high);
+  overflow: hidden;
+}
+.branchBar {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--grad-accent, var(--accent));
+}
+
+/* ── Responsive ─────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 767px) {
+  .twoCol { grid-template-columns: 1fr; }
+  .chart { height: 120px; gap: 3px; }
+}
+@media (max-width: 480px) {
+  .kpis { grid-template-columns: 1fr; }
+}

@@ -141,7 +141,27 @@ export class ProductsService {
         })),
       });
 
-      // 3. Update product display hint to reflect full range across all groups
+      // 3. Provision zero-count shelf stock rows on every branch shelf so the
+      // new sizes are immediately visible in branch inventory (previously a
+      // row only appeared once the first transfer touched it via upsert).
+      const newVariants = await tx.productVariant.findMany({
+        where: { sizeGroupId: group.id },
+        select: { id: true },
+      });
+      const shelfLocations = await tx.stockLocation.findMany({
+        where: { type: 'SHELF' },
+        select: { id: true },
+      });
+      if (shelfLocations.length > 0) {
+        await tx.shelfStock.createMany({
+          data: shelfLocations.flatMap((loc) =>
+            newVariants.map((v) => ({ locationId: loc.id, variantId: v.id })),
+          ),
+          skipDuplicates: true,
+        });
+      }
+
+      // 4. Update product display hint to reflect full range across all groups
       const allGroups = await tx.productSizeGroup.findMany({
         where: { productId },
         select: { sizeRunMin: true, sizeRunMax: true },

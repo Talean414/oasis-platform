@@ -54,7 +54,8 @@ export function EmployeesPanel() {
     setLoading(true);
     try {
       const result = await fetchEmployees(isSuperAdmin && branchFilter ? { branchId: branchFilter } : undefined);
-      setEmployees(result);
+      // Guard: an unexpected error payload here would otherwise crash the tab.
+      setEmployees(Array.isArray(result) ? result : []);
     } catch (err: any) {
       toast.error(describeError(err, 'Failed to load employees'));
     } finally {

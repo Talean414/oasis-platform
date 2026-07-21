@@ -10,6 +10,9 @@ import { InventoryPanel, InventoryPanelHandle } from '../../components/Inventory
 import { KioskPanel } from '../../components/KioskPanel';
 import { LowStockBanner } from '../../components/LowStockBanner';
 import { OrderQueue } from '../../components/OrderQueue';
+import { ReportsPanel } from '../../components/ReportsPanel';
+import { SystemPanel } from '../../components/SystemPanel';
+import { Icon } from '../../components/ui/Icon';
 import { useAdminSocket } from '../../hooks/useAdminSocket';
 import {
   adminLogout,
@@ -25,7 +28,20 @@ import { toast } from '../../store/toast.store';
 import { Order } from '../../types';
 import styles from './dashboard.module.css';
 
-type Tab = 'home' | 'orders' | 'inventory' | 'kiosk' | 'employees';
+// Tiny 7-point revenue sparkline for the home hero metric.
+function Sparkline({ data }: { data: number[] }) {
+  const w = 96, h = 26;
+  const max = Math.max(1, ...data);
+  const pts = data.map((v, i) => `${(i / (data.length - 1)) * w},${h - 2 - (v / max) * (h - 4)}`).join(' ');
+  return (
+    <svg width={w} height={h} aria-hidden>
+      <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+type Tab = 'home' | 'orders' | 'inventory' | 'kiosk' | 'employees' | 'reports' | 'system';
+const ALL_TABS: Tab[] = ['home', 'orders', 'inventory', 'kiosk', 'employees', 'reports', 'system'];
 type StatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'ON_HOLD';
 
 export default function DashboardPage() {
@@ -40,7 +56,7 @@ export default function DashboardPage() {
   const [tab, setTab] = useState<Tab>(() => {
     if (typeof window === 'undefined') return 'home';
     const fromUrl = new URLSearchParams(window.location.search).get('tab') as Tab | null;
-    return fromUrl && ['home', 'orders', 'inventory', 'kiosk', 'employees'].includes(fromUrl) ? fromUrl : 'home';
+    return fromUrl && ALL_TABS.includes(fromUrl) ? fromUrl : 'home';
   });
   const [orders, setOrders] = useState<Order[]>([]);
   const [total, setTotal] = useState(0);
@@ -49,7 +65,13 @@ export default function DashboardPage() {
   const [pendingCount, setPendingCount] = useState(0);
   const [alerts, setAlerts] = useState<LowStockAlert[]>([]);
   const [alertsLoading, setAlertsLoading] = useState(false);
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  // Theme persists across sessions.
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    if (typeof window === 'undefined') return 'dark';
+    return localStorage.getItem('admin_theme') === 'light' ? 'light' : 'dark';
+  });
+  // Last-7-days approved sales, for the home hero metrics + sparkline.
+  const [sales, setSales] = useState<{ today: number; week: number; spark: number[] } | null>(null);
 
   function handleTabChange(next: string) {
     setTab(next as Tab);
@@ -64,7 +86,37 @@ export default function DashboardPage() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : '');
+    localStorage.setItem('admin_theme', theme);
   }, [theme]);
+
+  // Home hero metrics: approved revenue today + 7-day sparkline.
+  const loadSales = useCallback(async () => {
+    if (!accessToken) return;
+    try {
+      const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+      const result = await fetchOrders({
+        branchId: role === 'SUPER_ADMIN' ? undefined : branchId ?? undefined,
+        status: 'APPROVED',
+        since,
+        limit: 500,
+      });
+      const days: number[] = Array(7).fill(0);
+      const todayKey = new Date().toISOString().slice(0, 10);
+      let today = 0;
+      let week = 0;
+      for (const o of result.orders) {
+        const total = Number(o.total ?? 0);
+        week += total;
+        const key = String(o.createdAt).slice(0, 10);
+        if (key === todayKey) today += total;
+        const dayIdx = 6 - Math.floor((Date.now() - new Date(o.createdAt).getTime()) / (24 * 3600 * 1000));
+        if (dayIdx >= 0 && dayIdx < 7) days[dayIdx] += total;
+      }
+      setSales({ today, week, spark: days });
+    } catch { /* metrics are best-effort */ }
+  }, [accessToken, branchId, role]);
+
+  useEffect(() => { if (hydrated) loadSales(); }, [hydrated, loadSales]);
 
   const loadOrders = useCallback(async () => {
     if (!accessToken) return;
@@ -159,20 +211,26 @@ export default function DashboardPage() {
 
   if (!hydrated || !accessToken) return null;
 
+  const isAdmin = role === 'SUPER_ADMIN' || role === 'BRANCH_ADMIN';
   const navItems: NavItem[] = [
-    { key: 'home', label: 'Dashboard', icon: '⌂' },
-    { key: 'orders', label: 'Orders', icon: '◈', badge: pendingCount },
-    { key: 'inventory', label: 'Inventory', icon: '⊞', badge: alerts.length, badgeWarn: true },
-    { key: 'kiosk', label: 'Kiosk', icon: '⊟' },
-    // GET /employees is only gateway-routed for SUPER_ADMIN/BRANCH_ADMIN —
-    // hide the tab for MANAGER so it never shows a screen that 403s.
-    ...(role === 'SUPER_ADMIN' || role === 'BRANCH_ADMIN'
-      ? [{ key: 'employees', label: 'Employees', icon: '👤' }]
+    { key: 'home', label: 'Dashboard', icon: 'home', section: 'Overview' },
+    { key: 'reports', label: 'Reports', icon: 'reports', section: 'Overview' },
+    { key: 'orders', label: 'Orders', icon: 'orders', badge: pendingCount, section: 'Operations' },
+    { key: 'inventory', label: 'Inventory', icon: 'inventory', badge: alerts.length, badgeWarn: true, section: 'Operations' },
+    { key: 'kiosk', label: 'Kiosk', icon: 'kiosk', section: 'Operations' },
+    // GET /employees and /health/services are only gateway-routed for
+    // SUPER_ADMIN/BRANCH_ADMIN — hide those tabs for MANAGER so the UI
+    // never shows a screen that 403s.
+    ...(isAdmin
+      ? [
+          { key: 'employees', label: 'Employees', icon: 'employees', section: 'Administration' },
+          { key: 'system', label: 'System', icon: 'system', section: 'Administration' },
+        ]
       : []),
   ];
 
   return (
-    <AdminShell navItems={navItems} activeTab={tab} onTabChange={handleTabChange} role={role} branchId={branchId} onLogout={handleLogout}>
+    <AdminShell navItems={navItems} activeTab={tab} onTabChange={handleTabChange} role={role} branchId={branchId} theme={theme} onToggleTheme={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} onLogout={handleLogout}>
         {/* ── DASHBOARD HOME ── */}
         {tab === 'home' && (
           <div className={styles.dashHome}>
@@ -181,17 +239,24 @@ export default function DashboardPage() {
                 <h2>{greeting}, {branchId}</h2>
                 <p>{today} · {role?.toLowerCase().replace('_', ' ')}</p>
               </div>
-              <div className={styles.dashTopActions}>
-                <button className={styles.themeBtn} onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} title="Toggle theme">
-                  {theme === 'dark' ? '☀' : '◑'}
-                </button>
-              </div>
             </div>
 
             {/* Metrics */}
             <div>
               <div className={styles.sectionTitle}>At a glance</div>
               <div className={styles.metrics}>
+                <div className={`${styles.metricCard} ${styles.metricHero}`}>
+                  <div className={styles.metricLabel}>Revenue today</div>
+                  <div className={styles.metricValue}>
+                    {sales ? `KES ${Math.round(sales.today).toLocaleString()}` : '—'}
+                  </div>
+                  {sales && (
+                    <div className={styles.sparkRow}>
+                      <Sparkline data={sales.spark} />
+                      <span className={styles.sparkLabel}>KES {Math.round(sales.week).toLocaleString()} / 7d</span>
+                    </div>
+                  )}
+                </div>
                 <div className={styles.metricCard}>
                   <div className={styles.metricLabel}>Pending orders</div>
                   <div className={`${styles.metricValue} ${pendingCount > 0 ? styles.red : ''}`}>{pendingCount}</div>
@@ -203,10 +268,6 @@ export default function DashboardPage() {
                 <div className={styles.metricCard}>
                   <div className={styles.metricLabel}>Total orders</div>
                   <div className={styles.metricValue}>{total}</div>
-                </div>
-                <div className={styles.metricCard}>
-                  <div className={styles.metricLabel}>Branch</div>
-                  <div className={styles.metricValue} style={{ fontSize: 18 }}>{branchId}</div>
                 </div>
               </div>
             </div>
@@ -239,19 +300,24 @@ export default function DashboardPage() {
               <div className={styles.sectionTitle}>Quick actions</div>
               <div className={styles.quickGrid}>
                 <button className={styles.quickBtn} onClick={() => handleTabChange('inventory')}>
-                  <div className={styles.quickIcon}>🔓</div>
+                  <div className={styles.quickIcon}><Icon name="unlock" size={19} /></div>
                   <div className={styles.quickLabel}>Crack open</div>
                   <div className={styles.quickSub}>Open sacks → shelf</div>
                 </button>
                 <button className={styles.quickBtn} onClick={() => handleTabChange('orders')}>
-                  <div className={styles.quickIcon}>◈</div>
+                  <div className={styles.quickIcon}><Icon name="orders" size={19} /></div>
                   <div className={styles.quickLabel}>Approve orders</div>
                   <div className={styles.quickSub}>{pendingCount} pending</div>
                 </button>
                 <button className={styles.quickBtn} onClick={() => handleTabChange('inventory')}>
-                  <div className={styles.quickIcon}>📦</div>
+                  <div className={styles.quickIcon}><Icon name="box" size={19} /></div>
                   <div className={styles.quickLabel}>Receive stock</div>
                   <div className={styles.quickSub}>Record a delivery</div>
+                </button>
+                <button className={styles.quickBtn} onClick={() => handleTabChange('reports')}>
+                  <div className={styles.quickIcon}><Icon name="trendUp" size={19} /></div>
+                  <div className={styles.quickLabel}>View reports</div>
+                  <div className={styles.quickSub}>Sales & trends</div>
                 </button>
               </div>
             </div>
@@ -290,6 +356,8 @@ export default function DashboardPage() {
         {tab === 'inventory' && <InventoryPanel ref={inventoryRef} />}
         {tab === 'kiosk' && <KioskPanel onPushKioskMode={pushKioskMode} />}
         {tab === 'employees' && <EmployeesPanel />}
+        {tab === 'reports' && <ReportsPanel />}
+        {tab === 'system' && <SystemPanel />}
     </AdminShell>
   );
 }
