@@ -2,22 +2,30 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { OrderStatus } from '@oasis/prisma-order';
 import { ApprovalsService } from './approvals.service';
 
-function build(orderStatus: OrderStatus, opts: { claimCount?: number; reservations?: string[] } = {}) {
+function build(
+  orderStatus: OrderStatus,
+  opts: { claimCount?: number; reservations?: string[]; paid?: string; total?: string } = {},
+) {
   const order = {
     id: 'order-1',
     branchId: 'boutique',
     employeeId: 'emp-1',
     status: orderStatus,
+    total: opts.total ?? '0',
     reservationReference: JSON.stringify(opts.reservations ?? ['res-1', 'res-2']),
   };
-  const prisma = {
+  const prisma: any = {
     order: {
       findUnique: jest.fn().mockResolvedValue(order),
       updateMany: jest.fn().mockResolvedValue({ count: opts.claimCount ?? 1 }),
       findUniqueOrThrow: jest.fn().mockResolvedValue({ ...order, items: [] }),
     },
+    orderPayment: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { amountApplied: opts.paid ?? null } }),
+    },
     orderApproval: { create: jest.fn().mockResolvedValue({}) },
   };
+  prisma.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
   const inventory = {
     completeReservation: jest.fn().mockResolvedValue({}),
     releaseReservation: jest.fn().mockResolvedValue({}),
@@ -136,6 +144,52 @@ describe('ApprovalsService.updateOrderStatus', () => {
     await expect(
       svc.updateOrderStatus('order-1', decide(OrderStatus.APPROVED, { requestingUserBranchId: 'kisii' })),
     ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.order.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('ApprovalsService payment gate (S4)', () => {
+  it('refuses to approve while a balance remains, and touches no status or stock', async () => {
+    const { svc, prisma, inventory } = build(OrderStatus.PENDING, {
+      total: '2200.00',
+      paid: '1000.00',
+      reservations: ['res-1'],
+    });
+
+    await expect(
+      svc.updateOrderStatus('order-1', decide(OrderStatus.APPROVED)),
+    ).rejects.toThrow('Balance due: 1200.00 KES');
+
+    expect(prisma.order.updateMany).not.toHaveBeenCalled();
+    expect(inventory.completeReservation).not.toHaveBeenCalled();
+  });
+
+  it('approves once the order is paid in full', async () => {
+    const { svc, prisma, inventory } = build(OrderStatus.PENDING, {
+      total: '2200.00',
+      paid: '2200.00',
+      reservations: ['res-1'],
+    });
+
+    await svc.updateOrderStatus('order-1', decide(OrderStatus.APPROVED));
+
+    expect(prisma.order.updateMany).toHaveBeenCalledWith({
+      where: { id: 'order-1', status: OrderStatus.PENDING },
+      data: { status: OrderStatus.APPROVED },
+    });
+    expect(inventory.completeReservation).toHaveBeenCalledWith('res-1');
+  });
+
+  it('refuses to reject or cancel once cash has been taken, since refunds are not built yet', async () => {
+    const { svc, prisma } = build(OrderStatus.PENDING, { total: '2200.00', paid: '1000.00' });
+
+    await expect(
+      svc.updateOrderStatus('order-1', decide(OrderStatus.REJECTED)),
+    ).rejects.toThrow('Refunds are not available yet');
+    await expect(
+      svc.updateOrderStatus('order-1', decide(OrderStatus.CANCELLED)),
+    ).rejects.toThrow('cannot be cancelled');
+
     expect(prisma.order.updateMany).not.toHaveBeenCalled();
   });
 });

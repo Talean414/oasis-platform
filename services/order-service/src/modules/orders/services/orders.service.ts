@@ -1,10 +1,25 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { OrderStatus } from '@oasis/prisma-order';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { InventoryClientService } from '../../../common/clients/inventory-client.service';
 import { RealtimeClientService } from '../../../common/clients/realtime-client.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CreateOrderDto } from '../dto/create-order.dto';
+import { RecordPaymentDto } from '../dto/record-payment.dto';
+import { runSerializable } from '../../../common/serializable-transaction.util';
+import {
+  applyCashTender,
+  balanceDueDecimal,
+  parseKesToCents,
+} from '../../../common/cash-tender';
+import { canActOnOrderBranch, paidCents } from '../../../common/order-payments';
+import { toCents } from '../../../common/order-totals';
 import {
   centsToDecimal,
   lineTotalCents,
@@ -249,7 +264,7 @@ export class OrdersService {
     const [orders, total] = await Promise.all([
       this.prisma.order.findMany({
         where,
-        include: { items: true },
+        include: { items: true, payments: true },
         orderBy: { createdAt: 'desc' },
         take: limit,
         skip: offset,
@@ -257,6 +272,116 @@ export class OrdersService {
       this.prisma.order.count({ where }),
     ]);
 
-    return { orders, total };
+    return { orders: orders.map(withPaymentSummary), total };
   }
+
+  // ─── Payments (cash, S4) ───────────────────────────────────────────────────
+
+  /**
+   * Records a cash tender against an order, like a till: applies only what is
+   * still owed, and returns any excess as change. The whole read-check-write
+   * runs serializable, so two tills paying the same order can't overpay it.
+   */
+  async recordCashPayment(orderId: string, dto: RecordPaymentDto) {
+    let tenderedCents: number;
+    try {
+      tenderedCents = parseKesToCents(dto.amountTendered);
+    } catch (err) {
+      throw new BadRequestException((err as Error).message);
+    }
+
+    return runSerializable(this.prisma, async (tx) => {
+      const order = await tx.order.findUnique({ where: { id: orderId } });
+      if (!order) {
+        throw new NotFoundException(`Order ${orderId} not found`);
+      }
+      if (!canActOnOrderBranch(order.branchId, dto.requestingUserRole, dto.requestingUserBranchId)) {
+        throw new ForbiddenException('Cannot take payment on an order belonging to another branch');
+      }
+      if (order.status !== OrderStatus.PENDING && order.status !== OrderStatus.ON_HOLD) {
+        throw new ConflictException(
+          `Payments can only be taken on pending or on-hold orders. This order is ${order.status}.`,
+        );
+      }
+
+      const totalCents = toCents(order.total.toString());
+      const alreadyPaidCents = await paidCents(tx, order.id);
+      if (totalCents - alreadyPaidCents <= 0) {
+        throw new ConflictException('This order is already fully paid.');
+      }
+
+      const { appliedCents, changeCents, balanceAfterCents } = applyCashTender({
+        totalCents,
+        paidCents: alreadyPaidCents,
+        tenderedCents,
+      });
+
+      const payment = await tx.orderPayment.create({
+        data: {
+          orderId: order.id,
+          method: 'CASH',
+          amountTendered: centsToDecimal(tenderedCents),
+          amountApplied: centsToDecimal(appliedCents),
+          changeGiven: centsToDecimal(changeCents),
+          recordedBy: dto.recordedBy,
+        },
+      });
+
+      this.logger.info({
+        event: 'order.payment.recorded',
+        orderId: order.id,
+        method: 'CASH',
+        appliedCents,
+        changeCents,
+        balanceAfterCents,
+        recordedBy: dto.recordedBy,
+      });
+
+      return {
+        payment,
+        change: centsToDecimal(changeCents),
+        order: {
+          id: order.id,
+          status: order.status,
+          total: order.total,
+          amountPaid: centsToDecimal(alreadyPaidCents + appliedCents),
+          balanceDue: balanceDueDecimal(totalCents, alreadyPaidCents + appliedCents),
+        },
+      };
+    });
+  }
+
+  /** One order with its items and payments. Callers outside the order's branch get a 404. */
+  async getOrder(
+    orderId: string,
+    scope: { requestingUserRole?: string; requestingUserBranchId?: string },
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true, payments: true },
+    });
+    if (
+      !order ||
+      !canActOnOrderBranch(order.branchId, scope.requestingUserRole, scope.requestingUserBranchId)
+    ) {
+      throw new NotFoundException(`Order ${orderId} not found`);
+    }
+    return withPaymentSummary(order);
+  }
+}
+
+// Adds amountPaid and balanceDue to an order from its payments.
+function withPaymentSummary<
+  T extends { total: { toString(): string }; payments: { amountApplied: { toString(): string } }[] },
+>(order: T) {
+  const totalCents = toCents(order.total.toString());
+  const paid = order.payments.reduce(
+    (sum, p) => sum + toCents(p.amountApplied.toString()),
+    0,
+  );
+  return {
+    ...order,
+    amountPaid: centsToDecimal(paid),
+    balanceDue: balanceDueDecimal(totalCents, paid),
+  };
 }

@@ -1,0 +1,180 @@
+// Real-Postgres tests for cash tender and the payment gate on approval (S4).
+//
+// Requires ORDER_TEST_DATABASE_URL pointing at a database whose name contains
+// "test". The suite truncates order tables before each test.
+
+import { ConfigService } from '@nestjs/config';
+import { OrderStatus } from '@oasis/prisma-order';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { ApprovalsService } from '../src/modules/approvals/services/approvals.service';
+import { OrdersService } from '../src/modules/orders/services/orders.service';
+
+const ITERATIONS = 25;
+jest.setTimeout(120_000);
+
+const logger = { info: () => undefined, warn: () => undefined, error: () => undefined };
+
+describe('Cash payments and approval gate (real Postgres)', () => {
+  let prisma: PrismaService;
+  let orders: OrdersService;
+  let approvals: ApprovalsService;
+
+  beforeAll(async () => {
+    const url = process.env.ORDER_TEST_DATABASE_URL;
+    if (!url) throw new Error('ORDER_TEST_DATABASE_URL is required');
+    if (!/test/i.test(new URL(url).pathname)) {
+      throw new Error('Refusing to run: ORDER_TEST_DATABASE_URL must point at a database whose name contains "test"');
+    }
+    const config = { get: (k: string) => (k === 'DATABASE_URL' ? url : undefined) } as unknown as ConfigService;
+    prisma = new PrismaService(config);
+    await prisma.$connect();
+
+    const inventory = { completeReservation: jest.fn(), releaseReservation: jest.fn() };
+    const realtime = {
+      emitOrderCreated: jest.fn().mockResolvedValue({}),
+      emitOrderStatusUpdate: jest.fn().mockResolvedValue({}),
+    };
+    orders = new OrdersService(logger as any, prisma, inventory as any, realtime as any);
+    approvals = new ApprovalsService(logger as any, prisma, inventory as any, realtime as any);
+  });
+
+  afterAll(async () => {
+    await prisma?.$disconnect();
+  });
+
+  beforeEach(async () => {
+    await prisma.$executeRawUnsafe(
+      'TRUNCATE "order_payments", "order_approvals", "order_items", "orders" RESTART IDENTITY CASCADE',
+    );
+  });
+
+  async function createOrder(total: string) {
+    return prisma.order.create({
+      data: {
+        branchId: 'boutique',
+        employeeId: 'emp-1',
+        orderType: 'RETAIL',
+        subtotal: total,
+        total,
+        status: OrderStatus.PENDING,
+        reservationReference: '[]',
+      },
+    });
+  }
+
+  const cash = (amountTendered: string, requestingUserBranchId = 'boutique') => ({
+    method: 'CASH' as const,
+    amountTendered,
+    recordedBy: 'cashier-1',
+    requestingUserRole: 'EMPLOYEE',
+    requestingUserBranchId,
+  });
+
+  const approve = () =>
+    ({
+      status: OrderStatus.APPROVED,
+      approvedBy: 'mgr-1',
+      requestingUserRole: 'BRANCH_ADMIN',
+      requestingUserBranchId: 'boutique',
+    }) as any;
+
+  async function appliedTotal(orderId: string) {
+    const rows = await prisma.orderPayment.findMany({ where: { orderId } });
+    return rows.reduce((sum, r) => sum + Number(r.amountApplied), 0);
+  }
+
+  // ─── The worked example from the till ───────────────────────────────────
+
+  it('takes a part payment, gives change on the balance, and blocks approval until paid', async () => {
+    const order = await createOrder('2200.00');
+
+    const first = await orders.recordCashPayment(order.id, cash('1000'));
+    expect(first.payment.amountApplied.toString()).toBe('1000');
+    expect(first.change).toBe('0.00');
+    expect(first.order.balanceDue).toBe('1200.00');
+
+    // Not paid in full, so approval (which consumes stock) is refused.
+    await expect(approvals.updateOrderStatus(order.id, approve())).rejects.toThrow(
+      'Balance due: 1200.00 KES',
+    );
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
+      OrderStatus.PENDING,
+    );
+
+    // The customer pays 2500 for the 1200 balance: 1300 change.
+    const second = await orders.recordCashPayment(order.id, cash('2500'));
+    expect(second.payment.amountApplied.toString()).toBe('1200');
+    expect(second.change).toBe('1300.00');
+    expect(second.order.balanceDue).toBe('0.00');
+
+    await approvals.updateOrderStatus(order.id, approve());
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
+      OrderStatus.APPROVED,
+    );
+  });
+
+  it('refuses a payment from another branch and a payment on an approved order', async () => {
+    const order = await createOrder('500.00');
+    await expect(orders.recordCashPayment(order.id, cash('500', 'kisii'))).rejects.toThrow(
+      'another branch',
+    );
+
+    await orders.recordCashPayment(order.id, cash('500'));
+    await approvals.updateOrderStatus(order.id, approve());
+    await expect(orders.recordCashPayment(order.id, cash('100'))).rejects.toThrow(
+      'pending or on-hold',
+    );
+  });
+
+  // ─── Payment vs. approval ───────────────────────────────────────────────
+
+  it(`approval and a final payment never let an order go out underpaid (${ITERATIONS}x)`, async () => {
+    for (let i = 0; i < ITERATIONS; i++) {
+      await prisma.$executeRawUnsafe(
+        'TRUNCATE "order_payments", "order_approvals", "order_items", "orders" RESTART IDENTITY CASCADE',
+      );
+      const order = await createOrder('2200.00');
+      await orders.recordCashPayment(order.id, cash('1000'));
+
+      await Promise.allSettled([
+        orders.recordCashPayment(order.id, cash('1200')),
+        approvals.updateOrderStatus(order.id, approve()),
+      ]);
+
+      const final = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+      const paid = await appliedTotal(order.id);
+      // Approved means paid in full. Otherwise the final payment either landed
+      // (2200, and approval was refused as an order that's now paid, or it ran
+      // first and was refused as unpaid) or it was refused (1000).
+      if (final.status === OrderStatus.APPROVED) {
+        expect(paid).toBe(2200);
+      } else {
+        expect(final.status).toBe(OrderStatus.PENDING);
+        expect([1000, 2200]).toContain(paid);
+      }
+    }
+  });
+
+  // ─── Two tills paying the same balance ──────────────────────────────────
+
+  it(`two tills tendering the full amount cannot overpay the order (${ITERATIONS}x)`, async () => {
+    for (let i = 0; i < ITERATIONS; i++) {
+      await prisma.$executeRawUnsafe(
+        'TRUNCATE "order_payments", "order_approvals", "order_items", "orders" RESTART IDENTITY CASCADE',
+      );
+      const order = await createOrder('2200.00');
+
+      const results = await Promise.allSettled([
+        orders.recordCashPayment(order.id, cash('2200')),
+        orders.recordCashPayment(order.id, cash('2200')),
+      ]);
+
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      expect(await appliedTotal(order.id)).toBe(2200);
+
+      const rows = await prisma.orderPayment.findMany({ where: { orderId: order.id } });
+      const changeGiven = rows.reduce((sum, r) => sum + Number(r.changeGiven), 0);
+      expect(changeGiven).toBe(0);
+    }
+  });
+});

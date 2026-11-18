@@ -24,6 +24,11 @@ export type Order = $Result.DefaultSelection<Prisma.$OrderPayload>
  */
 export type OrderItem = $Result.DefaultSelection<Prisma.$OrderItemPayload>
 /**
+ * Model OrderPayment
+ * 
+ */
+export type OrderPayment = $Result.DefaultSelection<Prisma.$OrderPaymentPayload>
+/**
  * Model OrderApproval
  * 
  */
@@ -39,6 +44,13 @@ export namespace $Enums {
 };
 
 export type OrderType = (typeof OrderType)[keyof typeof OrderType]
+
+
+export const PaymentMethod: {
+  CASH: 'CASH'
+};
+
+export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]
 
 
 export const OrderStatus: {
@@ -57,6 +69,10 @@ export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus]
 export type OrderType = $Enums.OrderType
 
 export const OrderType: typeof $Enums.OrderType
+
+export type PaymentMethod = $Enums.PaymentMethod
+
+export const PaymentMethod: typeof $Enums.PaymentMethod
 
 export type OrderStatus = $Enums.OrderStatus
 
@@ -202,6 +218,16 @@ export class PrismaClient<
     * ```
     */
   get orderItem(): Prisma.OrderItemDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.orderPayment`: Exposes CRUD operations for the **OrderPayment** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more OrderPayments
+    * const orderPayments = await prisma.orderPayment.findMany()
+    * ```
+    */
+  get orderPayment(): Prisma.OrderPaymentDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.orderApproval`: Exposes CRUD operations for the **OrderApproval** model.
@@ -648,6 +674,7 @@ export namespace Prisma {
   export const ModelName: {
     Order: 'Order',
     OrderItem: 'OrderItem',
+    OrderPayment: 'OrderPayment',
     OrderApproval: 'OrderApproval'
   };
 
@@ -664,7 +691,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "order" | "orderItem" | "orderApproval"
+      modelProps: "order" | "orderItem" | "orderPayment" | "orderApproval"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -813,6 +840,80 @@ export namespace Prisma {
           count: {
             args: Prisma.OrderItemCountArgs<ExtArgs>
             result: $Utils.Optional<OrderItemCountAggregateOutputType> | number
+          }
+        }
+      }
+      OrderPayment: {
+        payload: Prisma.$OrderPaymentPayload<ExtArgs>
+        fields: Prisma.OrderPaymentFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.OrderPaymentFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.OrderPaymentFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          findFirst: {
+            args: Prisma.OrderPaymentFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.OrderPaymentFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          findMany: {
+            args: Prisma.OrderPaymentFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>[]
+          }
+          create: {
+            args: Prisma.OrderPaymentCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          createMany: {
+            args: Prisma.OrderPaymentCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.OrderPaymentCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>[]
+          }
+          delete: {
+            args: Prisma.OrderPaymentDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          update: {
+            args: Prisma.OrderPaymentUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          deleteMany: {
+            args: Prisma.OrderPaymentDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.OrderPaymentUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.OrderPaymentUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>[]
+          }
+          upsert: {
+            args: Prisma.OrderPaymentUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          aggregate: {
+            args: Prisma.OrderPaymentAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateOrderPayment>
+          }
+          groupBy: {
+            args: Prisma.OrderPaymentGroupByArgs<ExtArgs>
+            result: $Utils.Optional<OrderPaymentGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.OrderPaymentCountArgs<ExtArgs>
+            result: $Utils.Optional<OrderPaymentCountAggregateOutputType> | number
           }
         }
       }
@@ -1000,6 +1101,7 @@ export namespace Prisma {
   export type GlobalOmitConfig = {
     order?: OrderOmit
     orderItem?: OrderItemOmit
+    orderPayment?: OrderPaymentOmit
     orderApproval?: OrderApprovalOmit
   }
 
@@ -1083,11 +1185,13 @@ export namespace Prisma {
   export type OrderCountOutputType = {
     items: number
     orderApprovals: number
+    payments: number
   }
 
   export type OrderCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | OrderCountOutputTypeCountItemsArgs
     orderApprovals?: boolean | OrderCountOutputTypeCountOrderApprovalsArgs
+    payments?: boolean | OrderCountOutputTypeCountPaymentsArgs
   }
 
   // Custom InputTypes
@@ -1113,6 +1217,13 @@ export namespace Prisma {
    */
   export type OrderCountOutputTypeCountOrderApprovalsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: OrderApprovalWhereInput
+  }
+
+  /**
+   * OrderCountOutputType without action
+   */
+  export type OrderCountOutputTypeCountPaymentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: OrderPaymentWhereInput
   }
 
 
@@ -1372,6 +1483,7 @@ export namespace Prisma {
     updatedAt?: boolean
     items?: boolean | Order$itemsArgs<ExtArgs>
     orderApprovals?: boolean | Order$orderApprovalsArgs<ExtArgs>
+    payments?: boolean | Order$paymentsArgs<ExtArgs>
     _count?: boolean | OrderCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["order"]>
 
@@ -1421,6 +1533,7 @@ export namespace Prisma {
   export type OrderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | Order$itemsArgs<ExtArgs>
     orderApprovals?: boolean | Order$orderApprovalsArgs<ExtArgs>
+    payments?: boolean | Order$paymentsArgs<ExtArgs>
     _count?: boolean | OrderCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type OrderIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -1431,6 +1544,7 @@ export namespace Prisma {
     objects: {
       items: Prisma.$OrderItemPayload<ExtArgs>[]
       orderApprovals: Prisma.$OrderApprovalPayload<ExtArgs>[]
+      payments: Prisma.$OrderPaymentPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -1840,6 +1954,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     items<T extends Order$itemsArgs<ExtArgs> = {}>(args?: Subset<T, Order$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     orderApprovals<T extends Order$orderApprovalsArgs<ExtArgs> = {}>(args?: Subset<T, Order$orderApprovalsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderApprovalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    payments<T extends Order$paymentsArgs<ExtArgs> = {}>(args?: Subset<T, Order$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2321,6 +2436,30 @@ export namespace Prisma {
   }
 
   /**
+   * Order.payments
+   */
+  export type Order$paymentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    where?: OrderPaymentWhereInput
+    orderBy?: OrderPaymentOrderByWithRelationInput | OrderPaymentOrderByWithRelationInput[]
+    cursor?: OrderPaymentWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: OrderPaymentScalarFieldEnum | OrderPaymentScalarFieldEnum[]
+  }
+
+  /**
    * Order without action
    */
   export type OrderDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2373,6 +2512,9 @@ export namespace Prisma {
     productId: string | null
     productSku: string | null
     productName: string | null
+    variantId: string | null
+    variantSku: string | null
+    size: string | null
     quantity: number | null
     wholesalePrice: Decimal | null
     retailPrice: Decimal | null
@@ -2387,6 +2529,9 @@ export namespace Prisma {
     productId: string | null
     productSku: string | null
     productName: string | null
+    variantId: string | null
+    variantSku: string | null
+    size: string | null
     quantity: number | null
     wholesalePrice: Decimal | null
     retailPrice: Decimal | null
@@ -2401,6 +2546,9 @@ export namespace Prisma {
     productId: number
     productSku: number
     productName: number
+    variantId: number
+    variantSku: number
+    size: number
     quantity: number
     wholesalePrice: number
     retailPrice: number
@@ -2433,6 +2581,9 @@ export namespace Prisma {
     productId?: true
     productSku?: true
     productName?: true
+    variantId?: true
+    variantSku?: true
+    size?: true
     quantity?: true
     wholesalePrice?: true
     retailPrice?: true
@@ -2447,6 +2598,9 @@ export namespace Prisma {
     productId?: true
     productSku?: true
     productName?: true
+    variantId?: true
+    variantSku?: true
+    size?: true
     quantity?: true
     wholesalePrice?: true
     retailPrice?: true
@@ -2461,6 +2615,9 @@ export namespace Prisma {
     productId?: true
     productSku?: true
     productName?: true
+    variantId?: true
+    variantSku?: true
+    size?: true
     quantity?: true
     wholesalePrice?: true
     retailPrice?: true
@@ -2562,6 +2719,9 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId: string | null
+    variantSku: string | null
+    size: string | null
     quantity: number
     wholesalePrice: Decimal
     retailPrice: Decimal | null
@@ -2595,6 +2755,9 @@ export namespace Prisma {
     productId?: boolean
     productSku?: boolean
     productName?: boolean
+    variantId?: boolean
+    variantSku?: boolean
+    size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
     retailPrice?: boolean
@@ -2610,6 +2773,9 @@ export namespace Prisma {
     productId?: boolean
     productSku?: boolean
     productName?: boolean
+    variantId?: boolean
+    variantSku?: boolean
+    size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
     retailPrice?: boolean
@@ -2625,6 +2791,9 @@ export namespace Prisma {
     productId?: boolean
     productSku?: boolean
     productName?: boolean
+    variantId?: boolean
+    variantSku?: boolean
+    size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
     retailPrice?: boolean
@@ -2640,6 +2809,9 @@ export namespace Prisma {
     productId?: boolean
     productSku?: boolean
     productName?: boolean
+    variantId?: boolean
+    variantSku?: boolean
+    size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
     retailPrice?: boolean
@@ -2648,7 +2820,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type OrderItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "productId" | "productSku" | "productName" | "quantity" | "wholesalePrice" | "retailPrice" | "selectedPrice" | "total" | "createdAt", ExtArgs["result"]["orderItem"]>
+  export type OrderItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "productId" | "productSku" | "productName" | "variantId" | "variantSku" | "size" | "quantity" | "wholesalePrice" | "retailPrice" | "selectedPrice" | "total" | "createdAt", ExtArgs["result"]["orderItem"]>
   export type OrderItemInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     order?: boolean | OrderDefaultArgs<ExtArgs>
   }
@@ -2670,6 +2842,9 @@ export namespace Prisma {
       productId: string
       productSku: string
       productName: string
+      variantId: string | null
+      variantSku: string | null
+      size: string | null
       quantity: number
       wholesalePrice: Prisma.Decimal
       retailPrice: Prisma.Decimal | null
@@ -3105,6 +3280,9 @@ export namespace Prisma {
     readonly productId: FieldRef<"OrderItem", 'String'>
     readonly productSku: FieldRef<"OrderItem", 'String'>
     readonly productName: FieldRef<"OrderItem", 'String'>
+    readonly variantId: FieldRef<"OrderItem", 'String'>
+    readonly variantSku: FieldRef<"OrderItem", 'String'>
+    readonly size: FieldRef<"OrderItem", 'String'>
     readonly quantity: FieldRef<"OrderItem", 'Int'>
     readonly wholesalePrice: FieldRef<"OrderItem", 'Decimal'>
     readonly retailPrice: FieldRef<"OrderItem", 'Decimal'>
@@ -3527,6 +3705,1150 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: OrderItemInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model OrderPayment
+   */
+
+  export type AggregateOrderPayment = {
+    _count: OrderPaymentCountAggregateOutputType | null
+    _avg: OrderPaymentAvgAggregateOutputType | null
+    _sum: OrderPaymentSumAggregateOutputType | null
+    _min: OrderPaymentMinAggregateOutputType | null
+    _max: OrderPaymentMaxAggregateOutputType | null
+  }
+
+  export type OrderPaymentAvgAggregateOutputType = {
+    amountTendered: Decimal | null
+    amountApplied: Decimal | null
+    changeGiven: Decimal | null
+  }
+
+  export type OrderPaymentSumAggregateOutputType = {
+    amountTendered: Decimal | null
+    amountApplied: Decimal | null
+    changeGiven: Decimal | null
+  }
+
+  export type OrderPaymentMinAggregateOutputType = {
+    id: string | null
+    orderId: string | null
+    method: $Enums.PaymentMethod | null
+    amountTendered: Decimal | null
+    amountApplied: Decimal | null
+    changeGiven: Decimal | null
+    recordedBy: string | null
+    createdAt: Date | null
+  }
+
+  export type OrderPaymentMaxAggregateOutputType = {
+    id: string | null
+    orderId: string | null
+    method: $Enums.PaymentMethod | null
+    amountTendered: Decimal | null
+    amountApplied: Decimal | null
+    changeGiven: Decimal | null
+    recordedBy: string | null
+    createdAt: Date | null
+  }
+
+  export type OrderPaymentCountAggregateOutputType = {
+    id: number
+    orderId: number
+    method: number
+    amountTendered: number
+    amountApplied: number
+    changeGiven: number
+    recordedBy: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type OrderPaymentAvgAggregateInputType = {
+    amountTendered?: true
+    amountApplied?: true
+    changeGiven?: true
+  }
+
+  export type OrderPaymentSumAggregateInputType = {
+    amountTendered?: true
+    amountApplied?: true
+    changeGiven?: true
+  }
+
+  export type OrderPaymentMinAggregateInputType = {
+    id?: true
+    orderId?: true
+    method?: true
+    amountTendered?: true
+    amountApplied?: true
+    changeGiven?: true
+    recordedBy?: true
+    createdAt?: true
+  }
+
+  export type OrderPaymentMaxAggregateInputType = {
+    id?: true
+    orderId?: true
+    method?: true
+    amountTendered?: true
+    amountApplied?: true
+    changeGiven?: true
+    recordedBy?: true
+    createdAt?: true
+  }
+
+  export type OrderPaymentCountAggregateInputType = {
+    id?: true
+    orderId?: true
+    method?: true
+    amountTendered?: true
+    amountApplied?: true
+    changeGiven?: true
+    recordedBy?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type OrderPaymentAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which OrderPayment to aggregate.
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderPayments to fetch.
+     */
+    orderBy?: OrderPaymentOrderByWithRelationInput | OrderPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: OrderPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderPayments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned OrderPayments
+    **/
+    _count?: true | OrderPaymentCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: OrderPaymentAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: OrderPaymentSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: OrderPaymentMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: OrderPaymentMaxAggregateInputType
+  }
+
+  export type GetOrderPaymentAggregateType<T extends OrderPaymentAggregateArgs> = {
+        [P in keyof T & keyof AggregateOrderPayment]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateOrderPayment[P]>
+      : GetScalarType<T[P], AggregateOrderPayment[P]>
+  }
+
+
+
+
+  export type OrderPaymentGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: OrderPaymentWhereInput
+    orderBy?: OrderPaymentOrderByWithAggregationInput | OrderPaymentOrderByWithAggregationInput[]
+    by: OrderPaymentScalarFieldEnum[] | OrderPaymentScalarFieldEnum
+    having?: OrderPaymentScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: OrderPaymentCountAggregateInputType | true
+    _avg?: OrderPaymentAvgAggregateInputType
+    _sum?: OrderPaymentSumAggregateInputType
+    _min?: OrderPaymentMinAggregateInputType
+    _max?: OrderPaymentMaxAggregateInputType
+  }
+
+  export type OrderPaymentGroupByOutputType = {
+    id: string
+    orderId: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal
+    amountApplied: Decimal
+    changeGiven: Decimal
+    recordedBy: string
+    createdAt: Date
+    _count: OrderPaymentCountAggregateOutputType | null
+    _avg: OrderPaymentAvgAggregateOutputType | null
+    _sum: OrderPaymentSumAggregateOutputType | null
+    _min: OrderPaymentMinAggregateOutputType | null
+    _max: OrderPaymentMaxAggregateOutputType | null
+  }
+
+  type GetOrderPaymentGroupByPayload<T extends OrderPaymentGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<OrderPaymentGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof OrderPaymentGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], OrderPaymentGroupByOutputType[P]>
+            : GetScalarType<T[P], OrderPaymentGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type OrderPaymentSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    orderId?: boolean
+    method?: boolean
+    amountTendered?: boolean
+    amountApplied?: boolean
+    changeGiven?: boolean
+    recordedBy?: boolean
+    createdAt?: boolean
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["orderPayment"]>
+
+  export type OrderPaymentSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    orderId?: boolean
+    method?: boolean
+    amountTendered?: boolean
+    amountApplied?: boolean
+    changeGiven?: boolean
+    recordedBy?: boolean
+    createdAt?: boolean
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["orderPayment"]>
+
+  export type OrderPaymentSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    orderId?: boolean
+    method?: boolean
+    amountTendered?: boolean
+    amountApplied?: boolean
+    changeGiven?: boolean
+    recordedBy?: boolean
+    createdAt?: boolean
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["orderPayment"]>
+
+  export type OrderPaymentSelectScalar = {
+    id?: boolean
+    orderId?: boolean
+    method?: boolean
+    amountTendered?: boolean
+    amountApplied?: boolean
+    changeGiven?: boolean
+    recordedBy?: boolean
+    createdAt?: boolean
+  }
+
+  export type OrderPaymentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "method" | "amountTendered" | "amountApplied" | "changeGiven" | "recordedBy" | "createdAt", ExtArgs["result"]["orderPayment"]>
+  export type OrderPaymentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }
+  export type OrderPaymentIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }
+  export type OrderPaymentIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }
+
+  export type $OrderPaymentPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "OrderPayment"
+    objects: {
+      order: Prisma.$OrderPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      orderId: string
+      method: $Enums.PaymentMethod
+      amountTendered: Prisma.Decimal
+      amountApplied: Prisma.Decimal
+      changeGiven: Prisma.Decimal
+      recordedBy: string
+      createdAt: Date
+    }, ExtArgs["result"]["orderPayment"]>
+    composites: {}
+  }
+
+  type OrderPaymentGetPayload<S extends boolean | null | undefined | OrderPaymentDefaultArgs> = $Result.GetResult<Prisma.$OrderPaymentPayload, S>
+
+  type OrderPaymentCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<OrderPaymentFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: OrderPaymentCountAggregateInputType | true
+    }
+
+  export interface OrderPaymentDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['OrderPayment'], meta: { name: 'OrderPayment' } }
+    /**
+     * Find zero or one OrderPayment that matches the filter.
+     * @param {OrderPaymentFindUniqueArgs} args - Arguments to find a OrderPayment
+     * @example
+     * // Get one OrderPayment
+     * const orderPayment = await prisma.orderPayment.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends OrderPaymentFindUniqueArgs>(args: SelectSubset<T, OrderPaymentFindUniqueArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one OrderPayment that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {OrderPaymentFindUniqueOrThrowArgs} args - Arguments to find a OrderPayment
+     * @example
+     * // Get one OrderPayment
+     * const orderPayment = await prisma.orderPayment.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends OrderPaymentFindUniqueOrThrowArgs>(args: SelectSubset<T, OrderPaymentFindUniqueOrThrowArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first OrderPayment that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentFindFirstArgs} args - Arguments to find a OrderPayment
+     * @example
+     * // Get one OrderPayment
+     * const orderPayment = await prisma.orderPayment.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends OrderPaymentFindFirstArgs>(args?: SelectSubset<T, OrderPaymentFindFirstArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first OrderPayment that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentFindFirstOrThrowArgs} args - Arguments to find a OrderPayment
+     * @example
+     * // Get one OrderPayment
+     * const orderPayment = await prisma.orderPayment.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends OrderPaymentFindFirstOrThrowArgs>(args?: SelectSubset<T, OrderPaymentFindFirstOrThrowArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more OrderPayments that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all OrderPayments
+     * const orderPayments = await prisma.orderPayment.findMany()
+     * 
+     * // Get first 10 OrderPayments
+     * const orderPayments = await prisma.orderPayment.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const orderPaymentWithIdOnly = await prisma.orderPayment.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends OrderPaymentFindManyArgs>(args?: SelectSubset<T, OrderPaymentFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a OrderPayment.
+     * @param {OrderPaymentCreateArgs} args - Arguments to create a OrderPayment.
+     * @example
+     * // Create one OrderPayment
+     * const OrderPayment = await prisma.orderPayment.create({
+     *   data: {
+     *     // ... data to create a OrderPayment
+     *   }
+     * })
+     * 
+     */
+    create<T extends OrderPaymentCreateArgs>(args: SelectSubset<T, OrderPaymentCreateArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many OrderPayments.
+     * @param {OrderPaymentCreateManyArgs} args - Arguments to create many OrderPayments.
+     * @example
+     * // Create many OrderPayments
+     * const orderPayment = await prisma.orderPayment.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends OrderPaymentCreateManyArgs>(args?: SelectSubset<T, OrderPaymentCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many OrderPayments and returns the data saved in the database.
+     * @param {OrderPaymentCreateManyAndReturnArgs} args - Arguments to create many OrderPayments.
+     * @example
+     * // Create many OrderPayments
+     * const orderPayment = await prisma.orderPayment.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many OrderPayments and only return the `id`
+     * const orderPaymentWithIdOnly = await prisma.orderPayment.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends OrderPaymentCreateManyAndReturnArgs>(args?: SelectSubset<T, OrderPaymentCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a OrderPayment.
+     * @param {OrderPaymentDeleteArgs} args - Arguments to delete one OrderPayment.
+     * @example
+     * // Delete one OrderPayment
+     * const OrderPayment = await prisma.orderPayment.delete({
+     *   where: {
+     *     // ... filter to delete one OrderPayment
+     *   }
+     * })
+     * 
+     */
+    delete<T extends OrderPaymentDeleteArgs>(args: SelectSubset<T, OrderPaymentDeleteArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one OrderPayment.
+     * @param {OrderPaymentUpdateArgs} args - Arguments to update one OrderPayment.
+     * @example
+     * // Update one OrderPayment
+     * const orderPayment = await prisma.orderPayment.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends OrderPaymentUpdateArgs>(args: SelectSubset<T, OrderPaymentUpdateArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more OrderPayments.
+     * @param {OrderPaymentDeleteManyArgs} args - Arguments to filter OrderPayments to delete.
+     * @example
+     * // Delete a few OrderPayments
+     * const { count } = await prisma.orderPayment.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends OrderPaymentDeleteManyArgs>(args?: SelectSubset<T, OrderPaymentDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more OrderPayments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many OrderPayments
+     * const orderPayment = await prisma.orderPayment.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends OrderPaymentUpdateManyArgs>(args: SelectSubset<T, OrderPaymentUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more OrderPayments and returns the data updated in the database.
+     * @param {OrderPaymentUpdateManyAndReturnArgs} args - Arguments to update many OrderPayments.
+     * @example
+     * // Update many OrderPayments
+     * const orderPayment = await prisma.orderPayment.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more OrderPayments and only return the `id`
+     * const orderPaymentWithIdOnly = await prisma.orderPayment.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends OrderPaymentUpdateManyAndReturnArgs>(args: SelectSubset<T, OrderPaymentUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one OrderPayment.
+     * @param {OrderPaymentUpsertArgs} args - Arguments to update or create a OrderPayment.
+     * @example
+     * // Update or create a OrderPayment
+     * const orderPayment = await prisma.orderPayment.upsert({
+     *   create: {
+     *     // ... data to create a OrderPayment
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the OrderPayment we want to update
+     *   }
+     * })
+     */
+    upsert<T extends OrderPaymentUpsertArgs>(args: SelectSubset<T, OrderPaymentUpsertArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of OrderPayments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentCountArgs} args - Arguments to filter OrderPayments to count.
+     * @example
+     * // Count the number of OrderPayments
+     * const count = await prisma.orderPayment.count({
+     *   where: {
+     *     // ... the filter for the OrderPayments we want to count
+     *   }
+     * })
+    **/
+    count<T extends OrderPaymentCountArgs>(
+      args?: Subset<T, OrderPaymentCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], OrderPaymentCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a OrderPayment.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends OrderPaymentAggregateArgs>(args: Subset<T, OrderPaymentAggregateArgs>): Prisma.PrismaPromise<GetOrderPaymentAggregateType<T>>
+
+    /**
+     * Group by OrderPayment.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends OrderPaymentGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: OrderPaymentGroupByArgs['orderBy'] }
+        : { orderBy?: OrderPaymentGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, OrderPaymentGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetOrderPaymentGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the OrderPayment model
+   */
+  readonly fields: OrderPaymentFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for OrderPayment.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__OrderPaymentClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    order<T extends OrderDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrderDefaultArgs<ExtArgs>>): Prisma__OrderClient<$Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the OrderPayment model
+   */
+  interface OrderPaymentFieldRefs {
+    readonly id: FieldRef<"OrderPayment", 'String'>
+    readonly orderId: FieldRef<"OrderPayment", 'String'>
+    readonly method: FieldRef<"OrderPayment", 'PaymentMethod'>
+    readonly amountTendered: FieldRef<"OrderPayment", 'Decimal'>
+    readonly amountApplied: FieldRef<"OrderPayment", 'Decimal'>
+    readonly changeGiven: FieldRef<"OrderPayment", 'Decimal'>
+    readonly recordedBy: FieldRef<"OrderPayment", 'String'>
+    readonly createdAt: FieldRef<"OrderPayment", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * OrderPayment findUnique
+   */
+  export type OrderPaymentFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderPayment to fetch.
+     */
+    where: OrderPaymentWhereUniqueInput
+  }
+
+  /**
+   * OrderPayment findUniqueOrThrow
+   */
+  export type OrderPaymentFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderPayment to fetch.
+     */
+    where: OrderPaymentWhereUniqueInput
+  }
+
+  /**
+   * OrderPayment findFirst
+   */
+  export type OrderPaymentFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderPayment to fetch.
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderPayments to fetch.
+     */
+    orderBy?: OrderPaymentOrderByWithRelationInput | OrderPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for OrderPayments.
+     */
+    cursor?: OrderPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderPayments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OrderPayments.
+     */
+    distinct?: OrderPaymentScalarFieldEnum | OrderPaymentScalarFieldEnum[]
+  }
+
+  /**
+   * OrderPayment findFirstOrThrow
+   */
+  export type OrderPaymentFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderPayment to fetch.
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderPayments to fetch.
+     */
+    orderBy?: OrderPaymentOrderByWithRelationInput | OrderPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for OrderPayments.
+     */
+    cursor?: OrderPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderPayments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OrderPayments.
+     */
+    distinct?: OrderPaymentScalarFieldEnum | OrderPaymentScalarFieldEnum[]
+  }
+
+  /**
+   * OrderPayment findMany
+   */
+  export type OrderPaymentFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderPayments to fetch.
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderPayments to fetch.
+     */
+    orderBy?: OrderPaymentOrderByWithRelationInput | OrderPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing OrderPayments.
+     */
+    cursor?: OrderPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderPayments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OrderPayments.
+     */
+    distinct?: OrderPaymentScalarFieldEnum | OrderPaymentScalarFieldEnum[]
+  }
+
+  /**
+   * OrderPayment create
+   */
+  export type OrderPaymentCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * The data needed to create a OrderPayment.
+     */
+    data: XOR<OrderPaymentCreateInput, OrderPaymentUncheckedCreateInput>
+  }
+
+  /**
+   * OrderPayment createMany
+   */
+  export type OrderPaymentCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many OrderPayments.
+     */
+    data: OrderPaymentCreateManyInput | OrderPaymentCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * OrderPayment createManyAndReturn
+   */
+  export type OrderPaymentCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * The data used to create many OrderPayments.
+     */
+    data: OrderPaymentCreateManyInput | OrderPaymentCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * OrderPayment update
+   */
+  export type OrderPaymentUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * The data needed to update a OrderPayment.
+     */
+    data: XOR<OrderPaymentUpdateInput, OrderPaymentUncheckedUpdateInput>
+    /**
+     * Choose, which OrderPayment to update.
+     */
+    where: OrderPaymentWhereUniqueInput
+  }
+
+  /**
+   * OrderPayment updateMany
+   */
+  export type OrderPaymentUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update OrderPayments.
+     */
+    data: XOR<OrderPaymentUpdateManyMutationInput, OrderPaymentUncheckedUpdateManyInput>
+    /**
+     * Filter which OrderPayments to update
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * Limit how many OrderPayments to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * OrderPayment updateManyAndReturn
+   */
+  export type OrderPaymentUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * The data used to update OrderPayments.
+     */
+    data: XOR<OrderPaymentUpdateManyMutationInput, OrderPaymentUncheckedUpdateManyInput>
+    /**
+     * Filter which OrderPayments to update
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * Limit how many OrderPayments to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * OrderPayment upsert
+   */
+  export type OrderPaymentUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * The filter to search for the OrderPayment to update in case it exists.
+     */
+    where: OrderPaymentWhereUniqueInput
+    /**
+     * In case the OrderPayment found by the `where` argument doesn't exist, create a new OrderPayment with this data.
+     */
+    create: XOR<OrderPaymentCreateInput, OrderPaymentUncheckedCreateInput>
+    /**
+     * In case the OrderPayment was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<OrderPaymentUpdateInput, OrderPaymentUncheckedUpdateInput>
+  }
+
+  /**
+   * OrderPayment delete
+   */
+  export type OrderPaymentDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter which OrderPayment to delete.
+     */
+    where: OrderPaymentWhereUniqueInput
+  }
+
+  /**
+   * OrderPayment deleteMany
+   */
+  export type OrderPaymentDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which OrderPayments to delete
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * Limit how many OrderPayments to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * OrderPayment without action
+   */
+  export type OrderPaymentDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
   }
 
 
@@ -4656,6 +5978,9 @@ export namespace Prisma {
     productId: 'productId',
     productSku: 'productSku',
     productName: 'productName',
+    variantId: 'variantId',
+    variantSku: 'variantSku',
+    size: 'size',
     quantity: 'quantity',
     wholesalePrice: 'wholesalePrice',
     retailPrice: 'retailPrice',
@@ -4665,6 +5990,20 @@ export namespace Prisma {
   };
 
   export type OrderItemScalarFieldEnum = (typeof OrderItemScalarFieldEnum)[keyof typeof OrderItemScalarFieldEnum]
+
+
+  export const OrderPaymentScalarFieldEnum: {
+    id: 'id',
+    orderId: 'orderId',
+    method: 'method',
+    amountTendered: 'amountTendered',
+    amountApplied: 'amountApplied',
+    changeGiven: 'changeGiven',
+    recordedBy: 'recordedBy',
+    createdAt: 'createdAt'
+  };
+
+  export type OrderPaymentScalarFieldEnum = (typeof OrderPaymentScalarFieldEnum)[keyof typeof OrderPaymentScalarFieldEnum]
 
 
   export const OrderApprovalScalarFieldEnum: {
@@ -4794,6 +6133,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'PaymentMethod'
+   */
+  export type EnumPaymentMethodFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentMethod'>
+    
+
+
+  /**
+   * Reference to a field of type 'PaymentMethod[]'
+   */
+  export type ListEnumPaymentMethodFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentMethod[]'>
+    
+
+
+  /**
    * Reference to a field of type 'Float'
    */
   export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -4827,6 +6180,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     items?: OrderItemListRelationFilter
     orderApprovals?: OrderApprovalListRelationFilter
+    payments?: OrderPaymentListRelationFilter
   }
 
   export type OrderOrderByWithRelationInput = {
@@ -4843,6 +6197,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     items?: OrderItemOrderByRelationAggregateInput
     orderApprovals?: OrderApprovalOrderByRelationAggregateInput
+    payments?: OrderPaymentOrderByRelationAggregateInput
   }
 
   export type OrderWhereUniqueInput = Prisma.AtLeast<{
@@ -4862,6 +6217,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     items?: OrderItemListRelationFilter
     orderApprovals?: OrderApprovalListRelationFilter
+    payments?: OrderPaymentListRelationFilter
   }, "id">
 
   export type OrderOrderByWithAggregationInput = {
@@ -4909,6 +6265,9 @@ export namespace Prisma {
     productId?: StringFilter<"OrderItem"> | string
     productSku?: StringFilter<"OrderItem"> | string
     productName?: StringFilter<"OrderItem"> | string
+    variantId?: StringNullableFilter<"OrderItem"> | string | null
+    variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     retailPrice?: DecimalNullableFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string | null
@@ -4924,6 +6283,9 @@ export namespace Prisma {
     productId?: SortOrder
     productSku?: SortOrder
     productName?: SortOrder
+    variantId?: SortOrderInput | SortOrder
+    variantSku?: SortOrderInput | SortOrder
+    size?: SortOrderInput | SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
     retailPrice?: SortOrderInput | SortOrder
@@ -4942,6 +6304,9 @@ export namespace Prisma {
     productId?: StringFilter<"OrderItem"> | string
     productSku?: StringFilter<"OrderItem"> | string
     productName?: StringFilter<"OrderItem"> | string
+    variantId?: StringNullableFilter<"OrderItem"> | string | null
+    variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     retailPrice?: DecimalNullableFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string | null
@@ -4957,6 +6322,9 @@ export namespace Prisma {
     productId?: SortOrder
     productSku?: SortOrder
     productName?: SortOrder
+    variantId?: SortOrderInput | SortOrder
+    variantSku?: SortOrderInput | SortOrder
+    size?: SortOrderInput | SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
     retailPrice?: SortOrderInput | SortOrder
@@ -4979,12 +6347,87 @@ export namespace Prisma {
     productId?: StringWithAggregatesFilter<"OrderItem"> | string
     productSku?: StringWithAggregatesFilter<"OrderItem"> | string
     productName?: StringWithAggregatesFilter<"OrderItem"> | string
+    variantId?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
+    variantSku?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
+    size?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
     quantity?: IntWithAggregatesFilter<"OrderItem"> | number
     wholesalePrice?: DecimalWithAggregatesFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     retailPrice?: DecimalNullableWithAggregatesFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string | null
     selectedPrice?: DecimalWithAggregatesFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     total?: DecimalWithAggregatesFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeWithAggregatesFilter<"OrderItem"> | Date | string
+  }
+
+  export type OrderPaymentWhereInput = {
+    AND?: OrderPaymentWhereInput | OrderPaymentWhereInput[]
+    OR?: OrderPaymentWhereInput[]
+    NOT?: OrderPaymentWhereInput | OrderPaymentWhereInput[]
+    id?: UuidFilter<"OrderPayment"> | string
+    orderId?: UuidFilter<"OrderPayment"> | string
+    method?: EnumPaymentMethodFilter<"OrderPayment"> | $Enums.PaymentMethod
+    amountTendered?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFilter<"OrderPayment"> | string
+    createdAt?: DateTimeFilter<"OrderPayment"> | Date | string
+    order?: XOR<OrderScalarRelationFilter, OrderWhereInput>
+  }
+
+  export type OrderPaymentOrderByWithRelationInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    method?: SortOrder
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+    recordedBy?: SortOrder
+    createdAt?: SortOrder
+    order?: OrderOrderByWithRelationInput
+  }
+
+  export type OrderPaymentWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: OrderPaymentWhereInput | OrderPaymentWhereInput[]
+    OR?: OrderPaymentWhereInput[]
+    NOT?: OrderPaymentWhereInput | OrderPaymentWhereInput[]
+    orderId?: UuidFilter<"OrderPayment"> | string
+    method?: EnumPaymentMethodFilter<"OrderPayment"> | $Enums.PaymentMethod
+    amountTendered?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFilter<"OrderPayment"> | string
+    createdAt?: DateTimeFilter<"OrderPayment"> | Date | string
+    order?: XOR<OrderScalarRelationFilter, OrderWhereInput>
+  }, "id">
+
+  export type OrderPaymentOrderByWithAggregationInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    method?: SortOrder
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+    recordedBy?: SortOrder
+    createdAt?: SortOrder
+    _count?: OrderPaymentCountOrderByAggregateInput
+    _avg?: OrderPaymentAvgOrderByAggregateInput
+    _max?: OrderPaymentMaxOrderByAggregateInput
+    _min?: OrderPaymentMinOrderByAggregateInput
+    _sum?: OrderPaymentSumOrderByAggregateInput
+  }
+
+  export type OrderPaymentScalarWhereWithAggregatesInput = {
+    AND?: OrderPaymentScalarWhereWithAggregatesInput | OrderPaymentScalarWhereWithAggregatesInput[]
+    OR?: OrderPaymentScalarWhereWithAggregatesInput[]
+    NOT?: OrderPaymentScalarWhereWithAggregatesInput | OrderPaymentScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"OrderPayment"> | string
+    orderId?: UuidWithAggregatesFilter<"OrderPayment"> | string
+    method?: EnumPaymentMethodWithAggregatesFilter<"OrderPayment"> | $Enums.PaymentMethod
+    amountTendered?: DecimalWithAggregatesFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalWithAggregatesFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalWithAggregatesFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringWithAggregatesFilter<"OrderPayment"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"OrderPayment"> | Date | string
   }
 
   export type OrderApprovalWhereInput = {
@@ -5066,6 +6509,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     items?: OrderItemCreateNestedManyWithoutOrderInput
     orderApprovals?: OrderApprovalCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUncheckedCreateInput = {
@@ -5082,6 +6526,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
     orderApprovals?: OrderApprovalUncheckedCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentUncheckedCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUpdateInput = {
@@ -5098,6 +6543,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUpdateManyWithoutOrderNestedInput
     orderApprovals?: OrderApprovalUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderUncheckedUpdateInput = {
@@ -5114,6 +6560,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
     orderApprovals?: OrderApprovalUncheckedUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUncheckedUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderCreateManyInput = {
@@ -5163,6 +6610,9 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -5178,6 +6628,9 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -5191,6 +6644,9 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -5206,6 +6662,9 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -5220,6 +6679,9 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -5233,6 +6695,9 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -5247,11 +6712,90 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     selectedPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentCreateInput = {
+    id?: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+    order: OrderCreateNestedOneWithoutPaymentsInput
+  }
+
+  export type OrderPaymentUncheckedCreateInput = {
+    id?: string
+    orderId: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+  }
+
+  export type OrderPaymentUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    order?: OrderUpdateOneRequiredWithoutPaymentsNestedInput
+  }
+
+  export type OrderPaymentUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderId?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentCreateManyInput = {
+    id?: string
+    orderId: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+  }
+
+  export type OrderPaymentUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderId?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -5414,6 +6958,12 @@ export namespace Prisma {
     none?: OrderApprovalWhereInput
   }
 
+  export type OrderPaymentListRelationFilter = {
+    every?: OrderPaymentWhereInput
+    some?: OrderPaymentWhereInput
+    none?: OrderPaymentWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -5424,6 +6974,10 @@ export namespace Prisma {
   }
 
   export type OrderApprovalOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type OrderPaymentOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -5613,6 +7167,9 @@ export namespace Prisma {
     productId?: SortOrder
     productSku?: SortOrder
     productName?: SortOrder
+    variantId?: SortOrder
+    variantSku?: SortOrder
+    size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
     retailPrice?: SortOrder
@@ -5635,6 +7192,9 @@ export namespace Prisma {
     productId?: SortOrder
     productSku?: SortOrder
     productName?: SortOrder
+    variantId?: SortOrder
+    variantSku?: SortOrder
+    size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
     retailPrice?: SortOrder
@@ -5649,6 +7209,9 @@ export namespace Prisma {
     productId?: SortOrder
     productSku?: SortOrder
     productName?: SortOrder
+    variantId?: SortOrder
+    variantSku?: SortOrder
+    size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
     retailPrice?: SortOrder
@@ -5697,6 +7260,68 @@ export namespace Prisma {
     _max?: NestedDecimalNullableFilter<$PrismaModel>
   }
 
+  export type EnumPaymentMethodFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentMethod | EnumPaymentMethodFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentMethodFilter<$PrismaModel> | $Enums.PaymentMethod
+  }
+
+  export type OrderPaymentCountOrderByAggregateInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    method?: SortOrder
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+    recordedBy?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OrderPaymentAvgOrderByAggregateInput = {
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+  }
+
+  export type OrderPaymentMaxOrderByAggregateInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    method?: SortOrder
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+    recordedBy?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OrderPaymentMinOrderByAggregateInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    method?: SortOrder
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+    recordedBy?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OrderPaymentSumOrderByAggregateInput = {
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+  }
+
+  export type EnumPaymentMethodWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentMethod | EnumPaymentMethodFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentMethodWithAggregatesFilter<$PrismaModel> | $Enums.PaymentMethod
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPaymentMethodFilter<$PrismaModel>
+    _max?: NestedEnumPaymentMethodFilter<$PrismaModel>
+  }
+
   export type OrderApprovalCountOrderByAggregateInput = {
     id?: SortOrder
     orderId?: SortOrder
@@ -5741,6 +7366,13 @@ export namespace Prisma {
     connect?: OrderApprovalWhereUniqueInput | OrderApprovalWhereUniqueInput[]
   }
 
+  export type OrderPaymentCreateNestedManyWithoutOrderInput = {
+    create?: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput> | OrderPaymentCreateWithoutOrderInput[] | OrderPaymentUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderPaymentCreateOrConnectWithoutOrderInput | OrderPaymentCreateOrConnectWithoutOrderInput[]
+    createMany?: OrderPaymentCreateManyOrderInputEnvelope
+    connect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+  }
+
   export type OrderItemUncheckedCreateNestedManyWithoutOrderInput = {
     create?: XOR<OrderItemCreateWithoutOrderInput, OrderItemUncheckedCreateWithoutOrderInput> | OrderItemCreateWithoutOrderInput[] | OrderItemUncheckedCreateWithoutOrderInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutOrderInput | OrderItemCreateOrConnectWithoutOrderInput[]
@@ -5753,6 +7385,13 @@ export namespace Prisma {
     connectOrCreate?: OrderApprovalCreateOrConnectWithoutOrderInput | OrderApprovalCreateOrConnectWithoutOrderInput[]
     createMany?: OrderApprovalCreateManyOrderInputEnvelope
     connect?: OrderApprovalWhereUniqueInput | OrderApprovalWhereUniqueInput[]
+  }
+
+  export type OrderPaymentUncheckedCreateNestedManyWithoutOrderInput = {
+    create?: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput> | OrderPaymentCreateWithoutOrderInput[] | OrderPaymentUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderPaymentCreateOrConnectWithoutOrderInput | OrderPaymentCreateOrConnectWithoutOrderInput[]
+    createMany?: OrderPaymentCreateManyOrderInputEnvelope
+    connect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -5811,6 +7450,20 @@ export namespace Prisma {
     deleteMany?: OrderApprovalScalarWhereInput | OrderApprovalScalarWhereInput[]
   }
 
+  export type OrderPaymentUpdateManyWithoutOrderNestedInput = {
+    create?: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput> | OrderPaymentCreateWithoutOrderInput[] | OrderPaymentUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderPaymentCreateOrConnectWithoutOrderInput | OrderPaymentCreateOrConnectWithoutOrderInput[]
+    upsert?: OrderPaymentUpsertWithWhereUniqueWithoutOrderInput | OrderPaymentUpsertWithWhereUniqueWithoutOrderInput[]
+    createMany?: OrderPaymentCreateManyOrderInputEnvelope
+    set?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    disconnect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    delete?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    connect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    update?: OrderPaymentUpdateWithWhereUniqueWithoutOrderInput | OrderPaymentUpdateWithWhereUniqueWithoutOrderInput[]
+    updateMany?: OrderPaymentUpdateManyWithWhereWithoutOrderInput | OrderPaymentUpdateManyWithWhereWithoutOrderInput[]
+    deleteMany?: OrderPaymentScalarWhereInput | OrderPaymentScalarWhereInput[]
+  }
+
   export type OrderItemUncheckedUpdateManyWithoutOrderNestedInput = {
     create?: XOR<OrderItemCreateWithoutOrderInput, OrderItemUncheckedCreateWithoutOrderInput> | OrderItemCreateWithoutOrderInput[] | OrderItemUncheckedCreateWithoutOrderInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutOrderInput | OrderItemCreateOrConnectWithoutOrderInput[]
@@ -5837,6 +7490,20 @@ export namespace Prisma {
     update?: OrderApprovalUpdateWithWhereUniqueWithoutOrderInput | OrderApprovalUpdateWithWhereUniqueWithoutOrderInput[]
     updateMany?: OrderApprovalUpdateManyWithWhereWithoutOrderInput | OrderApprovalUpdateManyWithWhereWithoutOrderInput[]
     deleteMany?: OrderApprovalScalarWhereInput | OrderApprovalScalarWhereInput[]
+  }
+
+  export type OrderPaymentUncheckedUpdateManyWithoutOrderNestedInput = {
+    create?: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput> | OrderPaymentCreateWithoutOrderInput[] | OrderPaymentUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderPaymentCreateOrConnectWithoutOrderInput | OrderPaymentCreateOrConnectWithoutOrderInput[]
+    upsert?: OrderPaymentUpsertWithWhereUniqueWithoutOrderInput | OrderPaymentUpsertWithWhereUniqueWithoutOrderInput[]
+    createMany?: OrderPaymentCreateManyOrderInputEnvelope
+    set?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    disconnect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    delete?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    connect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    update?: OrderPaymentUpdateWithWhereUniqueWithoutOrderInput | OrderPaymentUpdateWithWhereUniqueWithoutOrderInput[]
+    updateMany?: OrderPaymentUpdateManyWithWhereWithoutOrderInput | OrderPaymentUpdateManyWithWhereWithoutOrderInput[]
+    deleteMany?: OrderPaymentScalarWhereInput | OrderPaymentScalarWhereInput[]
   }
 
   export type OrderCreateNestedOneWithoutItemsInput = {
@@ -5867,6 +7534,24 @@ export namespace Prisma {
     upsert?: OrderUpsertWithoutItemsInput
     connect?: OrderWhereUniqueInput
     update?: XOR<XOR<OrderUpdateToOneWithWhereWithoutItemsInput, OrderUpdateWithoutItemsInput>, OrderUncheckedUpdateWithoutItemsInput>
+  }
+
+  export type OrderCreateNestedOneWithoutPaymentsInput = {
+    create?: XOR<OrderCreateWithoutPaymentsInput, OrderUncheckedCreateWithoutPaymentsInput>
+    connectOrCreate?: OrderCreateOrConnectWithoutPaymentsInput
+    connect?: OrderWhereUniqueInput
+  }
+
+  export type EnumPaymentMethodFieldUpdateOperationsInput = {
+    set?: $Enums.PaymentMethod
+  }
+
+  export type OrderUpdateOneRequiredWithoutPaymentsNestedInput = {
+    create?: XOR<OrderCreateWithoutPaymentsInput, OrderUncheckedCreateWithoutPaymentsInput>
+    connectOrCreate?: OrderCreateOrConnectWithoutPaymentsInput
+    upsert?: OrderUpsertWithoutPaymentsInput
+    connect?: OrderWhereUniqueInput
+    update?: XOR<XOR<OrderUpdateToOneWithWhereWithoutPaymentsInput, OrderUpdateWithoutPaymentsInput>, OrderUncheckedUpdateWithoutPaymentsInput>
   }
 
   export type OrderCreateNestedOneWithoutOrderApprovalsInput = {
@@ -6132,11 +7817,31 @@ export namespace Prisma {
     _max?: NestedDecimalNullableFilter<$PrismaModel>
   }
 
+  export type NestedEnumPaymentMethodFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentMethod | EnumPaymentMethodFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentMethodFilter<$PrismaModel> | $Enums.PaymentMethod
+  }
+
+  export type NestedEnumPaymentMethodWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentMethod | EnumPaymentMethodFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentMethodWithAggregatesFilter<$PrismaModel> | $Enums.PaymentMethod
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPaymentMethodFilter<$PrismaModel>
+    _max?: NestedEnumPaymentMethodFilter<$PrismaModel>
+  }
+
   export type OrderItemCreateWithoutOrderInput = {
     id?: string
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -6150,6 +7855,9 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -6196,6 +7904,36 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type OrderPaymentCreateWithoutOrderInput = {
+    id?: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+  }
+
+  export type OrderPaymentUncheckedCreateWithoutOrderInput = {
+    id?: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+  }
+
+  export type OrderPaymentCreateOrConnectWithoutOrderInput = {
+    where: OrderPaymentWhereUniqueInput
+    create: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput>
+  }
+
+  export type OrderPaymentCreateManyOrderInputEnvelope = {
+    data: OrderPaymentCreateManyOrderInput | OrderPaymentCreateManyOrderInput[]
+    skipDuplicates?: boolean
+  }
+
   export type OrderItemUpsertWithWhereUniqueWithoutOrderInput = {
     where: OrderItemWhereUniqueInput
     update: XOR<OrderItemUpdateWithoutOrderInput, OrderItemUncheckedUpdateWithoutOrderInput>
@@ -6221,6 +7959,9 @@ export namespace Prisma {
     productId?: StringFilter<"OrderItem"> | string
     productSku?: StringFilter<"OrderItem"> | string
     productName?: StringFilter<"OrderItem"> | string
+    variantId?: StringNullableFilter<"OrderItem"> | string | null
+    variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     retailPrice?: DecimalNullableFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string | null
@@ -6258,6 +7999,36 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"OrderApproval"> | Date | string
   }
 
+  export type OrderPaymentUpsertWithWhereUniqueWithoutOrderInput = {
+    where: OrderPaymentWhereUniqueInput
+    update: XOR<OrderPaymentUpdateWithoutOrderInput, OrderPaymentUncheckedUpdateWithoutOrderInput>
+    create: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput>
+  }
+
+  export type OrderPaymentUpdateWithWhereUniqueWithoutOrderInput = {
+    where: OrderPaymentWhereUniqueInput
+    data: XOR<OrderPaymentUpdateWithoutOrderInput, OrderPaymentUncheckedUpdateWithoutOrderInput>
+  }
+
+  export type OrderPaymentUpdateManyWithWhereWithoutOrderInput = {
+    where: OrderPaymentScalarWhereInput
+    data: XOR<OrderPaymentUpdateManyMutationInput, OrderPaymentUncheckedUpdateManyWithoutOrderInput>
+  }
+
+  export type OrderPaymentScalarWhereInput = {
+    AND?: OrderPaymentScalarWhereInput | OrderPaymentScalarWhereInput[]
+    OR?: OrderPaymentScalarWhereInput[]
+    NOT?: OrderPaymentScalarWhereInput | OrderPaymentScalarWhereInput[]
+    id?: UuidFilter<"OrderPayment"> | string
+    orderId?: UuidFilter<"OrderPayment"> | string
+    method?: EnumPaymentMethodFilter<"OrderPayment"> | $Enums.PaymentMethod
+    amountTendered?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFilter<"OrderPayment"> | string
+    createdAt?: DateTimeFilter<"OrderPayment"> | Date | string
+  }
+
   export type OrderCreateWithoutItemsInput = {
     id?: string
     branchId: string
@@ -6271,6 +8042,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     orderApprovals?: OrderApprovalCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUncheckedCreateWithoutItemsInput = {
@@ -6286,6 +8058,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     orderApprovals?: OrderApprovalUncheckedCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentUncheckedCreateNestedManyWithoutOrderInput
   }
 
   export type OrderCreateOrConnectWithoutItemsInput = {
@@ -6317,6 +8090,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orderApprovals?: OrderApprovalUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderUncheckedUpdateWithoutItemsInput = {
@@ -6331,6 +8105,87 @@ export namespace Prisma {
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orderApprovals?: OrderApprovalUncheckedUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUncheckedUpdateManyWithoutOrderNestedInput
+  }
+
+  export type OrderCreateWithoutPaymentsInput = {
+    id?: string
+    branchId: string
+    employeeId: string
+    orderType: $Enums.OrderType
+    status?: $Enums.OrderStatus
+    subtotal: Decimal | DecimalJsLike | number | string
+    total: Decimal | DecimalJsLike | number | string
+    notes?: string | null
+    reservationReference?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: OrderItemCreateNestedManyWithoutOrderInput
+    orderApprovals?: OrderApprovalCreateNestedManyWithoutOrderInput
+  }
+
+  export type OrderUncheckedCreateWithoutPaymentsInput = {
+    id?: string
+    branchId: string
+    employeeId: string
+    orderType: $Enums.OrderType
+    status?: $Enums.OrderStatus
+    subtotal: Decimal | DecimalJsLike | number | string
+    total: Decimal | DecimalJsLike | number | string
+    notes?: string | null
+    reservationReference?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
+    orderApprovals?: OrderApprovalUncheckedCreateNestedManyWithoutOrderInput
+  }
+
+  export type OrderCreateOrConnectWithoutPaymentsInput = {
+    where: OrderWhereUniqueInput
+    create: XOR<OrderCreateWithoutPaymentsInput, OrderUncheckedCreateWithoutPaymentsInput>
+  }
+
+  export type OrderUpsertWithoutPaymentsInput = {
+    update: XOR<OrderUpdateWithoutPaymentsInput, OrderUncheckedUpdateWithoutPaymentsInput>
+    create: XOR<OrderCreateWithoutPaymentsInput, OrderUncheckedCreateWithoutPaymentsInput>
+    where?: OrderWhereInput
+  }
+
+  export type OrderUpdateToOneWithWhereWithoutPaymentsInput = {
+    where?: OrderWhereInput
+    data: XOR<OrderUpdateWithoutPaymentsInput, OrderUncheckedUpdateWithoutPaymentsInput>
+  }
+
+  export type OrderUpdateWithoutPaymentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    employeeId?: StringFieldUpdateOperationsInput | string
+    orderType?: EnumOrderTypeFieldUpdateOperationsInput | $Enums.OrderType
+    status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: OrderItemUpdateManyWithoutOrderNestedInput
+    orderApprovals?: OrderApprovalUpdateManyWithoutOrderNestedInput
+  }
+
+  export type OrderUncheckedUpdateWithoutPaymentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    employeeId?: StringFieldUpdateOperationsInput | string
+    orderType?: EnumOrderTypeFieldUpdateOperationsInput | $Enums.OrderType
+    status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
     orderApprovals?: OrderApprovalUncheckedUpdateManyWithoutOrderNestedInput
   }
 
@@ -6347,6 +8202,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUncheckedCreateWithoutOrderApprovalsInput = {
@@ -6362,6 +8218,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentUncheckedCreateNestedManyWithoutOrderInput
   }
 
   export type OrderCreateOrConnectWithoutOrderApprovalsInput = {
@@ -6393,6 +8250,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderUncheckedUpdateWithoutOrderApprovalsInput = {
@@ -6408,6 +8266,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUncheckedUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderItemCreateManyOrderInput = {
@@ -6415,6 +8274,9 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -6432,11 +8294,24 @@ export namespace Prisma {
     createdAt?: Date | string
   }
 
+  export type OrderPaymentCreateManyOrderInput = {
+    id?: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+  }
+
   export type OrderItemUpdateWithoutOrderInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -6450,6 +8325,9 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -6463,6 +8341,9 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -6495,6 +8376,36 @@ export namespace Prisma {
     previousStatus?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     newStatus?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     reason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentUpdateWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentUncheckedUpdateWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentUncheckedUpdateManyWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 

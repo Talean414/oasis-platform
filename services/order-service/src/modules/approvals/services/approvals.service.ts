@@ -10,6 +10,10 @@ import { InventoryClientService } from '../../../common/clients/inventory-client
 import { RealtimeClientService } from '../../../common/clients/realtime-client.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { canTransition, transitionRefusedMessage } from '../../../common/order-status';
+import { balanceDueDecimal } from '../../../common/cash-tender';
+import { paidCents } from '../../../common/order-payments';
+import { runSerializable } from '../../../common/serializable-transaction.util';
+import { centsToDecimal, toCents } from '../../../common/order-totals';
 import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
 
 @Injectable()
@@ -56,9 +60,39 @@ export class ApprovalsService {
     // 1. Claim the change. The update only applies if the order is still in
     // the status we read. Two admins clicking at the same moment can't both
     // win, and the loser gets a clear message instead of a double action.
-    const claim = await this.prisma.order.updateMany({
-      where: { id: order.id, status: order.status },
-      data: { status: dto.status },
+    //    The payment check runs in the same serializable transaction as the
+    //    claim. A till can't take a payment between the check and the approval,
+    //    and an approval can't slip past a payment being recorded.
+    const claim = await runSerializable(this.prisma, async (tx) => {
+      const paid = await paidCents(tx, order.id);
+      const totalCents = toCents(order.total.toString());
+
+      // A sale can't be finalised until the customer has paid in full. Stock
+      // is consumed at approval, so cash must be in before that point.
+      if (dto.status === OrderStatus.APPROVED && paid < totalCents) {
+        throw new ConflictException(
+          `This order is not fully paid. Balance due: ${balanceDueDecimal(totalCents, paid)} KES. ` +
+            'Take the remaining payment before approving.',
+        );
+      }
+
+      // Cash has been taken, and refunds aren't built yet. Refusing keeps the
+      // customer's money from being left unaccounted for.
+      if (
+        paid > 0 &&
+        (dto.status === OrderStatus.REJECTED || dto.status === OrderStatus.CANCELLED)
+      ) {
+        throw new ConflictException(
+          `Cash of ${centsToDecimal(paid)} KES has been taken on this order, so it cannot be ` +
+            `${dto.status === OrderStatus.REJECTED ? 'rejected' : 'cancelled'}. ` +
+            'Refunds are not available yet.',
+        );
+      }
+
+      return tx.order.updateMany({
+        where: { id: order.id, status: order.status },
+        data: { status: dto.status },
+      });
     });
     if (claim.count !== 1) {
       throw new ConflictException(

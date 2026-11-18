@@ -23,6 +23,21 @@ export class OrdersProxyService extends BaseProxyService {
     return this.patch(`${this.baseUrl}/api/approvals/${orderId}`, body, headers);
   }
 
+  async getOrder(
+    orderId: string,
+    scope: { requestingUserBranchId?: string; requestingUserRole?: string },
+  ) {
+    const query = new URLSearchParams();
+    if (scope.requestingUserBranchId) query.set('requestingUserBranchId', scope.requestingUserBranchId);
+    if (scope.requestingUserRole) query.set('requestingUserRole', scope.requestingUserRole);
+    const qs = query.toString();
+    return this.get(`${this.baseUrl}/api/orders/${orderId}${qs ? `?${qs}` : ''}`);
+  }
+
+  async recordPayment(orderId: string, body: any, headers?: Record<string, string>) {
+    return this.post(`${this.baseUrl}/api/orders/${orderId}/payments`, body, headers);
+  }
+
   async getOrders(params: {
     branchId?: string;
     employeeId?: string;

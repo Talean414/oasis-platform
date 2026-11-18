@@ -236,6 +236,40 @@ export class GatewayController {
     );
   }
 
+  // One order with its items, payments, amount paid and balance due. Only
+  // visible to the order's own branch (or SUPER_ADMIN).
+  @Get('orders/:orderId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async getOrder(@Param('orderId') orderId: string, @CurrentUser() user: AuthUser) {
+    return this.ordersProxy.getOrder(orderId, {
+      requestingUserBranchId: user.branchId,
+      requestingUserRole: user.role,
+    });
+  }
+
+  // Takes a cash tender on an order. The cashier is taken from the JWT, not the
+  // body, so a payment can't be attributed to someone else.
+  @Post('orders/:orderId/payments')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async recordPayment(
+    @Param('orderId') orderId: string,
+    @Body() body: any,
+    @CurrentUser() user: AuthUser,
+    @Headers('authorization') authorization: string,
+  ) {
+    return this.ordersProxy.recordPayment(
+      orderId,
+      {
+        method: body?.method,
+        amountTendered: body?.amountTendered,
+        recordedBy: user.userId,
+        requestingUserBranchId: user.branchId,
+        requestingUserRole: user.role,
+      },
+      { authorization },
+    );
+  }
+
   @Patch('orders/:orderId/approve')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async approveOrder(

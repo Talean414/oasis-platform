@@ -140,11 +140,25 @@ exports.Prisma.OrderItemScalarFieldEnum = {
   productId: 'productId',
   productSku: 'productSku',
   productName: 'productName',
+  variantId: 'variantId',
+  variantSku: 'variantSku',
+  size: 'size',
   quantity: 'quantity',
   wholesalePrice: 'wholesalePrice',
   retailPrice: 'retailPrice',
   selectedPrice: 'selectedPrice',
   total: 'total',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.OrderPaymentScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  method: 'method',
+  amountTendered: 'amountTendered',
+  amountApplied: 'amountApplied',
+  changeGiven: 'changeGiven',
+  recordedBy: 'recordedBy',
   createdAt: 'createdAt'
 };
 
@@ -186,9 +200,14 @@ exports.OrderStatus = exports.$Enums.OrderStatus = {
   CANCELLED: 'CANCELLED'
 };
 
+exports.PaymentMethod = exports.$Enums.PaymentMethod = {
+  CASH: 'CASH'
+};
+
 exports.Prisma.ModelName = {
   Order: 'Order',
   OrderItem: 'OrderItem',
+  OrderPayment: 'OrderPayment',
   OrderApproval: 'OrderApproval'
 };
 
