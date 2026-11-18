@@ -1,5 +1,6 @@
 'use client';
 
+import { useFeaturesStore } from '../store/features.store';
 import React, {
   forwardRef,
   useCallback,
@@ -107,6 +108,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [receivingFor, setReceivingFor] = useState<{ productId: string; groupId: string; groupName: string; productName: string } | null>(null);
   const [transferPackagedFor, setTransferPackagedFor] = useState<{ productId: string; groupId: string; groupName: string; productName: string; packagingUnitId: string; unitName: string; available: number } | null>(null);
   const [transferPackagedForm, setTransferPackagedForm] = useState({ unitCount: '', destinationBranchId: '', reason: '' });
+  const isFeatureOn = useFeaturesStore((st) => st.isOn);
   const [receiveForm, setReceiveForm] = useState({ packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
   const [showReceiveNew, setShowReceiveNew] = useState(false);
   const [receiveNewForm, setReceiveNewForm] = useState({ productId: '', sizeGroupId: '', packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
@@ -656,7 +658,9 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
           </p>
         </div>
         <div className={styles.tabs}>
-          {(['global', 'backstore', 'branch', 'products'] as const).map((t) => (
+          {(['global', 'backstore', 'branch', 'products'] as const)
+            .filter((t) => t !== 'global' || isFeatureOn('warehouse.global_ui'))
+            .map((t) => (
             <button
               key={t}
               className={`${styles.tab} ${tab === t ? styles.tabActive : ''}`}
@@ -868,6 +872,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                             className={styles.inlineInput}
                                             placeholder="Destination branch e.g. kisii"
                                             value={transferPackagedForm.destinationBranchId}
+                                            readOnly={!isFeatureOn('branches.multi_branch_ui') && !isSuperAdmin}
                                             onChange={(e) => setTransferPackagedForm((p) => ({ ...p, destinationBranchId: e.target.value }))}
                                           />
                                           <input

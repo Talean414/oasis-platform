@@ -27,6 +27,7 @@ import { useAdminAuthStore } from '../../store/auth.store';
 import { toast } from '../../store/toast.store';
 import { Order } from '../../types';
 import styles from './dashboard.module.css';
+import { useFeaturesStore } from '../../store/features.store';
 
 // Tiny 7-point revenue sparkline for the home hero metric.
 function Sparkline({ data }: { data: number[] }) {
@@ -79,6 +80,7 @@ export default function DashboardPage() {
   }
 
   useEffect(() => { hydrate(); }, [hydrate]);
+  useEffect(() => { useFeaturesStore.getState().load(); }, []);
   useEffect(() => {
     if (!hydrated) return;
     if (!accessToken) router.push('/login');

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useFeaturesStore } from '../store/features.store';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -104,6 +105,7 @@ export function CalculatorScreen({ navigation }: Props) {
   // Cart, mode, and notes are persisted (MMKV) so an app crash/kill never
   // silently loses an in-progress order — see cart-draft.store.ts.
   const { cart, mode, notes, setCart, setMode, setNotes, clearDraft } = useCartDraftStore();
+  const wholesaleOn = useFeaturesStore((st) => st.isOn('sales.wholesale_mode'));
 
   // Search
   const [query, setQuery] = useState('');
@@ -159,6 +161,18 @@ export function CalculatorScreen({ navigation }: Props) {
     });
   }, []);
   useSocket(handleOrderStatus);
+
+  // ── Feature flags ──────────────────────────────────────────────────────────
+  useEffect(() => { useFeaturesStore.getState().refresh(); }, []);
+  // If Wholesale is switched off while a wholesale cart exists, drop to Retail
+  // and clear the draft so no wholesale prices stay under a retail label.
+  useEffect(() => {
+    if (!wholesaleOn && mode === 'WHOLESALE') {
+      setMode('RETAIL'); resetForm(); clearDraft();
+      setEditingId(null); setSentOrder(null);
+      setPairingErrors([]); setPairingWarnings([]);
+    }
+  }, [wholesaleOn, mode]);
 
   // ── Queue listener ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -549,6 +563,7 @@ export function CalculatorScreen({ navigation }: Props) {
               <Badge label={`${pendingCount} queued`} tone="amber" />
             </TouchableOpacity>
           )}
+          {wholesaleOn && (
           <View style={styles.modeToggle}>
             {(['WHOLESALE', 'RETAIL'] as Mode[]).map((m) => (
               <TouchableOpacity
@@ -562,6 +577,7 @@ export function CalculatorScreen({ navigation }: Props) {
               </TouchableOpacity>
             ))}
           </View>
+          )}
           <TouchableOpacity style={styles.gearBtn} onPress={() => navigation.navigate('Settings')}>
             <Text style={styles.gearText}>⚙</Text>
           </TouchableOpacity>

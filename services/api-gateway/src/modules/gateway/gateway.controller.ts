@@ -12,6 +12,8 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { FeatureGuard } from '../../features/feature.guard';
+import { RequireFeature } from '../../features/feature.decorator';
 import { AuthProxyService } from '../../proxies/auth-proxy.service';
 import { EmployeeProxyService } from '../../proxies/employee-proxy.service';
 import { InventoryProxyService } from '../../proxies/inventory-proxy.service';
@@ -569,12 +571,16 @@ export class GatewayController {
 
   // ── Pricing ───────────────────────────────────────────────────────────────
 
+  @RequireFeature('pricing.legacy_service')
+  @UseGuards(FeatureGuard)
   @Get('pricing/config/primary-branch')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
   async getPrimaryBranch() {
     return this.pricingProxy.getPrimaryBranch();
   }
 
+  @RequireFeature('pricing.legacy_service')
+  @UseGuards(FeatureGuard)
   @Get('pricing/:branchId/:productId/effective')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async getEffectivePrice(
@@ -584,6 +590,8 @@ export class GatewayController {
     return this.pricingProxy.getEffectivePrice(branchId, productId);
   }
 
+  @RequireFeature('pricing.legacy_service')
+  @UseGuards(FeatureGuard)
   @Get('pricing/:branchId/:productId')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async getPrices(
@@ -593,6 +601,8 @@ export class GatewayController {
     return this.pricingProxy.getProductPrices(branchId, productId);
   }
 
+  @RequireFeature('pricing.legacy_service')
+  @UseGuards(FeatureGuard)
   @Post('pricing')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
   async createPrice(@Body() body: any, @CurrentUser() user: AuthUser) {
@@ -603,6 +613,8 @@ export class GatewayController {
     });
   }
 
+  @RequireFeature('pricing.legacy_service')
+  @UseGuards(FeatureGuard)
   @Patch('pricing/:priceId')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
   async updatePrice(
@@ -615,6 +627,8 @@ export class GatewayController {
 
   // ── Recommendations ───────────────────────────────────────────────────────
 
+  @RequireFeature('pricing.legacy_service')
+  @UseGuards(FeatureGuard)
   @Get('recommendations/:branchId/:productId')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async getRecommendations(

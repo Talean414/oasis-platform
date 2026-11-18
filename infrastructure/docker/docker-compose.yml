@@ -285,6 +285,9 @@ services:
     # endpoints then degrade to 503 and the UI hides the buttons).
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      # Feature flags: read-only, so edits to config/features.json reach the
+      # running gateway within ~30s without an image rebuild.
+      - ../../config:/app/config:ro
     # The gateway process runs as a non-root user; joining the host docker
     # group is what actually grants it socket access. Override DOCKER_GID if
     # the host's docker group differs (getent group docker | cut -d: -f3).
