@@ -1,5 +1,5 @@
 import { UnauthorizedException } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { AuthService, formatLocalTime } from './auth.service';
 
 // Account-lockout rules for login(), tested with mocked dependencies.
 // Rules under test: 5 failed passwords lock the account for 15 minutes; a
@@ -33,10 +33,14 @@ function build() {
   const sessions = {
     createSession: jest.fn().mockResolvedValue({ id: 'sess-1', tokenVersion: 0 }),
     updateRefreshToken: jest.fn().mockResolvedValue({}),
+    findSessionById: jest.fn(),
+    revokeSession: jest.fn().mockResolvedValue({}),
+    rotateRefreshToken: jest.fn().mockResolvedValue({}),
   };
   const tokens = {
     generateAccessToken: jest.fn().mockResolvedValue('access'),
     generateRefreshToken: jest.fn().mockResolvedValue('refresh'),
+    verifyRefreshToken: jest.fn(),
   };
   const audit = { emit: jest.fn() };
   const config = { get: jest.fn().mockReturnValue('7d') };
@@ -53,7 +57,7 @@ function build() {
     employees as any,
     config as any,
   );
-  return { svc, users, passwords, employees, sessions, audit };
+  return { svc, users, passwords, employees, sessions, tokens, audit };
 }
 
 const dto = {
@@ -115,7 +119,7 @@ describe('AuthService.login — lockout rules', () => {
       activeUser({ lockedUntil: new Date(Date.now() + 60_000) }),
     );
 
-    await expect(svc.login(dto)).rejects.toThrow('Account temporarily locked');
+    await expect(svc.login(dto)).rejects.toThrow(/^Account temporarily locked\. Try again after \d{2}:\d{2}$/);
     expect(passwords.verify).not.toHaveBeenCalled();
     expect(users.resetFailedAttempts).not.toHaveBeenCalled();
   });
@@ -176,5 +180,118 @@ describe('AuthService.login — lockout rules', () => {
     employees.validateBranchAccess.mockResolvedValue({ found: false });
 
     await expect(svc.login(dto)).rejects.toThrow('No active branch assignment');
+  });
+});
+
+describe('AuthService.login — lock message shows when the lock ends', () => {
+  it('tells the staff member the exact time to try again (Kenya time)', async () => {
+    const { svc, users } = build();
+    const until = new Date(Date.now() + 15 * 60 * 1000);
+    users.findByEmail.mockResolvedValue(activeUser({ lockedUntil: until }));
+
+    await expect(svc.login(dto)).rejects.toThrow(
+      `Account temporarily locked. Try again after ${formatLocalTime(until)}`,
+    );
+  });
+
+  it('formats times on the Nairobi clock, 24-hour', () => {
+    // 10:00 UTC is 13:00 in Nairobi (UTC+3, no DST)
+    expect(formatLocalTime(new Date('2026-11-16T10:00:00Z'))).toBe('13:00');
+    // 21:30 UTC is 00:30 the next day in Nairobi
+    expect(formatLocalTime(new Date('2026-11-16T21:30:00Z'))).toBe('00:30');
+  });
+});
+
+describe('AuthService.refreshToken — replay detection', () => {
+  const payload = (tokenVersion: number) => ({
+    sub: 'user-1',
+    sessionId: 'sess-1',
+    branchId: 'boutique',
+    tokenVersion,
+  });
+  const liveSession = (over: Record<string, unknown> = {}) => ({
+    id: 'sess-1',
+    userId: 'user-1',
+    branchId: 'boutique',
+    tokenVersion: 3,
+    refreshTokenHash: 'stored-hash',
+    revokedAt: null,
+    ...over,
+  });
+
+  it('rejects an old refresh token whose version is behind the session', async () => {
+    const { svc, tokens, sessions, passwords, audit } = build();
+    tokens.verifyRefreshToken.mockResolvedValue(payload(2)); // session is at 3
+    sessions.findSessionById.mockResolvedValue(liveSession());
+
+    await expect(svc.refreshToken('old-token')).rejects.toThrow('Refresh token expired');
+
+    // the replay is recorded as a security event
+    expect(audit.emit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'auth.security.token_replay_detected',
+        userId: 'user-1',
+        sessionId: 'sess-1',
+        severity: 'error',
+      }),
+    );
+    // nothing is rotated and no hash is compared for a replayed token
+    expect(sessions.rotateRefreshToken).not.toHaveBeenCalled();
+    expect(passwords.verify).not.toHaveBeenCalled();
+  });
+
+  it('rotates to the next version on a valid, current refresh token', async () => {
+    const { svc, tokens, sessions, passwords } = build();
+    tokens.verifyRefreshToken.mockResolvedValue(payload(3));
+    sessions.findSessionById.mockResolvedValue(liveSession());
+    passwords.verify.mockResolvedValue(true);
+
+    const result = await svc.refreshToken('current-token');
+
+    expect(result).toEqual({ accessToken: 'access', refreshToken: 'refresh' });
+    expect(tokens.generateRefreshToken).toHaveBeenCalledWith(
+      expect.objectContaining({ tokenVersion: 4 }),
+    );
+    expect(sessions.rotateRefreshToken).toHaveBeenCalledWith('sess-1', 'hash');
+  });
+
+  it('rejects a current-version token whose hash does not match the session', async () => {
+    const { svc, tokens, sessions, passwords } = build();
+    tokens.verifyRefreshToken.mockResolvedValue(payload(3));
+    sessions.findSessionById.mockResolvedValue(liveSession());
+    passwords.verify.mockResolvedValue(false);
+
+    await expect(svc.refreshToken('forged-token')).rejects.toThrow('Invalid refresh token');
+    expect(sessions.rotateRefreshToken).not.toHaveBeenCalled();
+  });
+
+  it('rejects a revoked session even with a valid-looking token', async () => {
+    const { svc, tokens, sessions } = build();
+    tokens.verifyRefreshToken.mockResolvedValue(payload(3));
+    sessions.findSessionById.mockResolvedValue(liveSession({ revokedAt: new Date() }));
+
+    await expect(svc.refreshToken('token')).rejects.toThrow('Invalid or revoked session');
+  });
+
+  it('rejects an unknown session', async () => {
+    const { svc, tokens, sessions } = build();
+    tokens.verifyRefreshToken.mockResolvedValue(payload(3));
+    sessions.findSessionById.mockResolvedValue(null);
+
+    await expect(svc.refreshToken('token')).rejects.toThrow('Invalid or revoked session');
+  });
+
+  it('revokes the session when the branch assignment has gone', async () => {
+    const { svc, tokens, sessions, passwords, employees } = build();
+    tokens.verifyRefreshToken.mockResolvedValue(payload(3));
+    sessions.findSessionById.mockResolvedValue(liveSession());
+    passwords.verify.mockResolvedValue(true);
+    employees.validateBranchAccess.mockResolvedValue({ found: false });
+
+    await expect(svc.refreshToken('token')).rejects.toThrow(
+      'Branch assignment changed — please log in again',
+    );
+    expect(sessions.revokeSession).toHaveBeenCalledWith('sess-1');
+    expect(sessions.rotateRefreshToken).not.toHaveBeenCalled();
   });
 });

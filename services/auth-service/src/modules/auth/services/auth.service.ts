@@ -17,6 +17,17 @@ import { EmployeeClientService } from './employee-client.service';
 import { PasswordService } from './password.service';
 import { TokenService } from './token.service';
 
+// Shown to staff so they know when a lock ends. Internal system: exact times
+// are intentional. Kenya time (Africa/Nairobi, UTC+3), 24-hour clock.
+export function formatLocalTime(date: Date): string {
+  return date.toLocaleTimeString('en-GB', {
+    timeZone: 'Africa/Nairobi',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -102,7 +113,9 @@ export class AuthService {
           ip,
           severity: 'warn',
         });
-        throw new UnauthorizedException('Account temporarily locked');
+        throw new UnauthorizedException(
+          `Account temporarily locked. Try again after ${formatLocalTime(user.lockedUntil)}`,
+        );
       }
       // The lock has expired. Start a fresh count, like a phone lock screen,
       // so one wrong password after the wait does not lock the account again.
