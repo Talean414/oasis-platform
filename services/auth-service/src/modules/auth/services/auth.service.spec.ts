@@ -1,0 +1,151 @@
+import { UnauthorizedException } from '@nestjs/common';
+import { AuthService } from './auth.service';
+
+// Account-lockout rules for login(), tested with mocked dependencies.
+// Rules under test: 5 failed passwords lock the account for 15 minutes; a
+// locked account is refused even with the correct password; a successful
+// login clears the counter and the lock.
+
+const LOCK_MS = 15 * 60 * 1000;
+
+function build() {
+  const users = {
+    findByEmail: jest.fn(),
+    incrementFailedLoginAttempts: jest.fn(),
+    lockUser: jest.fn().mockResolvedValue({}),
+    resetFailedAttempts: jest.fn().mockResolvedValue({}),
+  };
+  const passwords = {
+    verify: jest.fn(),
+    hashRefreshToken: jest.fn().mockResolvedValue('hash'),
+  };
+  const employees = {
+    validateBranchAccess: jest.fn().mockResolvedValue({
+      found: true,
+      assignment: { role: 'EMPLOYEE' },
+    }),
+  };
+  const devices = {
+    findByFingerprint: jest.fn().mockResolvedValue({ id: 'dev-1' }),
+    createDevice: jest.fn(),
+    updateLastSeen: jest.fn().mockResolvedValue({}),
+  };
+  const sessions = {
+    createSession: jest.fn().mockResolvedValue({ id: 'sess-1', tokenVersion: 0 }),
+    updateRefreshToken: jest.fn().mockResolvedValue({}),
+  };
+  const tokens = {
+    generateAccessToken: jest.fn().mockResolvedValue('access'),
+    generateRefreshToken: jest.fn().mockResolvedValue('refresh'),
+  };
+  const audit = { emit: jest.fn() };
+  const config = { get: jest.fn().mockReturnValue('7d') };
+  const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() };
+
+  const svc = new AuthService(
+    logger as any,
+    users as any,
+    passwords as any,
+    tokens as any,
+    devices as any,
+    sessions as any,
+    audit as any,
+    employees as any,
+    config as any,
+  );
+  return { svc, users, passwords, employees, sessions, audit };
+}
+
+const dto = {
+  email: 'staff@shopoasis.ke',
+  password: 'correct-horse',
+  branchId: 'boutique',
+  deviceFingerprint: 'fp-1',
+  platform: 'android',
+} as any;
+
+const activeUser = (over: Record<string, unknown> = {}) => ({
+  id: 'user-1',
+  email: dto.email,
+  passwordHash: 'stored-hash',
+  failedLoginAttempts: 0,
+  lockedUntil: null,
+  ...over,
+});
+
+describe('AuthService.login — lockout rules', () => {
+  it('rejects an unknown email without touching any counter', async () => {
+    const { svc, users } = build();
+    users.findByEmail.mockResolvedValue(null);
+
+    await expect(svc.login(dto)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(users.incrementFailedLoginAttempts).not.toHaveBeenCalled();
+  });
+
+  it('counts a wrong password and does not lock after 4 failures', async () => {
+    const { svc, users, passwords } = build();
+    users.findByEmail.mockResolvedValue(activeUser());
+    passwords.verify.mockResolvedValue(false);
+    users.incrementFailedLoginAttempts.mockResolvedValue({ failedLoginAttempts: 4 });
+
+    await expect(svc.login(dto)).rejects.toThrow('Invalid credentials');
+    expect(users.incrementFailedLoginAttempts).toHaveBeenCalledWith('user-1');
+    expect(users.lockUser).not.toHaveBeenCalled();
+  });
+
+  it('locks the account for 15 minutes on the 5th failed password', async () => {
+    const { svc, users, passwords } = build();
+    users.findByEmail.mockResolvedValue(activeUser({ failedLoginAttempts: 4 }));
+    passwords.verify.mockResolvedValue(false);
+    users.incrementFailedLoginAttempts.mockResolvedValue({ failedLoginAttempts: 5 });
+
+    const before = Date.now();
+    await expect(svc.login(dto)).rejects.toThrow('Invalid credentials');
+
+    expect(users.lockUser).toHaveBeenCalledTimes(1);
+    const [userId, until] = users.lockUser.mock.calls[0];
+    expect(userId).toBe('user-1');
+    expect(until.getTime()).toBeGreaterThanOrEqual(before + LOCK_MS);
+    expect(until.getTime()).toBeLessThanOrEqual(Date.now() + LOCK_MS);
+  });
+
+  it('refuses a locked account even with the correct password, without checking it', async () => {
+    const { svc, users, passwords } = build();
+    users.findByEmail.mockResolvedValue(
+      activeUser({ lockedUntil: new Date(Date.now() + 60_000) }),
+    );
+
+    await expect(svc.login(dto)).rejects.toThrow('Account temporarily locked');
+    expect(passwords.verify).not.toHaveBeenCalled();
+    expect(users.resetFailedAttempts).not.toHaveBeenCalled();
+  });
+
+  it('allows a login attempt again once the lock has expired', async () => {
+    const { svc, users, passwords } = build();
+    users.findByEmail.mockResolvedValue(
+      activeUser({ lockedUntil: new Date(Date.now() - 1_000) }),
+    );
+    passwords.verify.mockResolvedValue(true);
+
+    await expect(svc.login(dto)).resolves.toMatchObject({ accessToken: 'access' });
+    expect(passwords.verify).toHaveBeenCalled();
+  });
+
+  it('clears the counter and the lock after a successful login', async () => {
+    const { svc, users, passwords } = build();
+    users.findByEmail.mockResolvedValue(activeUser({ failedLoginAttempts: 3 }));
+    passwords.verify.mockResolvedValue(true);
+
+    await svc.login(dto);
+    expect(users.resetFailedAttempts).toHaveBeenCalledWith('user-1');
+  });
+
+  it('refuses a correct password when the user has no active branch assignment', async () => {
+    const { svc, users, passwords, employees } = build();
+    users.findByEmail.mockResolvedValue(activeUser());
+    passwords.verify.mockResolvedValue(true);
+    employees.validateBranchAccess.mockResolvedValue({ found: false });
+
+    await expect(svc.login(dto)).rejects.toThrow('No active branch assignment');
+  });
+});
