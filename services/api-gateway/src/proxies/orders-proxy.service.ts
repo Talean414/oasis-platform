@@ -38,6 +38,20 @@ export class OrdersProxyService extends BaseProxyService {
     return this.post(`${this.baseUrl}/api/orders/${orderId}/payments`, body, headers);
   }
 
+  async getAudit(params: {
+    branchId?: string;
+    from?: string;
+    to?: string;
+    requestingUserRole?: string;
+    requestingUserBranchId?: string;
+  }) {
+    const query = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v) query.set(k, String(v));
+    }
+    return this.get(`${this.baseUrl}/api/orders/audit?${query.toString()}`);
+  }
+
   async getOrders(params: {
     branchId?: string;
     employeeId?: string;

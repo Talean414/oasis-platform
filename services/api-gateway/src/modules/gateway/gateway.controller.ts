@@ -236,6 +236,25 @@ export class GatewayController {
     );
   }
 
+  // Audit for a window. Admin only. Branch admins see their own branch, and
+  // SUPER_ADMIN may filter by branchId. Scope is enforced in order-service too.
+  @Get('orders/audit')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  async getAudit(
+    @CurrentUser() user: AuthUser,
+    @Query('branchId') branchId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.ordersProxy.getAudit({
+      branchId,
+      from,
+      to,
+      requestingUserBranchId: user.branchId,
+      requestingUserRole: user.role,
+    });
+  }
+
   // One order with its items, payments, amount paid and balance due. Only
   // visible to the order's own branch (or SUPER_ADMIN).
   @Get('orders/:orderId')

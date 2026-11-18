@@ -20,6 +20,7 @@ import {
   parseKesToCents,
 } from '../../../common/cash-tender';
 import { canActOnOrderBranch, paidCents } from '../../../common/order-payments';
+import { SALE_COMPLETED_REASON } from '../../../common/order-status';
 import { toCents } from '../../../common/order-totals';
 import {
   centsToDecimal,
@@ -360,7 +361,7 @@ export class OrdersService {
             approvedBy: dto.recordedBy,
             previousStatus: order.status,
             newStatus: OrderStatus.APPROVED,
-            reason: 'Sale completed on full payment at the till',
+            reason: SALE_COMPLETED_REASON,
           },
         });
         status = OrderStatus.APPROVED;
@@ -434,6 +435,126 @@ export class OrdersService {
     };
   }
 
+  // ─── Audit (admin, by exception) ───────────────────────────────────────────
+
+  /**
+   * What happened in a window, for an admin: completed sales, voids, holds,
+   * manual approvals (the exceptions), and cash taken by each till employee.
+   * Admins see their own branch; SUPER_ADMIN may pass a branchId or see all.
+   */
+  async getAudit(params: {
+    branchId?: string;
+    from?: string;
+    to?: string;
+    requestingUserRole?: string;
+    requestingUserBranchId?: string;
+  }) {
+    const isSuper = params.requestingUserRole === 'SUPER_ADMIN';
+    if (!isSuper && !params.requestingUserBranchId) {
+      throw new ForbiddenException('This account has no branch, so it cannot view an audit.');
+    }
+    const branchId = isSuper ? params.branchId : params.requestingUserBranchId;
+
+    const to = parseAuditDate(params.to) ?? new Date();
+    const from = parseAuditDate(params.from) ?? new Date(to.getTime() - 24 * 3600 * 1000);
+    if (from > to) {
+      throw new BadRequestException('"from" must be earlier than "to".');
+    }
+
+    const EVENT_LIMIT = 1000;
+    const branchWhere = branchId ? { branchId } : {};
+
+    const [events, payments] = await Promise.all([
+      this.prisma.orderApproval.findMany({
+        where: { createdAt: { gte: from, lte: to }, order: branchWhere },
+        include: { order: { select: { id: true, branchId: true, orderType: true, total: true, employeeId: true } } },
+        orderBy: { createdAt: 'desc' },
+        take: EVENT_LIMIT,
+      }),
+      this.prisma.orderPayment.findMany({
+        where: { createdAt: { gte: from, lte: to }, order: branchWhere },
+        select: { recordedBy: true, amountTendered: true, amountApplied: true, changeGiven: true },
+      }),
+    ]);
+
+    // Cash taken in the window, per till employee. This is the cash-up source.
+    let tenderedCents = 0;
+    let appliedCents = 0;
+    let changeCents = 0;
+    const byCashier = new Map<string, { paymentCount: number; appliedCents: number }>();
+    for (const p of payments) {
+      const applied = toCents(p.amountApplied.toString());
+      tenderedCents += toCents(p.amountTendered.toString());
+      appliedCents += applied;
+      changeCents += toCents(p.changeGiven.toString());
+      const row = byCashier.get(p.recordedBy) ?? { paymentCount: 0, appliedCents: 0 };
+      row.paymentCount += 1;
+      row.appliedCents += applied;
+      byCashier.set(p.recordedBy, row);
+    }
+
+    const sales: Array<Record<string, unknown>> = [];
+    const voids: Array<Record<string, unknown>> = [];
+    const holds: Array<Record<string, unknown>> = [];
+    const exceptions: Array<Record<string, unknown>> = [];
+    let salesCents = 0;
+    let voidCents = 0;
+
+    for (const e of events) {
+      const o = e.order;
+      const base = {
+        at: e.createdAt,
+        orderId: o.id,
+        branchId: o.branchId,
+        orderType: o.orderType,
+        total: o.total.toString(),
+        by: e.approvedBy,
+        reason: e.reason ?? null,
+      };
+
+      if (e.newStatus === OrderStatus.APPROVED) {
+        const automatic = e.reason === SALE_COMPLETED_REASON;
+        salesCents += toCents(o.total.toString());
+        sales.push({ ...base, automatic, previousStatus: e.previousStatus });
+        if (!automatic) {
+          exceptions.push({ ...base, kind: 'MANUAL_APPROVAL' });
+        }
+      } else if (e.newStatus === OrderStatus.REJECTED || e.newStatus === OrderStatus.CANCELLED) {
+        voidCents += toCents(o.total.toString());
+        voids.push({ ...base, newStatus: e.newStatus, previousStatus: e.previousStatus });
+        exceptions.push({ ...base, kind: 'VOID' });
+      } else if (e.newStatus === OrderStatus.ON_HOLD) {
+        holds.push({ ...base });
+      }
+    }
+
+    return {
+      range: { from, to },
+      branchId: branchId ?? null,
+      summary: {
+        salesCount: sales.length,
+        salesTotal: centsToDecimal(salesCents),
+        cashTendered: centsToDecimal(tenderedCents),
+        cashApplied: centsToDecimal(appliedCents),
+        changeGiven: centsToDecimal(changeCents),
+        voidCount: voids.length,
+        voidTotal: centsToDecimal(voidCents),
+        holdCount: holds.length,
+        exceptionCount: exceptions.length,
+        byCashier: [...byCashier.entries()].map(([employeeId, v]) => ({
+          employeeId,
+          paymentCount: v.paymentCount,
+          amountApplied: centsToDecimal(v.appliedCents),
+        })),
+      },
+      sales,
+      voids,
+      holds,
+      exceptions,
+      truncated: events.length >= EVENT_LIMIT,
+    };
+  }
+
   /** One order with its items and payments. Callers outside the order's branch get a 404. */
   async getOrder(
     orderId: string,
@@ -467,4 +588,13 @@ function withPaymentSummary<
     amountPaid: centsToDecimal(paid),
     balanceDue: balanceDueDecimal(totalCents, paid),
   };
+}
+
+function parseAuditDate(value?: string): Date | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) {
+    throw new BadRequestException(`Invalid date: ${value}. Use an ISO date such as 2026-11-16T00:00:00Z.`);
+  }
+  return d;
 }

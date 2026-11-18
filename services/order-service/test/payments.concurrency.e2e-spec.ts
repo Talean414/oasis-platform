@@ -178,4 +178,51 @@ describe('Cash payments and approval gate (real Postgres)', () => {
       expect(changeGiven).toBe(0);
     }
   });
+  // ─── Audit ──────────────────────────────────────────────────────────────
+
+  it('audit shows the day: a till sale with change, a void, a hold, cash by till, and branch scope', async () => {
+    const sale = await createOrder('2200.00');
+    await orders.recordCashPayment(sale.id, cash('2500'));
+
+    const voided = await createOrder('500.00');
+    await approvals.updateOrderStatus(voided.id, {
+      ...approve(),
+      status: OrderStatus.REJECTED,
+      reason: 'customer changed mind',
+    });
+
+    const held = await createOrder('800.00');
+    await approvals.updateOrderStatus(held.id, { ...approve(), status: OrderStatus.ON_HOLD, reason: 'size check' });
+
+    const window = {
+      from: new Date(Date.now() - 3600_000).toISOString(),
+      to: new Date(Date.now() + 3600_000).toISOString(),
+    };
+    const report = await orders.getAudit({
+      ...window,
+      requestingUserRole: 'BRANCH_ADMIN',
+      requestingUserBranchId: 'boutique',
+    });
+
+    expect(report.summary.salesCount).toBe(1);
+    expect(report.sales[0]).toMatchObject({ automatic: true, orderId: sale.id });
+    expect(report.voids).toHaveLength(1);
+    expect(report.holds).toHaveLength(1);
+    expect(report.exceptions.map((x: any) => x.kind)).toEqual(['VOID']);
+    expect(report.summary.cashTendered).toBe('2500.00');
+    expect(report.summary.cashApplied).toBe('2200.00');
+    expect(report.summary.changeGiven).toBe('300.00');
+    expect(report.summary.byCashier).toEqual([
+      { employeeId: 'cashier-1', paymentCount: 1, amountApplied: '2200.00' },
+    ]);
+
+    // Another branch's admin sees none of it.
+    const other = await orders.getAudit({
+      ...window,
+      requestingUserRole: 'BRANCH_ADMIN',
+      requestingUserBranchId: 'kisii',
+    });
+    expect(other.summary.salesCount).toBe(0);
+    expect(other.voids).toHaveLength(0);
+  });
 });

@@ -36,6 +36,25 @@ export class OrdersController {
     });
   }
 
+  // Audit for a time window: sales, voids, holds, exceptions, and cash by till.
+  // Declared before ':orderId' so 'audit' is not read as an order id.
+  @Get('audit')
+  async getAudit(
+    @Query('branchId') branchId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('requestingUserRole') requestingUserRole?: string,
+    @Query('requestingUserBranchId') requestingUserBranchId?: string,
+  ) {
+    return this.ordersService.getAudit({
+      branchId,
+      from,
+      to,
+      requestingUserRole,
+      requestingUserBranchId,
+    });
+  }
+
   // One order with its items, payments, amount paid and balance due.
   @Get(':orderId')
   async getOrder(

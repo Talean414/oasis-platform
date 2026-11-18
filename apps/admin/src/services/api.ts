@@ -309,6 +309,48 @@ export async function fetchOrders(params?: {
   return data as { orders: any[]; total: number };
 }
 
+// Audit for a time window: sales, voids, holds, exceptions and cash by till.
+export async function fetchAudit(params: { from: string; to: string; branchId?: string }) {
+  const { data } = await api.get('/orders/audit', { params });
+  return data as AuditReport;
+}
+
+export interface AuditRow {
+  at: string;
+  orderId: string;
+  branchId: string;
+  orderType: string;
+  total: string;
+  by: string;
+  reason: string | null;
+  automatic?: boolean;
+  kind?: 'VOID' | 'MANUAL_APPROVAL';
+  newStatus?: string;
+  previousStatus?: string;
+}
+
+export interface AuditReport {
+  range: { from: string; to: string };
+  branchId: string | null;
+  summary: {
+    salesCount: number;
+    salesTotal: string;
+    cashTendered: string;
+    cashApplied: string;
+    changeGiven: string;
+    voidCount: number;
+    voidTotal: string;
+    holdCount: number;
+    exceptionCount: number;
+    byCashier: { employeeId: string; paymentCount: number; amountApplied: string }[];
+  };
+  sales: AuditRow[];
+  voids: AuditRow[];
+  holds: AuditRow[];
+  exceptions: AuditRow[];
+  truncated: boolean;
+}
+
 export async function updateOrderStatus(
   orderId: string,
   payload: { status: string; reason?: string },

@@ -6,6 +6,7 @@ import { formatDistanceToNow } from 'date-fns';
 
 import { AdminShell, NavItem } from '../../components/AdminShell';
 import { EmployeesPanel } from '../../components/EmployeesPanel';
+import { AuditPanel } from '../../components/AuditPanel';
 import { InventoryPanel, InventoryPanelHandle } from '../../components/InventoryPanel';
 import { KioskPanel } from '../../components/KioskPanel';
 import { LowStockBanner } from '../../components/LowStockBanner';
@@ -41,8 +42,8 @@ function Sparkline({ data }: { data: number[] }) {
   );
 }
 
-type Tab = 'home' | 'orders' | 'inventory' | 'kiosk' | 'employees' | 'reports' | 'system';
-const ALL_TABS: Tab[] = ['home', 'orders', 'inventory', 'kiosk', 'employees', 'reports', 'system'];
+type Tab = 'home' | 'orders' | 'inventory' | 'kiosk' | 'employees' | 'reports' | 'audit' | 'system';
+const ALL_TABS: Tab[] = ['home', 'orders', 'inventory', 'kiosk', 'employees', 'reports', 'audit', 'system'];
 type StatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'ON_HOLD';
 
 export default function DashboardPage() {
@@ -225,6 +226,7 @@ export default function DashboardPage() {
     // never shows a screen that 403s.
     ...(isAdmin
       ? [
+          { key: 'audit', label: 'Audit', icon: 'clock', section: 'Administration' },
           { key: 'employees', label: 'Employees', icon: 'employees', section: 'Administration' },
           { key: 'system', label: 'System', icon: 'system', section: 'Administration' },
         ]
@@ -358,6 +360,7 @@ export default function DashboardPage() {
         {tab === 'inventory' && <InventoryPanel ref={inventoryRef} />}
         {tab === 'kiosk' && <KioskPanel onPushKioskMode={pushKioskMode} />}
         {tab === 'employees' && <EmployeesPanel />}
+        {tab === 'audit' && <AuditPanel />}
         {tab === 'reports' && <ReportsPanel />}
         {tab === 'system' && <SystemPanel />}
     </AdminShell>
