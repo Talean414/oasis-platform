@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "_comment": "Feature flags. Resolution: branches[<branchId>] if set, otherwise default. Unknown keys are OFF. Edits take effect within ~30s; no rebuild needed. Keep every feature OFF until its boutique step is finished and tested.",
+  "flags": {
+    "pos.multi_tender": { "default": false, "description": "S4: cash, card and split tender at checkout" },
+    "pos.discounts": { "default": false, "description": "S6: line and order discounts with branch manager approval" },
+    "pos.returns": { "default": false, "description": "S7: returns, exchanges and refunds" },
+    "pos.receipts": { "default": false, "description": "S5: printable and digital receipts" },
+    "pos.z_report": { "default": false, "description": "S11: end-of-shift cash-up report" },
+    "inventory.colors": { "default": false, "description": "S8: colour variants and BoutiqueColorCount" },
+    "inventory.cogs": { "default": false, "description": "S8: cost price per variant and margin reporting" },
+    "inventory.adjustments": { "default": false, "description": "S8: damage, loss and manual stock adjustments UI" },
+    "employees.lifecycle": { "default": false, "description": "S9: edit, suspend, terminate and password reset" },
+    "payments.mpesa_stk": { "default": false, "description": "S10: M-Pesa Daraja STK Push (sandbox first)" },
+    "payments.mpesa_c2b": { "default": false, "description": "S10: M-Pesa C2B Paybill confirmation webhook" },
+    "etax.etims": { "default": false, "description": "S12: KRA eTIMS invoice submission. OFF at launch (owner decision); enable later after KRA onboarding and sandbox tests pass" },
+    "notifications.sms": { "default": false, "description": "S13: SMS receipts and alerts" },
+    "notifications.email": { "default": false, "description": "Email notifications (not needed for boutique launch)" },
+    "notifications.push": { "default": false, "description": "Staff push notifications (not needed for boutique launch)" },
+    "branches.multi_branch_ui": { "default": false, "description": "Kisii and Oyugis branch-specific screens. Hidden for boutique launch." },
+    "warehouse.global_ui": { "default": false, "description": "Global warehouse management UI. Hidden for boutique launch." },
+    "supply.purchase_orders": { "default": false, "description": "Phase 5: suppliers, purchase orders and GRNs. Hidden for boutique launch." },
+    "supply.stocktake": { "default": false, "description": "Phase 5: stocktake and cycle counts. Hidden for boutique launch." },
+    "customers.wholesale_credit": { "default": false, "description": "Phase 4: wholesale B2B credit accounts. Hidden for boutique launch." },
+    "reports.finance": { "default": false, "description": "Phase 6: expenses, P&L and exports. Hidden for boutique launch." },
+    "storefront.enabled": { "default": false, "description": "Phase 7: online storefront shopoasis.ke. Hidden for boutique launch." },
+    "pricing.legacy_service": { "default": false, "description": "Legacy pricing-service endpoints. Superseded by variant prices." }
+  }
+}

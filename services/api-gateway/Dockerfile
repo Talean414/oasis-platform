@@ -44,6 +44,7 @@ COPY --from=deps /app ./
 COPY packages/ ./packages/
 COPY tsconfig.base.json ./
 COPY services/api-gateway/ ./services/api-gateway/
+COPY config/ ./config/
 
 # Build API gateway
 WORKDIR /app/services/api-gateway
@@ -66,6 +67,9 @@ COPY --from=builder --chown=nestjs:nodejs /app/pnpm-workspace.yaml ./pnpm-worksp
 
 # Shared workspace packages
 COPY --from=builder --chown=nestjs:nodejs /app/packages ./packages
+
+# Feature flags (config/features.json), read at runtime
+COPY --from=builder --chown=nestjs:nodejs /app/config ./config
 
 # Full service directory (preserves pnpm workspace topology)
 COPY --from=builder --chown=nestjs:nodejs /app/services/api-gateway ./services/api-gateway
