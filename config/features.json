@@ -96,7 +96,10 @@
     },
     "sales.wholesale_mode": {
       "default": false,
-      "description": "Employee app Wholesale toggle. OFF: retail-only (boutique). Server still accepts WHOLESALE orders, so add a server gate before Kisii rollout."
+      "branches": {
+        "boutique": true
+      },
+      "description": "Employee app Wholesale toggle. Boutique: ON (wholesale customers). Other branches: OFF unless enabled. The server accepts WHOLESALE orders for every branch."
     }
   }
 }
