@@ -131,6 +131,35 @@ describe('AuthService.login — lockout rules', () => {
     expect(passwords.verify).toHaveBeenCalled();
   });
 
+  it('resets the failed-attempt counter when the lock expires', async () => {
+    const { svc, users, passwords } = build();
+    users.findByEmail.mockResolvedValue(
+      activeUser({ failedLoginAttempts: 5, lockedUntil: new Date(Date.now() - 1_000) }),
+    );
+    passwords.verify.mockResolvedValue(false);
+    users.incrementFailedLoginAttempts.mockResolvedValue({ failedLoginAttempts: 1 });
+
+    await expect(svc.login(dto)).rejects.toThrow('Invalid credentials');
+
+    expect(users.resetFailedAttempts).toHaveBeenCalledWith('user-1');
+    // reset must happen before the new failure is counted
+    const resetOrder = users.resetFailedAttempts.mock.invocationCallOrder[0];
+    const incrementOrder = users.incrementFailedLoginAttempts.mock.invocationCallOrder[0];
+    expect(resetOrder).toBeLessThan(incrementOrder);
+    // one wrong password after the wait is a count of 1, not a new lock
+    expect(users.lockUser).not.toHaveBeenCalled();
+  });
+
+  it('does not reset the counter while the lock is still active', async () => {
+    const { svc, users } = build();
+    users.findByEmail.mockResolvedValue(
+      activeUser({ failedLoginAttempts: 5, lockedUntil: new Date(Date.now() + 60_000) }),
+    );
+
+    await expect(svc.login(dto)).rejects.toThrow('Account temporarily locked');
+    expect(users.resetFailedAttempts).not.toHaveBeenCalled();
+  });
+
   it('clears the counter and the lock after a successful login', async () => {
     const { svc, users, passwords } = build();
     users.findByEmail.mockResolvedValue(activeUser({ failedLoginAttempts: 3 }));

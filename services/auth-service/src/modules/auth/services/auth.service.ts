@@ -89,19 +89,25 @@ export class AuthService {
     }
 
     // 2. Account lockout check
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
-      this.logger.warn({
-        event: 'auth.login.blocked_by_lockout',
-        userId: user.id,
-        ip,
-      });
-      this.auditService.emit({
-        type: 'auth.login.blocked_by_lockout',
-        userId: user.id,
-        ip,
-        severity: 'warn',
-      });
-      throw new UnauthorizedException('Account temporarily locked');
+    if (user.lockedUntil) {
+      if (user.lockedUntil > new Date()) {
+        this.logger.warn({
+          event: 'auth.login.blocked_by_lockout',
+          userId: user.id,
+          ip,
+        });
+        this.auditService.emit({
+          type: 'auth.login.blocked_by_lockout',
+          userId: user.id,
+          ip,
+          severity: 'warn',
+        });
+        throw new UnauthorizedException('Account temporarily locked');
+      }
+      // The lock has expired. Start a fresh count, like a phone lock screen,
+      // so one wrong password after the wait does not lock the account again.
+      await this.usersService.resetFailedAttempts(user.id);
+      this.logger.info({ event: 'auth.account.lock_expired', userId: user.id, ip });
     }
 
     // 3. Password verification
