@@ -5,6 +5,11 @@ import { InventoryClientService } from '../../../common/clients/inventory-client
 import { RealtimeClientService } from '../../../common/clients/realtime-client.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CreateOrderDto } from '../dto/create-order.dto';
+import {
+  centsToDecimal,
+  lineTotalCents,
+  subtotalCents,
+} from '../../../common/order-totals';
 
 @Injectable()
 export class OrdersService {
@@ -52,11 +57,10 @@ export class OrdersService {
       }),
     );
 
-    // 2. Calculate subtotal from resolved (server-truth) prices.
-    let subtotal = 0;
-    for (const item of resolvedItems) {
-      subtotal += item.selectedPrice * item.quantity;
-    }
+    // 2. Calculate subtotal from resolved (server-truth) prices, in integer
+    // cents so the sum is exact.
+    const subtotalInCents = subtotalCents(resolvedItems);
+    const subtotal = centsToDecimal(subtotalInCents);
 
     // 3. Re-validate the wholesale pairing rule server-side. The employee
     // app already checks this client-side, but that check fails open on
@@ -180,7 +184,7 @@ export class OrdersService {
               wholesalePrice: item.wholesalePrice,
               retailPrice: item.retailPrice ?? null,
               selectedPrice: item.selectedPrice,
-              total: item.selectedPrice * item.quantity,
+              total: centsToDecimal(lineTotalCents(item)),
             })),
           },
         },

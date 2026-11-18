@@ -1,9 +1,15 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { OrderStatus } from '@oasis/prisma-order';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { InventoryClientService } from '../../../common/clients/inventory-client.service';
 import { RealtimeClientService } from '../../../common/clients/realtime-client.service';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { canTransition, transitionRefusedMessage } from '../../../common/order-status';
 import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
 
 @Injectable()
@@ -36,44 +42,85 @@ export class ApprovalsService {
       );
     }
 
+    // Refuse changes the order's state doesn't allow. Examples: rejecting an
+    // approved order, or re-approving a rejected one. Either would move stock
+    // that has already settled.
+    if (!canTransition(order.status, dto.status)) {
+      throw new ConflictException(transitionRefusedMessage(order.status, dto.status));
+    }
+
     const reservationIds: string[] = JSON.parse(
       order.reservationReference ?? '[]',
     );
 
-    // APPROVE → complete all reservations (stock is consumed)
-    if (dto.status === OrderStatus.APPROVED) {
-      for (const reservationId of reservationIds) {
-        await this.inventoryClientService.completeReservation(reservationId);
-      }
+    // 1. Claim the change. The update only applies if the order is still in
+    // the status we read. Two admins clicking at the same moment can't both
+    // win, and the loser gets a clear message instead of a double action.
+    const claim = await this.prisma.order.updateMany({
+      where: { id: order.id, status: order.status },
+      data: { status: dto.status },
+    });
+    if (claim.count !== 1) {
+      throw new ConflictException(
+        'This order was just changed by someone else. Refresh and try again.',
+      );
     }
 
-    // REJECT or CANCEL → release all reservations (stock goes back)
-    if (
-      dto.status === OrderStatus.REJECTED ||
-      dto.status === OrderStatus.CANCELLED
-    ) {
-      for (const reservationId of reservationIds) {
-        await this.inventoryClientService.releaseReservation(reservationId);
+    // 2. Move stock. Each reservation call is idempotent, so a retry after a
+    // partial failure is safe.
+    try {
+      // APPROVE → complete all reservations (stock is consumed)
+      if (dto.status === OrderStatus.APPROVED) {
+        for (const reservationId of reservationIds) {
+          await this.inventoryClientService.completeReservation(reservationId);
+        }
       }
-    }
 
-    // Update order status and capture approval history in a transaction
-    const [updatedOrder] = await this.prisma.$transaction([
-      this.prisma.order.update({
-        where: { id: order.id },
-        data: { status: dto.status },
-        include: { items: true },
-      }),
-      this.prisma.orderApproval.create({
-        data: {
+      // REJECT or CANCEL → release all reservations (stock goes back)
+      if (
+        dto.status === OrderStatus.REJECTED ||
+        dto.status === OrderStatus.CANCELLED
+      ) {
+        for (const reservationId of reservationIds) {
+          await this.inventoryClientService.releaseReservation(reservationId);
+        }
+      }
+    } catch (err) {
+      // Stock did not fully move. Put the status back so the action can be
+      // retried. Reservations that already settled stay settled, and their
+      // IDs are logged for review.
+      await this.prisma.order.updateMany({
+        where: { id: order.id, status: dto.status },
+        data: { status: order.status },
+      });
+      this.logger.error(
+        {
+          event: 'order.status.stock_move_failed',
           orderId: order.id,
-          approvedBy: dto.approvedBy,
-          previousStatus: order.status,
-          newStatus: dto.status,
-          reason: dto.reason,
+          attempted: dto.status,
+          reservationIds,
+          error: (err as Error)?.message,
         },
-      }),
-    ]);
+        'Stock could not be fully moved; order status restored',
+      );
+      throw err;
+    }
+
+    // 3. Record the approval history.
+    await this.prisma.orderApproval.create({
+      data: {
+        orderId: order.id,
+        approvedBy: dto.approvedBy,
+        previousStatus: order.status,
+        newStatus: dto.status,
+        reason: dto.reason,
+      },
+    });
+
+    const updatedOrder = await this.prisma.order.findUniqueOrThrow({
+      where: { id: order.id },
+      include: { items: true },
+    });
 
     this.logger.info({
       event: 'order.status.updated',
