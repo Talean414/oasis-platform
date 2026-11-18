@@ -9,15 +9,22 @@
 // Requires INVENTORY_TEST_DATABASE_URL pointing at a database whose name
 // contains "test". The suite truncates inventory tables before each test.
 
-import { ConfigService } from '@nestjs/config';
 import { ReservationStatus } from '@oasis/prisma-inventory';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { ReservationsService } from '../src/modules/reservations/services/reservations.service';
+import {
+  connectTestPrisma,
+  createShelfLocation,
+  createShelfRow,
+  createVariant,
+  silentLogger,
+  truncateInventory,
+} from './support/inventory-db';
 
-const DATABASE_URL = process.env.INVENTORY_TEST_DATABASE_URL;
 const ITERATIONS = 25;
 
-const logger = { info: () => undefined, warn: () => undefined, error: () => undefined };
+// Each race runs ITERATIONS times against a real database.
+jest.setTimeout(120_000);
 
 function pastDate(): Date {
   return new Date(Date.now() - 60_000);
@@ -32,16 +39,9 @@ describe('Reservations under concurrency (real Postgres)', () => {
   let svc: ReservationsService;
 
   beforeAll(async () => {
-    if (!DATABASE_URL) {
-      throw new Error('INVENTORY_TEST_DATABASE_URL is required for concurrency tests');
-    }
-    if (!/test/i.test(new URL(DATABASE_URL).pathname)) {
-      throw new Error('Refusing to run: INVENTORY_TEST_DATABASE_URL must point at a database whose name contains "test"');
-    }
-    const config = { get: (key: string) => (key === 'DATABASE_URL' ? DATABASE_URL : undefined) } as unknown as ConfigService;
-    prisma = new PrismaService(config);
+    prisma = connectTestPrisma();
     await prisma.$connect();
-    svc = new ReservationsService(logger as any, prisma, {} as any);
+    svc = new ReservationsService(silentLogger as any, prisma, {} as any);
   });
 
   afterAll(async () => {
@@ -49,36 +49,14 @@ describe('Reservations under concurrency (real Postgres)', () => {
   });
 
   beforeEach(async () => {
-    await prisma.$executeRawUnsafe(`
-      TRUNCATE "inventory_reservations", "shelf_stock", "boutique_color_counts",
-        "inventory_movements", "packaged_stock", "shipment_lines", "shipments",
-        "product_variants", "packaging_units", "product_size_groups",
-        "stock_locations", "products" RESTART IDENTITY CASCADE
-    `);
+    await truncateInventory(prisma);
   });
 
   // Creates one product variant with a SHELF location and a shelf_stock row.
   async function setupShelf(pairCount: number, reservedPairs: number) {
-    const product = await prisma.product.create({ data: { name: `P-${Math.random()}` } });
-    const sizeGroup = await prisma.productSizeGroup.create({
-      data: { productId: product.id, name: 'Run', sizeRunMin: 36, sizeRunMax: 41 },
-    });
-    const variant = await prisma.productVariant.create({
-      data: {
-        productId: product.id,
-        sizeGroupId: sizeGroup.id,
-        sku: `SKU-${Math.random()}`,
-        size: '38',
-        wholesalePrice: 100,
-        retailPrice: 150,
-      },
-    });
-    const location = await prisma.stockLocation.create({
-      data: { branchId: `branch-${Math.random()}`, type: 'SHELF' },
-    });
-    const shelf = await prisma.shelfStock.create({
-      data: { locationId: location.id, variantId: variant.id, pairCount, reservedPairs },
-    });
+    const variant = await createVariant(prisma);
+    const location = await createShelfLocation(prisma, `branch-${Math.random()}`);
+    const shelf = await createShelfRow(prisma, location.id, variant.id, pairCount, reservedPairs);
     return { variantId: variant.id, locationId: location.id, shelfId: shelf.id };
   }
 
@@ -139,7 +117,7 @@ describe('Reservations under concurrency (real Postgres)', () => {
 
   it(`release vs expiry cron never releases the same pairs twice (${ITERATIONS}x)`, async () => {
     for (let i = 0; i < ITERATIONS; i++) {
-      await prisma.$executeRawUnsafe(`TRUNCATE "inventory_reservations", "shelf_stock", "product_variants", "product_size_groups", "stock_locations", "products" RESTART IDENTITY CASCADE`);
+      await truncateInventory(prisma);
       const s = await setupShelf(10, 4);
       const r = await createReservation(s, { quantity: 4, expiresAt: pastDate() });
 
@@ -160,7 +138,7 @@ describe('Reservations under concurrency (real Postgres)', () => {
 
   it(`complete vs release on the same hold keeps stock consistent (${ITERATIONS}x)`, async () => {
     for (let i = 0; i < ITERATIONS; i++) {
-      await prisma.$executeRawUnsafe(`TRUNCATE "inventory_reservations", "shelf_stock", "product_variants", "product_size_groups", "stock_locations", "products" RESTART IDENTITY CASCADE`);
+      await truncateInventory(prisma);
       const s = await setupShelf(10, 4);
       const r = await createReservation(s, { quantity: 4 });
 
@@ -182,7 +160,7 @@ describe('Reservations under concurrency (real Postgres)', () => {
 
   it(`complete vs expiry cron never overwrites a completed sale (${ITERATIONS}x)`, async () => {
     for (let i = 0; i < ITERATIONS; i++) {
-      await prisma.$executeRawUnsafe(`TRUNCATE "inventory_reservations", "shelf_stock", "product_variants", "product_size_groups", "stock_locations", "products" RESTART IDENTITY CASCADE`);
+      await truncateInventory(prisma);
       const s = await setupShelf(10, 4);
       const r = await createReservation(s, { quantity: 4, expiresAt: pastDate() });
 
@@ -204,7 +182,7 @@ describe('Reservations under concurrency (real Postgres)', () => {
 
   it(`two sales of lapsed holds cannot oversell the shelf (${ITERATIONS}x)`, async () => {
     for (let i = 0; i < ITERATIONS; i++) {
-      await prisma.$executeRawUnsafe(`TRUNCATE "inventory_reservations", "shelf_stock", "product_variants", "product_size_groups", "stock_locations", "products" RESTART IDENTITY CASCADE`);
+      await truncateInventory(prisma);
       // Only 3 pairs on the shelf; each lapsed hold wants 2.
       const s = await setupShelf(3, 0);
       const r1 = await createReservation(s, { quantity: 2, status: ReservationStatus.EXPIRED });
