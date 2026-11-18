@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { ReservationStatus } from '@oasis/prisma-inventory';
+import { InventoryReservation, ReservationStatus } from '@oasis/prisma-inventory';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { runSerializable } from '../../../common/serializable-transaction.util';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -115,162 +115,207 @@ export class ReservationsService {
     });
   }
 
+  // ─── Settle an active hold (release / expire) ─────────────────────────────
+  // Moves an ACTIVE hold to a terminal state and returns its pairs to the
+  // shelf. The status change is a conditional update (only from ACTIVE), so
+  // when the expiry cron and a release race, exactly one of them returns the
+  // pairs. Losing the race is a no-op, not an error.
+  private async settleActiveHold(
+    reservationId: string,
+    target: 'RELEASED' | 'EXPIRED',
+  ): Promise<{ reservation: InventoryReservation; changed: boolean }> {
+    return runSerializable(this.prisma, async (tx) => {
+      const reservation = await tx.inventoryReservation.findUnique({
+        where: { id: reservationId },
+      });
+      if (!reservation) {
+        throw new NotFoundException(`Reservation ${reservationId} not found`);
+      }
+
+      // Already released/expired/completed — nothing left to do. Rejecting or
+      // holding an order whose reservation the cron already expired (a long
+      // review-queue wait) is the normal case, not an error.
+      if (reservation.status !== ReservationStatus.ACTIVE) {
+        return { reservation, changed: false };
+      }
+
+      const claimed = await tx.inventoryReservation.updateMany({
+        where: { id: reservationId, status: ReservationStatus.ACTIVE },
+        data: { status: target, releasedAt: new Date() },
+      });
+      if (claimed.count === 0) {
+        // Another request settled it between our read and our claim.
+        const current = await tx.inventoryReservation.findUniqueOrThrow({
+          where: { id: reservationId },
+        });
+        return { reservation: current, changed: false };
+      }
+
+      const shelfStock = await tx.shelfStock.findUnique({
+        where: {
+          locationId_variantId: {
+            locationId: reservation.locationId,
+            variantId: reservation.variantId,
+          },
+        },
+      });
+      if (shelfStock) {
+        const returned = await tx.shelfStock.updateMany({
+          where: { id: shelfStock.id, reservedPairs: { gte: reservation.quantity } },
+          data: { reservedPairs: { decrement: reservation.quantity } },
+        });
+        if (returned.count === 0) {
+          // Would drive reservedPairs negative — the stock records disagree
+          // with the hold. Abort the whole change rather than guess.
+          throw new Error(
+            `Shelf ${shelfStock.id} holds fewer reserved pairs than reservation ${reservationId} — stock needs review`,
+          );
+        }
+      }
+
+      const updated = await tx.inventoryReservation.findUniqueOrThrow({
+        where: { id: reservationId },
+      });
+      return { reservation: updated, changed: true };
+    });
+  }
+
   // ─── Release ──────────────────────────────────────────────────────────────
 
   async releaseReservation(reservationId: string) {
-    const reservation = await this.prisma.inventoryReservation.findUnique({
-      where: { id: reservationId },
-    });
-
-    if (!reservation) {
-      throw new NotFoundException(`Reservation ${reservationId} not found`);
-    }
-
-    // Already released/expired/completed — nothing left to do. Rejecting or
-    // holding an order whose reservation the cron already expired (a long
-    // review-queue wait) is the normal case, not an error: the stock was
-    // already put back, so this call is just confirming that already-true
-    // state rather than something going wrong.
-    if (reservation.status !== ReservationStatus.ACTIVE) {
-      return reservation;
-    }
-
-    const shelfStock = await this.prisma.shelfStock.findUnique({
-      where: {
-        locationId_variantId: {
-          locationId: reservation.locationId,
-          variantId: reservation.variantId,
-        },
-      },
-    });
-
-    await this.prisma.$transaction([
-      ...(shelfStock
-        ? [
-            this.prisma.shelfStock.update({
-              where: { id: shelfStock.id },
-              data: { reservedPairs: { decrement: reservation.quantity } },
-            }),
-          ]
-        : []),
-      this.prisma.inventoryReservation.update({
-        where: { id: reservation.id },
-        data: { status: ReservationStatus.RELEASED, releasedAt: new Date() },
-      }),
-    ]);
-
-    return this.prisma.inventoryReservation.findUnique({
-      where: { id: reservationId },
-    });
+    const { reservation } = await this.settleActiveHold(
+      reservationId,
+      ReservationStatus.RELEASED,
+    );
+    return reservation;
   }
 
   // ─── Complete ─────────────────────────────────────────────────────────────
 
-  // Called when a sale is confirmed — decrements both pairCount and
-  // reservedPairs (the reservation is fulfilled, not just released).
+  // Called when a sale is confirmed. Two cases, each decided by a conditional
+  // update so concurrent calls cannot both act on the same state:
+  //   - hold is still ACTIVE: the sale consumes the held pairs
+  //     (pairCount and reservedPairs both go down).
+  //   - hold lapsed (released/expired) while the order waited for approval:
+  //     the sale must fit current shelf stock, so it only goes through if
+  //     pairCount still covers it. Two lapsed holds can't both take the same
+  //     last pairs.
   async completeReservation(reservationId: string) {
-    const reservation = await this.prisma.inventoryReservation.findUnique({
-      where: { id: reservationId },
-    });
+    return runSerializable(this.prisma, async (tx) => {
+      const reservation = await tx.inventoryReservation.findUnique({
+        where: { id: reservationId },
+      });
+      if (!reservation) {
+        throw new NotFoundException(`Reservation ${reservationId} not found`);
+      }
+      if (reservation.status === ReservationStatus.COMPLETED) {
+        return reservation; // already completed — idempotent no-op
+      }
 
-    if (!reservation) {
-      throw new NotFoundException(`Reservation ${reservationId} not found`);
-    }
-
-    if (reservation.status === ReservationStatus.COMPLETED) {
-      return reservation; // already completed — idempotent no-op
-    }
-
-    const shelfStock = await this.prisma.shelfStock.findUnique({
-      where: {
-        locationId_variantId: {
-          locationId: reservation.locationId,
-          variantId: reservation.variantId,
+      const shelfStock = await tx.shelfStock.findUnique({
+        where: {
+          locationId_variantId: {
+            locationId: reservation.locationId,
+            variantId: reservation.variantId,
+          },
         },
-      },
-    });
-    if (!shelfStock) {
-      throw new BadRequestException('Shelf stock not found for this reservation');
-    }
+      });
+      if (!shelfStock) {
+        throw new BadRequestException('Shelf stock not found for this reservation');
+      }
 
-    if (reservation.status !== ReservationStatus.ACTIVE) {
-      // The hold lapsed (cron-expired or released) before this order got
-      // approved — a long review-queue wait, not a bug. The order is still
-      // legitimately being approved right now, so re-validate against
-      // CURRENT shelf stock instead of trusting the stale reservation:
-      // other sales may have consumed that stock while this order waited.
-      const available = shelfStock.pairCount - shelfStock.reservedPairs;
-      if (available < reservation.quantity) {
+      const quantity = reservation.quantity;
+
+      // Case 1: the hold is still active — consume it.
+      const activeClaim = await tx.inventoryReservation.updateMany({
+        where: { id: reservationId, status: ReservationStatus.ACTIVE },
+        data: { status: ReservationStatus.COMPLETED, completedAt: new Date() },
+      });
+      if (activeClaim.count === 1) {
+        const consumed = await tx.shelfStock.updateMany({
+          where: {
+            id: shelfStock.id,
+            pairCount: { gte: quantity },
+            reservedPairs: { gte: quantity },
+          },
+          data: {
+            pairCount: { decrement: quantity },
+            reservedPairs: { decrement: quantity },
+          },
+        });
+        if (consumed.count === 0) {
+          throw new Error(
+            `Shelf ${shelfStock.id} cannot cover active reservation ${reservationId} — stock needs review`,
+          );
+        }
+        return tx.inventoryReservation.findUniqueOrThrow({ where: { id: reservationId } });
+      }
+
+      // Case 2: the hold lapsed (its pairs were already returned to the shelf).
+      // Re-validate against CURRENT stock: other sales may have taken it while
+      // this order waited for approval.
+      const lapsedClaim = await tx.inventoryReservation.updateMany({
+        where: {
+          id: reservationId,
+          status: { in: [ReservationStatus.RELEASED, ReservationStatus.EXPIRED] },
+        },
+        data: { status: ReservationStatus.COMPLETED, completedAt: new Date() },
+      });
+      if (lapsedClaim.count === 0) {
+        // Completed by a concurrent request between our read and our claim.
+        return tx.inventoryReservation.findUniqueOrThrow({ where: { id: reservationId } });
+      }
+
+      const sold = await tx.shelfStock.updateMany({
+        where: { id: shelfStock.id, pairCount: { gte: quantity } },
+        data: { pairCount: { decrement: quantity } },
+      });
+      if (sold.count === 0) {
+        const current = await tx.shelfStock.findUniqueOrThrow({ where: { id: shelfStock.id } });
+        const available = current.pairCount - current.reservedPairs;
+        // Throwing rolls back the COMPLETED claim above.
         throw new BadRequestException(
           `Stock for this item changed since the order was placed — only ${available} ` +
-            `pair${available === 1 ? '' : 's'} available now, this order needs ${reservation.quantity}. ` +
+            `pair${available === 1 ? '' : 's'} available now, this order needs ${quantity}. ` +
             'Reject this order or have the employee resubmit with an adjusted quantity.',
         );
       }
-      await this.prisma.$transaction([
-        this.prisma.shelfStock.update({
-          where: { id: shelfStock.id },
-          data: { pairCount: { decrement: reservation.quantity } },
-        }),
-        this.prisma.inventoryReservation.update({
-          where: { id: reservation.id },
-          data: { status: ReservationStatus.COMPLETED, completedAt: new Date() },
-        }),
-      ]);
-      return this.prisma.inventoryReservation.findUnique({ where: { id: reservationId } });
-    }
 
-    await this.prisma.$transaction([
-      // Decrement both pairCount and reservedPairs — stock has left the shelf.
-      this.prisma.shelfStock.update({
-        where: { id: shelfStock.id },
-        data: {
-          pairCount: { decrement: reservation.quantity },
-          reservedPairs: { decrement: reservation.quantity },
-        },
-      }),
-      this.prisma.inventoryReservation.update({
-        where: { id: reservation.id },
-        data: { status: ReservationStatus.COMPLETED, completedAt: new Date() },
-      }),
-    ]);
-
-    return this.prisma.inventoryReservation.findUnique({
-      where: { id: reservationId },
+      return tx.inventoryReservation.findUniqueOrThrow({ where: { id: reservationId } });
     });
   }
 
   // ─── Expire ───────────────────────────────────────────────────────────────
 
-  // Finds all active reservations past their expiresAt and releases them.
+  // Finds active reservations past their expiresAt and settles each one as
+  // EXPIRED. Settling is race-safe, so a hold that a request releases or
+  // completes at the same moment is left as that request set it.
   @Cron(CronExpression.EVERY_MINUTE)
   async expireReservations() {
-    const expired = await this.prisma.inventoryReservation.findMany({
+    const candidates = await this.prisma.inventoryReservation.findMany({
       where: {
         status: ReservationStatus.ACTIVE,
         expiresAt: { lt: new Date() },
       },
     });
 
-    for (const reservation of expired) {
-      // Release restores the reservedPairs count.
-      await this.releaseReservation(reservation.id);
-
-      // Then mark specifically as EXPIRED (releaseReservation sets RELEASED).
-      await this.prisma.inventoryReservation.update({
-        where: { id: reservation.id },
-        data: { status: ReservationStatus.EXPIRED },
-      });
+    let expiredCount = 0;
+    for (const reservation of candidates) {
+      const { changed } = await this.settleActiveHold(
+        reservation.id,
+        ReservationStatus.EXPIRED,
+      );
+      if (changed) expiredCount++;
     }
 
-    if (expired.length > 0) {
+    if (expiredCount > 0) {
       this.logger.info(
-        { event: 'reservation.expired', count: expired.length },
-        `Expired ${expired.length} stale reservation(s)`,
+        { event: 'reservation.expired', count: expiredCount },
+        `Expired ${expiredCount} stale reservation(s)`,
       );
     }
 
-    return expired.length;
+    return expiredCount;
   }
 
   // ─── Query ────────────────────────────────────────────────────────────────
