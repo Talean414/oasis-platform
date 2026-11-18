@@ -51,7 +51,8 @@ export class ApprovalsService {
 
     // Voiding a sale is an admin decision, the same as in a supermarket. An
     // employee who could void a sale they took cash for could keep the cash.
-    // Admin also owns manual approval, because sales complete at the till.
+    // Manual approval is reserved for exceptions an admin must review. Normal
+    // sales complete at the till when they are paid in full, with no approve step.
     if (!ADMIN_ROLES.includes(dto.requestingUserRole ?? '')) {
       throw new ForbiddenException(
         'Only a branch admin can approve, reject or void an order. Ask your branch admin.',

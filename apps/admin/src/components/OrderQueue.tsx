@@ -421,19 +421,14 @@ export function OrderQueue({
                       </div>
                     )}
 
+                    {isPending && awaitingPayment && (
+                      <p className={styles.hint}>
+                        Completes automatically when the till takes the balance.
+                      </p>
+                    )}
+
                     {isPending && (
                       <div className={styles.actions}>
-                        <button
-                          className={styles.approveBtn}
-                          onClick={() =>
-                            doAction(order.id, 'APPROVED')
-                          }
-                          disabled={isActing || awaitingPayment}
-                          title={awaitingPayment ? 'Take the remaining payment before approving' : undefined}
-                        >
-                          {isActing ? '…' : awaitingPayment ? 'Awaiting payment' : '✓ Approve'}
-                        </button>
-
                         <button
                           className={styles.holdBtn}
                           onClick={() =>
