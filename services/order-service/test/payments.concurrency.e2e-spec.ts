@@ -107,7 +107,8 @@ describe('Cash payments and approval gate (real Postgres)', () => {
     expect(second.change).toBe('1300.00');
     expect(second.order.balanceDue).toBe('0.00');
 
-    await approvals.updateOrderStatus(order.id, approve());
+    // Clearing the balance completes the sale at the till. No admin step.
+    expect(second.order.status).toBe(OrderStatus.APPROVED);
     expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
       OrderStatus.APPROVED,
     );
@@ -119,8 +120,8 @@ describe('Cash payments and approval gate (real Postgres)', () => {
       'another branch',
     );
 
+    // Paying in full completes the sale, so the next payment is refused.
     await orders.recordCashPayment(order.id, cash('500'));
-    await approvals.updateOrderStatus(order.id, approve());
     await expect(orders.recordCashPayment(order.id, cash('100'))).rejects.toThrow(
       'pending or on-hold',
     );

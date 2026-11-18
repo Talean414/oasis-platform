@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ServiceUnavailableException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -290,7 +291,7 @@ export class OrdersService {
       throw new BadRequestException((err as Error).message);
     }
 
-    return runSerializable(this.prisma, async (tx) => {
+    const outcome = await runSerializable(this.prisma, async (tx) => {
       const order = await tx.order.findUnique({ where: { id: orderId } });
       if (!order) {
         throw new NotFoundException(`Order ${orderId} not found`);
@@ -337,18 +338,100 @@ export class OrdersService {
         recordedBy: dto.recordedBy,
       });
 
+      // Supermarket model: once the balance is cleared the sale is complete.
+      // The till that took the money finalises it in the same transaction, so
+      // no admin click is needed. Admin reviews by exception, not per sale.
+      let status: OrderStatus = order.status;
+      let finalised = false;
+      let reservationIds: string[] = [];
+      if (balanceAfterCents === 0) {
+        const claim = await tx.order.updateMany({
+          where: { id: order.id, status: order.status },
+          data: { status: OrderStatus.APPROVED },
+        });
+        if (claim.count !== 1) {
+          throw new ConflictException(
+            'This order was just changed by someone else. Refresh and try again.',
+          );
+        }
+        await tx.orderApproval.create({
+          data: {
+            orderId: order.id,
+            approvedBy: dto.recordedBy,
+            previousStatus: order.status,
+            newStatus: OrderStatus.APPROVED,
+            reason: 'Sale completed on full payment at the till',
+          },
+        });
+        status = OrderStatus.APPROVED;
+        finalised = true;
+        reservationIds = JSON.parse(order.reservationReference ?? '[]');
+      }
+
       return {
         payment,
         change: centsToDecimal(changeCents),
+        finalised,
+        branchId: order.branchId,
+        reservationIds,
         order: {
           id: order.id,
-          status: order.status,
+          status,
           total: order.total,
           amountPaid: centsToDecimal(alreadyPaidCents + appliedCents),
           balanceDue: balanceDueDecimal(totalCents, alreadyPaidCents + appliedCents),
         },
       };
     });
+
+    // Stock moves after the money is safely committed. Each reservation call is
+    // idempotent, so a retry after a failure is safe. If stock cannot move, the
+    // sale stays APPROVED and the reservation IDs are logged for review. The
+    // till is told so it doesn't re-take the payment.
+    if (outcome.finalised) {
+      try {
+        for (const reservationId of outcome.reservationIds) {
+          await this.inventoryClientService.completeReservation(reservationId);
+        }
+      } catch (err) {
+        this.logger.error(
+          {
+            event: 'order.payment.stock_move_failed',
+            orderId,
+            reservationIds: outcome.reservationIds,
+            error: (err as Error)?.message,
+          },
+          'Sale completed and paid, but stock could not be fully moved',
+        );
+        throw new ServiceUnavailableException(
+          'Payment recorded and the sale is complete, but stock could not be updated. ' +
+            'Do not take payment again. Ask an admin to check the order logs.',
+        );
+      }
+    }
+
+    if (outcome.finalised) {
+      // Fire-and-forget, like the approval path. Screens refresh from the
+      // realtime event, and a missed event is not a money problem.
+      this.realtimeClientService
+        .emitOrderStatusUpdate(outcome.branchId, OrderStatus.APPROVED as any, {
+          orderId,
+          status: OrderStatus.APPROVED,
+          total: outcome.order.total,
+        })
+        .catch((err: unknown) =>
+          this.logger.warn(
+            { event: 'order.payment.realtime_failed', orderId, error: (err as Error)?.message },
+            'Failed to emit order status update',
+          ),
+        );
+    }
+
+    return {
+      payment: outcome.payment,
+      change: outcome.change,
+      order: outcome.order,
+    };
   }
 
   /** One order with its items and payments. Callers outside the order's branch get a 404. */
