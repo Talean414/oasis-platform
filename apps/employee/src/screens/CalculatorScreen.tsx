@@ -90,6 +90,7 @@ interface SentOrder {
   mode: Mode;
   sentAt: string;
   queued?: boolean;
+  orderId?: string;
 }
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Calculator'>;
@@ -467,9 +468,16 @@ export function CalculatorScreen({ navigation }: Props) {
         return;
       }
 
-      await api.post('/orders', orderPayload);
+      const created = await api.post('/orders', orderPayload);
       Vibration.vibrate([0, 80]);
-      setSentOrder({ items: [...cart], total: grandTotal, mode, sentAt, queued: false });
+      setSentOrder({
+        items: [...cart],
+        total: grandTotal,
+        mode,
+        sentAt,
+        queued: false,
+        orderId: created.data?.id,
+      });
       clearDraft(); resetForm(); setEditingId(null);
       setPairingErrors([]); setPairingWarnings([]);
     } catch (err) {

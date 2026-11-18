@@ -31,6 +31,10 @@ export interface Order {
   items: OrderItem[];
   createdAt: string;
   updatedAt: string;
+  // Cash taken so far and what is still owed, from the order service. Decimal
+  // strings, e.g. "1200.00".
+  amountPaid?: string;
+  balanceDue?: string;
 }
 
 export interface KioskEmployee {

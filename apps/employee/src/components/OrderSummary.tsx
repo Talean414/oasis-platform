@@ -4,6 +4,7 @@ import { CartItem, Mode } from '../types/order';
 import { useSettingsStore } from '../store/settings.store';
 import { colors, fontSize, getFontSize, radii, spacing } from '../theme';
 import { Input } from './Input';
+import { CashTenderPanel } from './CashTenderPanel';
 
 interface SentOrder {
   items: CartItem[];
@@ -11,6 +12,9 @@ interface SentOrder {
   mode: Mode;
   sentAt: string;
   queued?: boolean;
+  // Server id of the created order. Only present once the order has synced,
+  // because payments are recorded against it.
+  orderId?: string;
 }
 
 interface OrderSummaryProps {
@@ -123,6 +127,9 @@ export function OrderSummary({
               KES {sentOrder.total.toLocaleString()}
             </Text>
           </View>
+          {!sentOrder.queued && sentOrder.orderId && (
+            <CashTenderPanel orderId={sentOrder.orderId} />
+          )}
           <TouchableOpacity style={styles.newOrderBtn} onPress={onNewOrder}>
             <Text style={styles.newOrderBtnText}>New order</Text>
           </TouchableOpacity>

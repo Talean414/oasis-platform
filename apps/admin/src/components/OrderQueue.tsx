@@ -234,6 +234,12 @@ export function OrderQueue({
             const isExpanded = expandedId === order.id;
             const isPending = order.status === 'PENDING';
             const isActing = actionLoading === order.id;
+            // Approval consumes stock, so it needs the order paid in full. The
+            // server enforces this too; the UI just explains it up front.
+            const balanceDue = Number(order.balanceDue ?? 0);
+            const amountPaid = Number(order.amountPaid ?? 0);
+            const awaitingPayment = balanceDue > 0;
+            const cashTaken = amountPaid > 0;
             const showReject = showRejectInput === order.id;
 
             return (
@@ -405,15 +411,27 @@ export function OrderQueue({
                     {/* ACTIONS */}
 
                     {isPending && (
+                      <div className={styles.paymentLine}>
+                        <span>Paid KES {Number(order.amountPaid ?? 0).toLocaleString('en-KE', { minimumFractionDigits: 2 })}</span>
+                        <span className={awaitingPayment ? styles.balanceOpen : styles.balanceClear}>
+                          {awaitingPayment
+                            ? `Balance due KES ${balanceDue.toLocaleString('en-KE', { minimumFractionDigits: 2 })}`
+                            : 'Paid in full'}
+                        </span>
+                      </div>
+                    )}
+
+                    {isPending && (
                       <div className={styles.actions}>
                         <button
                           className={styles.approveBtn}
                           onClick={() =>
                             doAction(order.id, 'APPROVED')
                           }
-                          disabled={isActing}
+                          disabled={isActing || awaitingPayment}
+                          title={awaitingPayment ? 'Take the remaining payment before approving' : undefined}
                         >
-                          {isActing ? '…' : '✓ Approve'}
+                          {isActing ? '…' : awaitingPayment ? 'Awaiting payment' : '✓ Approve'}
                         </button>
 
                         <button
@@ -458,7 +476,8 @@ export function OrderQueue({
                             onClick={() =>
                               setShowRejectInput(order.id)
                             }
-                            disabled={isActing}
+                            disabled={isActing || cashTaken}
+                            title={cashTaken ? 'Cash has been taken on this order. Refunds are not available yet.' : undefined}
                           >
                             ✗ Reject
                           </button>
