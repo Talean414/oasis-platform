@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
 -- CreateEnum
 CREATE TYPE "NotificationType" AS ENUM ('SMS', 'EMAIL', 'PUSH', 'MPESA_PROMPT');
 
