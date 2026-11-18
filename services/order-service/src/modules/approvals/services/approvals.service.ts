@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -15,6 +16,8 @@ import { paidCents } from '../../../common/order-payments';
 import { runSerializable } from '../../../common/serializable-transaction.util';
 import { centsToDecimal, toCents } from '../../../common/order-totals';
 import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
+
+const ADMIN_ROLES = ['SUPER_ADMIN', 'BRANCH_ADMIN'];
 
 @Injectable()
 export class ApprovalsService {
@@ -44,6 +47,21 @@ export class ApprovalsService {
       throw new ForbiddenException(
         'Cannot approve or reject an order belonging to another branch',
       );
+    }
+
+    // Voiding a sale is an admin decision, the same as in a supermarket. An
+    // employee who could void a sale they took cash for could keep the cash.
+    // Admin also owns manual approval, because sales complete at the till.
+    if (!ADMIN_ROLES.includes(dto.requestingUserRole ?? '')) {
+      throw new ForbiddenException(
+        'Only a branch admin can approve, reject or void an order. Ask your branch admin.',
+      );
+    }
+    if (
+      (dto.status === OrderStatus.REJECTED || dto.status === OrderStatus.CANCELLED) &&
+      !dto.reason?.trim()
+    ) {
+      throw new BadRequestException('A reason is required to void an order.');
     }
 
     // Refuse changes the order's state doesn't allow. Examples: rejecting an

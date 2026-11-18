@@ -398,7 +398,7 @@ export function OrderQueue({
                       <div className={styles.rejectSection}>
                         <input
                           className={styles.rejectInput}
-                          placeholder="Reason for rejection (optional)"
+                          placeholder="Reason for voiding this sale (required)"
                           value={rejectReason}
                           onChange={(e) =>
                             setRejectReason(e.target.value)
@@ -448,6 +448,7 @@ export function OrderQueue({
                           <>
                             <button
                               className={styles.rejectConfirmBtn}
+                              disabled={isActing || !rejectReason.trim()}
                               onClick={() =>
                                 doAction(
                                   order.id,
@@ -455,9 +456,8 @@ export function OrderQueue({
                                   rejectReason,
                                 )
                               }
-                              disabled={isActing}
                             >
-                              Confirm reject
+                              Confirm void
                             </button>
 
                             <button
@@ -479,7 +479,7 @@ export function OrderQueue({
                             disabled={isActing || cashTaken}
                             title={cashTaken ? 'Cash has been taken on this order. Refunds are not available yet.' : undefined}
                           >
-                            ✗ Reject
+                            ✗ Void sale
                           </button>
                         )}
                       </div>

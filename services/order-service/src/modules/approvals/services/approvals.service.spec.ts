@@ -47,6 +47,7 @@ const decide = (status: OrderStatus, extra: Record<string, unknown> = {}) => ({
   approvedBy: 'mgr-1',
   requestingUserRole: 'BRANCH_ADMIN',
   requestingUserBranchId: 'boutique',
+  reason: 'test reason',
   ...extra,
 }) as any;
 
@@ -191,5 +192,37 @@ describe('ApprovalsService payment gate (S4)', () => {
     ).rejects.toThrow('cannot be cancelled');
 
     expect(prisma.order.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('ApprovalsService — admin-only voids and approvals', () => {
+  it.each([
+    ['approve', OrderStatus.APPROVED],
+    ['reject', OrderStatus.REJECTED],
+    ['cancel', OrderStatus.CANCELLED],
+  ])('refuses an employee trying to %s an order, and touches nothing', async (_name, status) => {
+    const { svc, prisma, inventory } = build(OrderStatus.PENDING, { total: '500.00', reservations: ['res-1'] });
+    await expect(
+      svc.updateOrderStatus('order-1', decide(status, { requestingUserRole: 'EMPLOYEE' })),
+    ).rejects.toThrow('Only a branch admin');
+    expect(prisma.order.updateMany).not.toHaveBeenCalled();
+    expect(inventory.releaseReservation).not.toHaveBeenCalled();
+  });
+
+  it('refuses a void with no reason', async () => {
+    const { svc, prisma } = build(OrderStatus.PENDING, { total: '500.00', reservations: ['res-1'] });
+    await expect(
+      svc.updateOrderStatus('order-1', decide(OrderStatus.REJECTED, { reason: '   ' })),
+    ).rejects.toThrow('A reason is required to void an order.');
+    expect(prisma.order.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('lets a branch admin void an unpaid order with a reason', async () => {
+    const { svc, inventory } = build(OrderStatus.PENDING, { total: '500.00', reservations: ['res-1'] });
+    await svc.updateOrderStatus(
+      'order-1',
+      decide(OrderStatus.REJECTED, { reason: 'customer changed mind' }),
+    );
+    expect(inventory.releaseReservation).toHaveBeenCalled();
   });
 });
