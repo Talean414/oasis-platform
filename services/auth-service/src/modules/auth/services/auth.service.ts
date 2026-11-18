@@ -17,6 +17,10 @@ import { EmployeeClientService } from './employee-client.service';
 import { PasswordService } from './password.service';
 import { TokenService } from './token.service';
 
+// How long the token rotated out just before stays usable, to absorb a
+// refresh reply lost on a weak connection. Replays after this are revoked.
+export const REFRESH_GRACE_MS = 30_000;
+
 // Shown to staff so they know when a lock ends. Internal system: exact times
 // are intentional. Kenya time (Africa/Nairobi, UTC+3), 24-hour clock.
 export function formatLocalTime(date: Date): string {
@@ -231,31 +235,61 @@ export class AuthService {
     const payload = await this.tokenService.verifyRefreshToken(refreshToken);
 
     const session = await this.sessionsService.findSessionById(payload.sessionId);
-    if (!session || session.revokedAt) {
-      throw new UnauthorizedException('Invalid or revoked session');
+    if (!session) {
+      throw new UnauthorizedException('Session not found. Please log in again.');
+    }
+    if (session.revokedAt) {
+      throw new UnauthorizedException('This session was logged out. Please log in again.');
     }
 
-    if (payload.tokenVersion !== session.tokenVersion) {
-      this.logger.error({
-        event: 'auth.refresh.replay_attack',
+    if (payload.tokenVersion === session.tokenVersion) {
+      // The current token. Its hash must match the one stored on the session.
+      const validRefreshToken = await this.passwordService.verify(
+        session.refreshTokenHash,
+        refreshToken,
+      );
+      if (!validRefreshToken) {
+        throw new UnauthorizedException('Refresh token is invalid. Please log in again.');
+      }
+    } else {
+      // An older token. Accepted only as the token rotated out just before
+      // (a reply lost on a weak connection) and only within the grace window.
+      // Anything else is a replay: revoke the session so a stolen token stops
+      // working for the attacker too.
+      const withinGrace =
+        session.rotatedAt !== null &&
+        Date.now() - session.rotatedAt.getTime() <= REFRESH_GRACE_MS;
+      const isPreviousVersion =
+        payload.tokenVersion === session.tokenVersion - 1 &&
+        session.previousRefreshTokenHash !== null;
+      const isLostReply =
+        withinGrace &&
+        isPreviousVersion &&
+        (await this.passwordService.verify(session.previousRefreshTokenHash!, refreshToken));
+
+      if (!isLostReply) {
+        await this.sessionsService.revokeSession(session.id);
+        this.logger.error({
+          event: 'auth.refresh.replay_attack',
+          sessionId: session.id,
+          userId: session.userId,
+        });
+        this.auditService.emit({
+          type: 'auth.security.token_replay_detected',
+          userId: session.userId,
+          sessionId: session.id,
+          severity: 'error',
+        });
+        throw new UnauthorizedException(
+          'Your session was closed because an old refresh token was reused. Please log in again.',
+        );
+      }
+
+      this.logger.info({
+        event: 'auth.refresh.lost_reply_grace',
         sessionId: session.id,
         userId: session.userId,
       });
-      this.auditService.emit({
-        type: 'auth.security.token_replay_detected',
-        userId: session.userId,
-        sessionId: session.id,
-        severity: 'error',
-      });
-      throw new UnauthorizedException('Refresh token expired');
-    }
-
-    const validRefreshToken = await this.passwordService.verify(
-      session.refreshTokenHash,
-      refreshToken,
-    );
-    if (!validRefreshToken) {
-      throw new UnauthorizedException('Invalid refresh token');
     }
 
     // Re-validate the branch assignment on every refresh so a reassignment
@@ -294,7 +328,11 @@ export class AuthService {
     });
 
     const newRefreshTokenHash = await this.passwordService.hashRefreshToken(newRefreshToken);
-    await this.sessionsService.rotateRefreshToken(session.id, newRefreshTokenHash);
+    await this.sessionsService.rotateRefreshToken(
+      session.id,
+      newRefreshTokenHash,
+      session.refreshTokenHash,
+    );
 
     return { accessToken: newAccessToken, refreshToken: newRefreshToken };
   }

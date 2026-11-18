@@ -68,8 +68,11 @@ export class TokenService {
         token,
         options,
       );
-    } catch {
-      throw new UnauthorizedException('Invalid or expired refresh token');
+    } catch (err: any) {
+      if (err?.name === 'TokenExpiredError') {
+        throw new UnauthorizedException('Your login has expired. Please log in again.');
+      }
+      throw new UnauthorizedException('Refresh token is invalid. Please log in again.');
     }
   }
 }

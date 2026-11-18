@@ -37,11 +37,17 @@ export class SessionsService {
     });
   }
 
-  async rotateRefreshToken(sessionId: string, refreshTokenHash: string) {
+  async rotateRefreshToken(
+    sessionId: string,
+    refreshTokenHash: string,
+    previousRefreshTokenHash: string,
+  ) {
     return this.prisma.session.update({
       where: { id: sessionId },
       data: {
         refreshTokenHash,
+        previousRefreshTokenHash,
+        rotatedAt: new Date(),
         tokenVersion: { increment: 1 },
       },
     });

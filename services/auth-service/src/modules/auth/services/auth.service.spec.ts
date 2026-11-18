@@ -215,16 +215,22 @@ describe('AuthService.refreshToken — replay detection', () => {
     branchId: 'boutique',
     tokenVersion: 3,
     refreshTokenHash: 'stored-hash',
+    previousRefreshTokenHash: null,
+    rotatedAt: null,
     revokedAt: null,
     ...over,
   });
 
-  it('rejects an old refresh token whose version is behind the session', async () => {
+  it('revokes the session when an old refresh token is replayed', async () => {
     const { svc, tokens, sessions, passwords, audit } = build();
-    tokens.verifyRefreshToken.mockResolvedValue(payload(2)); // session is at 3
+    tokens.verifyRefreshToken.mockResolvedValue(payload(1)); // session is at 3
     sessions.findSessionById.mockResolvedValue(liveSession());
 
-    await expect(svc.refreshToken('old-token')).rejects.toThrow('Refresh token expired');
+    await expect(svc.refreshToken('old-token')).rejects.toThrow(
+      'Your session was closed because an old refresh token was reused. Please log in again.',
+    );
+    // the stolen session is closed, not just this one request
+    expect(sessions.revokeSession).toHaveBeenCalledWith('sess-1');
 
     // the replay is recorded as a security event
     expect(audit.emit).toHaveBeenCalledWith(
@@ -252,7 +258,7 @@ describe('AuthService.refreshToken — replay detection', () => {
     expect(tokens.generateRefreshToken).toHaveBeenCalledWith(
       expect.objectContaining({ tokenVersion: 4 }),
     );
-    expect(sessions.rotateRefreshToken).toHaveBeenCalledWith('sess-1', 'hash');
+    expect(sessions.rotateRefreshToken).toHaveBeenCalledWith('sess-1', 'hash', 'stored-hash');
   });
 
   it('rejects a current-version token whose hash does not match the session', async () => {
@@ -261,7 +267,9 @@ describe('AuthService.refreshToken — replay detection', () => {
     sessions.findSessionById.mockResolvedValue(liveSession());
     passwords.verify.mockResolvedValue(false);
 
-    await expect(svc.refreshToken('forged-token')).rejects.toThrow('Invalid refresh token');
+    await expect(svc.refreshToken('forged-token')).rejects.toThrow(
+      'Refresh token is invalid. Please log in again.',
+    );
     expect(sessions.rotateRefreshToken).not.toHaveBeenCalled();
   });
 
@@ -270,15 +278,90 @@ describe('AuthService.refreshToken — replay detection', () => {
     tokens.verifyRefreshToken.mockResolvedValue(payload(3));
     sessions.findSessionById.mockResolvedValue(liveSession({ revokedAt: new Date() }));
 
-    await expect(svc.refreshToken('token')).rejects.toThrow('Invalid or revoked session');
+    await expect(svc.refreshToken('token')).rejects.toThrow(
+      'This session was logged out. Please log in again.',
+    );
   });
 
-  it('rejects an unknown session', async () => {
+  it('rejects an unknown session with an accurate message', async () => {
     const { svc, tokens, sessions } = build();
     tokens.verifyRefreshToken.mockResolvedValue(payload(3));
     sessions.findSessionById.mockResolvedValue(null);
 
-    await expect(svc.refreshToken('token')).rejects.toThrow('Invalid or revoked session');
+    await expect(svc.refreshToken('token')).rejects.toThrow(
+      'Session not found. Please log in again.',
+    );
+  });
+
+  describe('lost-reply grace window (30 seconds)', () => {
+    const rotatedSession = (secondsAgo: number) =>
+      liveSession({
+        tokenVersion: 4, // rotated once from version 3
+        refreshTokenHash: 'current-hash',
+        previousRefreshTokenHash: 'lost-hash',
+        rotatedAt: new Date(Date.now() - secondsAgo * 1000),
+      });
+
+    it('accepts the rotated-out token within the window and issues a fresh pair', async () => {
+      const { svc, tokens, sessions, passwords, audit } = build();
+      tokens.verifyRefreshToken.mockResolvedValue(payload(3)); // the lost one
+      sessions.findSessionById.mockResolvedValue(rotatedSession(5));
+      passwords.verify.mockResolvedValue(true); // matches previous hash
+
+      const result = await svc.refreshToken('lost-token');
+
+      expect(result).toEqual({ accessToken: 'access', refreshToken: 'refresh' });
+      expect(passwords.verify).toHaveBeenCalledWith('lost-hash', 'lost-token');
+      expect(sessions.revokeSession).not.toHaveBeenCalled();
+      expect(audit.emit).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'auth.security.token_replay_detected' }),
+      );
+      // new token is version 5, and the lost-reply token is kept as previous
+      expect(tokens.generateRefreshToken).toHaveBeenCalledWith(
+        expect.objectContaining({ tokenVersion: 5 }),
+      );
+      expect(sessions.rotateRefreshToken).toHaveBeenCalledWith('sess-1', 'hash', 'current-hash');
+    });
+
+    it('treats the rotated-out token after the window as a replay', async () => {
+      const { svc, tokens, sessions, passwords } = build();
+      tokens.verifyRefreshToken.mockResolvedValue(payload(3));
+      sessions.findSessionById.mockResolvedValue(rotatedSession(31));
+      passwords.verify.mockResolvedValue(true);
+
+      await expect(svc.refreshToken('late-token')).rejects.toThrow(/reused/);
+      expect(sessions.revokeSession).toHaveBeenCalledWith('sess-1');
+      expect(sessions.rotateRefreshToken).not.toHaveBeenCalled();
+    });
+
+    it('treats a token two versions behind as a replay even inside the window', async () => {
+      const { svc, tokens, sessions, passwords } = build();
+      tokens.verifyRefreshToken.mockResolvedValue(payload(2));
+      sessions.findSessionById.mockResolvedValue(rotatedSession(5));
+      passwords.verify.mockResolvedValue(true);
+
+      await expect(svc.refreshToken('older-token')).rejects.toThrow(/reused/);
+      expect(sessions.revokeSession).toHaveBeenCalledWith('sess-1');
+    });
+
+    it('treats a previous-version token with the wrong hash as a replay', async () => {
+      const { svc, tokens, sessions, passwords } = build();
+      tokens.verifyRefreshToken.mockResolvedValue(payload(3));
+      sessions.findSessionById.mockResolvedValue(rotatedSession(5));
+      passwords.verify.mockResolvedValue(false);
+
+      await expect(svc.refreshToken('forged-token')).rejects.toThrow(/reused/);
+      expect(sessions.revokeSession).toHaveBeenCalledWith('sess-1');
+    });
+
+    it('treats any old token as a replay when there is no rotation on record', async () => {
+      const { svc, tokens, sessions } = build();
+      tokens.verifyRefreshToken.mockResolvedValue(payload(2));
+      sessions.findSessionById.mockResolvedValue(liveSession()); // rotatedAt null
+
+      await expect(svc.refreshToken('token')).rejects.toThrow(/reused/);
+      expect(sessions.revokeSession).toHaveBeenCalledWith('sess-1');
+    });
   });
 
   it('revokes the session when the branch assignment has gone', async () => {
