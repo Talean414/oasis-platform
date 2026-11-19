@@ -54,6 +54,8 @@ export function CashTenderPanel({ orderId }: Props) {
 
   const balanceDue = order ? Number(order.balanceDue) : null;
   const fullyPaid = balanceDue !== null && balanceDue <= 0;
+  // COMPLETED is set only after the stock has moved.
+  const complete = order?.status === 'COMPLETED';
 
   function fill(value: string) {
     setAmount(value);
@@ -122,6 +124,12 @@ export function CashTenderPanel({ orderId }: Props) {
         </Text>
       </View>
 
+      {complete && (
+        <View style={styles.completeBox}>
+          <Text style={styles.completeText}>✓ Sale complete</Text>
+        </View>
+      )}
+
       {lastChange !== null && Number(lastChange) > 0 && (
         <View style={styles.changeBox}>
           <Text style={styles.changeLabel}>Change due to customer</Text>
@@ -170,7 +178,9 @@ export function CashTenderPanel({ orderId }: Props) {
         </>
       )}
 
-      {fullyPaid && <Text style={styles.hint}>Waiting for admin approval.</Text>}
+      {fullyPaid && !complete && (
+        <Text style={styles.hint}>Paid in full. An admin is checking this sale.</Text>
+      )}
     </View>
   );
 }
@@ -246,5 +256,14 @@ const styles = StyleSheet.create({
   secondaryBtn: { alignSelf: 'flex-start', paddingVertical: spacing.xs },
   secondaryBtnText: { color: colors.green, fontSize: fontSize.body, fontWeight: '600' },
   disabled: { opacity: 0.7 },
+  completeBox: {
+    backgroundColor: colors.greenDim,
+    borderWidth: 1,
+    borderColor: colors.greenBorder,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    alignItems: 'center',
+  },
+  completeText: { color: colors.green, fontSize: fontSize.bodyLg, fontWeight: '800' },
   hint: { color: colors.textDim, fontSize: fontSize.caption, fontStyle: 'italic' },
 });

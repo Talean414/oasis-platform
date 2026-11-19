@@ -39,3 +39,6 @@ export function transitionRefusedMessage(from: OrderStatus, to: OrderStatus): st
 
 /** Approval reason written when a till completes a sale on full payment. The audit uses it to tell automatic completions from manual approvals. */
 export const SALE_COMPLETED_REASON = 'Sale completed on full payment at the till';
+
+/** Approval-trail reason when stock has moved and the sale is complete. */
+export const SALE_COMPLETE_REASON = 'Stock moved; sale complete';

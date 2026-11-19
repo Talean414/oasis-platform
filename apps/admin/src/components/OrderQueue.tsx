@@ -37,6 +37,7 @@ interface Props {
 const FILTERS = [
   'PENDING',
   'APPROVED',
+  'COMPLETED',
   'REJECTED',
   'ON_HOLD',
   'ALL',
@@ -60,6 +61,13 @@ const STATUS_CONFIG: Record<
 
   APPROVED: {
     label: 'Approved',
+    color: '#22c55e',
+    bg: '#14532d',
+    border: '#166534',
+  },
+
+  COMPLETED: {
+    label: 'Complete',
     color: '#22c55e',
     bg: '#14532d',
     border: '#166534',

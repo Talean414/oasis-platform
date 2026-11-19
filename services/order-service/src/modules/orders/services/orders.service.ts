@@ -20,7 +20,7 @@ import {
   parseKesToCents,
 } from '../../../common/cash-tender';
 import { canActOnOrderBranch, paidCents } from '../../../common/order-payments';
-import { SALE_COMPLETED_REASON } from '../../../common/order-status';
+import { SALE_COMPLETE_REASON, SALE_COMPLETED_REASON } from '../../../common/order-status';
 import { toCents } from '../../../common/order-totals';
 import { DEFAULT_VAT_RATE_PERCENT, vatFromInclusiveCents } from '../../../common/vat';
 import { buildReceipt, receiptBusinessFromEnv } from '../../../common/receipt';
@@ -432,13 +432,19 @@ export class OrdersService {
       }
     }
 
+    // Stock has moved, so the sale is complete. The completion is its own
+    // guarded write. If it fails after stock moved, the sale stays APPROVED and
+    // is logged for review; the money and the stock are already right.
+    const saleComplete = outcome.finalised ? await this.markSaleComplete(orderId, dto.recordedBy) : false;
+
     if (outcome.finalised) {
       // Fire-and-forget, like the approval path. Screens refresh from the
       // realtime event, and a missed event is not a money problem.
+      const status = saleComplete ? OrderStatus.COMPLETED : OrderStatus.APPROVED;
       this.realtimeClientService
-        .emitOrderStatusUpdate(outcome.branchId, OrderStatus.APPROVED as any, {
+        .emitOrderStatusUpdate(outcome.branchId, status as any, {
           orderId,
-          status: OrderStatus.APPROVED,
+          status,
           total: outcome.order.total,
         })
         .catch((err: unknown) =>
@@ -452,8 +458,41 @@ export class OrdersService {
     return {
       payment: outcome.payment,
       change: outcome.change,
-      order: outcome.order,
+      order: {
+        ...outcome.order,
+        status: saleComplete ? OrderStatus.COMPLETED : outcome.order.status,
+      },
     };
+  }
+
+  /**
+   * APPROVED → COMPLETED once stock has moved. Guarded on APPROVED, so a retry
+   * cannot complete a sale twice. Returns false (and logs) if the write fails.
+   */
+  private async markSaleComplete(orderId: string, completedBy: string): Promise<boolean> {
+    try {
+      const claim = await this.prisma.order.updateMany({
+        where: { id: orderId, status: OrderStatus.APPROVED },
+        data: { status: OrderStatus.COMPLETED },
+      });
+      if (claim.count !== 1) return false;
+      await this.prisma.orderApproval.create({
+        data: {
+          orderId,
+          approvedBy: completedBy,
+          previousStatus: OrderStatus.APPROVED,
+          newStatus: OrderStatus.COMPLETED,
+          reason: SALE_COMPLETE_REASON,
+        },
+      });
+      return true;
+    } catch (err) {
+      this.logger.error(
+        { event: 'order.sale_complete_failed', orderId, error: (err as Error)?.message },
+        'Stock moved but the sale could not be marked complete; it stays APPROVED for review',
+      );
+      return false;
+    }
   }
 
   // ─── Audit (admin, by exception) ───────────────────────────────────────────

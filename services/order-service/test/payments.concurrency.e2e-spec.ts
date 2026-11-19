@@ -113,10 +113,10 @@ describe('Cash payments and approval gate (real Postgres)', () => {
     expect(second.change).toBe('1300.00');
     expect(second.order.balanceDue).toBe('0.00');
 
-    // Clearing the balance completes the sale at the till. No admin step.
-    expect(second.order.status).toBe(OrderStatus.APPROVED);
+    // Clearing the balance completes the sale at the till, once stock has moved. No admin step.
+    expect(second.order.status).toBe(OrderStatus.COMPLETED);
     expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
-      OrderStatus.APPROVED,
+      OrderStatus.COMPLETED,
     );
   });
 
@@ -153,7 +153,8 @@ describe('Cash payments and approval gate (real Postgres)', () => {
       // Approved means paid in full. Otherwise the final payment either landed
       // (2200, and approval was refused as an order that's now paid, or it ran
       // first and was refused as unpaid) or it was refused (1000).
-      if (final.status === OrderStatus.APPROVED) {
+      // A completed sale is one that was paid in full and whose stock moved.
+      if (final.status === OrderStatus.APPROVED || final.status === OrderStatus.COMPLETED) {
         expect(paid).toBe(2200);
       } else {
         expect(final.status).toBe(OrderStatus.PENDING);
@@ -241,7 +242,7 @@ describe('Cash payments and approval gate (real Postgres)', () => {
 
     await orders.recordCashPayment(row.id, cash('2500'));
     const receipt = await orders.getReceipt(row.id, scope);
-    expect(receipt.totals).toEqual({ vatRate: '16.00', net: '1896.55', vat: '303.45', total: '2200.00' });
+    expect(receipt.totals).toEqual({ vatRate: '16.00', net: '1896.55', vat: '303.45', discount: '0.00', total: '2200.00' });
     expect(receipt.payments[0]).toMatchObject({ tendered: '2500.00', applied: '2200.00', change: '300.00' });
 
     // Another branch's admin gets the same answer as for a missing order.
