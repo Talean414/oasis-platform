@@ -119,7 +119,6 @@ export function CalculatorScreen({ navigation }: Props) {
   // and repeating per size.
   const [staged, setStaged] = useState<ProductResult | null>(null);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
-  const [customPrice, setCustomPrice] = useState('');
   // Advisory stock dots — refetched fresh each time a product is staged
   // (not polled) since real enforcement stays server-side at order time.
   const [stockByVariant, setStockByVariant] = useState<Record<string, StockLevel>>({});
@@ -135,7 +134,6 @@ export function CalculatorScreen({ navigation }: Props) {
   // Cart
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editQty, setEditQty] = useState('');
-  const [editPrice, setEditPrice] = useState('');
 
   // Submission
   const [submitting, setSubmitting] = useState(false);
@@ -256,7 +254,6 @@ export function CalculatorScreen({ navigation }: Props) {
     setResults([]);
     setQuery(product.name);
     setQuantities({});
-    setCustomPrice('');
     setStaged(product);
     setStockByVariant({});
 
@@ -283,7 +280,7 @@ export function CalculatorScreen({ navigation }: Props) {
 
   function resetForm() {
     setQuery(''); setResults([]); setStaged(null);
-    setQuantities({}); setCustomPrice('');
+    setQuantities({});
   }
 
   // ── Add batch to cart ────────────────────────────────────────────────────────
@@ -296,8 +293,10 @@ export function CalculatorScreen({ navigation }: Props) {
       showAlert('Enter quantities', 'Enter a quantity for at least one size.');
       return;
     }
-    if (mode === 'RETAIL' && !customPrice) {
-      showAlert('Price required', 'Enter a retail price before adding.');
+    // Retail is always the list price. A different price is a discount,
+    // entered in the discount panel after the sale is sent.
+    if (mode === 'RETAIL' && entries.some((e) => !(Number(e.variant.retailPrice) > 0))) {
+      showAlert('No retail price', 'A size in this batch has no retail price set. Ask a branch admin to set it.');
       return;
     }
 
@@ -307,7 +306,7 @@ export function CalculatorScreen({ navigation }: Props) {
     setCart((prev) => {
       const next = [...prev];
       for (const { variant, qty } of entries) {
-        const price = mode === 'WHOLESALE' ? Number(variant.wholesalePrice) : parseFloat(customPrice);
+        const price = mode === 'WHOLESALE' ? Number(variant.wholesalePrice) : Number(variant.retailPrice);
         const existingIndex = next.findIndex(
           (c) => c.product.id === product.id && c.variant.id === variant.id,
         );
@@ -337,7 +336,6 @@ export function CalculatorScreen({ navigation }: Props) {
   function handleOpenEdit(item: CartItem) {
     setEditingId(item.id);
     setEditQty(String(item.quantity));
-    setEditPrice(mode === 'RETAIL' ? String(item.selectedPrice) : '');
   }
 
   function handleSaveEdit(itemId: string) {
@@ -347,14 +345,13 @@ export function CalculatorScreen({ navigation }: Props) {
     setCart((prev) =>
       prev.map((item) => {
         if (item.id !== itemId) return item;
-        const newPrice = mode === 'RETAIL' && editPrice ? parseFloat(editPrice) : item.selectedPrice;
-        return { ...item, quantity: qty, selectedPrice: newPrice, total: qty * newPrice };
+        return { ...item, quantity: qty, total: qty * item.selectedPrice };
       }),
     );
     setEditingId(null);
   }
 
-  function handleCancelEdit() { setEditingId(null); setEditQty(''); setEditPrice(''); }
+  function handleCancelEdit() { setEditingId(null); setEditQty(''); }
   function handleRemoveItem(id: string) {
     if (editingId === id) setEditingId(null);
     setCart((prev) => prev.filter((c) => c.id !== id));
@@ -536,7 +533,7 @@ export function CalculatorScreen({ navigation }: Props) {
   const batchPairs = batchEntries.reduce((sum, e) => sum + e.qty, 0);
   const batchTotal = staged
     ? batchEntries.reduce((sum, e) => {
-        const price = mode === 'WHOLESALE' ? Number(e.variant.wholesalePrice) : (parseFloat(customPrice) || 0);
+        const price = mode === 'WHOLESALE' ? Number(e.variant.wholesalePrice) : Number(e.variant.retailPrice) || 0;
         return sum + e.qty * price;
       }, 0)
     : 0;
@@ -667,15 +664,6 @@ export function CalculatorScreen({ navigation }: Props) {
               </Text>
             </View>
 
-            {mode === 'RETAIL' && (
-              <Input
-                placeholder="Retail price per pair (KES)"
-                keyboardType="numeric"
-                value={customPrice}
-                onChangeText={setCustomPrice}
-              />
-            )}
-
             {mode === 'WHOLESALE' && staged.pairingRuleApplies && (
               <Text style={styles.pairingHint}>
                 Enter mirror sizes together (e.g. 36 &amp; 41) to satisfy the pairing rule.
@@ -708,13 +696,11 @@ export function CalculatorScreen({ navigation }: Props) {
             pairingWarnings={pairingWarnings}
             editingId={editingId}
             editQty={editQty}
-            editPrice={editPrice}
             onOpenEdit={handleOpenEdit}
             onCancelEdit={handleCancelEdit}
             onSaveEdit={handleSaveEdit}
             onRemoveItem={handleRemoveItem}
             onEditQtyChange={setEditQty}
-            onEditPriceChange={setEditPrice}
           />
         )}
 

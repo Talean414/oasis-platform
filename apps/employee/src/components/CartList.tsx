@@ -16,13 +16,11 @@ interface CartListProps {
   readOnly?: boolean;
   editingId?: string | null;
   editQty?: string;
-  editPrice?: string;
   onOpenEdit?: (item: CartItem) => void;
   onCancelEdit?: () => void;
   onSaveEdit?: (itemId: string) => void;
   onRemoveItem?: (id: string) => void;
   onEditQtyChange?: (value: string) => void;
-  onEditPriceChange?: (value: string) => void;
 }
 
 interface ProductGroup {
@@ -77,13 +75,11 @@ export function CartList({
   readOnly = false,
   editingId = null,
   editQty = '',
-  editPrice = '',
   onOpenEdit,
   onCancelEdit,
   onSaveEdit,
   onRemoveItem,
   onEditQtyChange,
-  onEditPriceChange,
 }: CartListProps) {
   const groups = groupCart(cart);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -160,8 +156,7 @@ export function CartList({
                 {group.items.map((item, index) => {
                   const isEditing = editingId === item.id;
                   const editedQty = parseInt(editQty, 10) || 0;
-                  const editedPrice = mode === 'RETAIL' && editPrice ? parseFloat(editPrice) : item.selectedPrice;
-                  const editedTotal = editedQty * editedPrice;
+                  const editedTotal = editedQty * item.selectedPrice;
 
                   return (
                     <View key={item.id} style={[styles.cartRow, isEditing && styles.cartRowEditing]}>
@@ -205,20 +200,6 @@ export function CartList({
                         <View style={styles.editPanel}>
                           <View style={styles.editPanelDivider} />
                           <Text style={styles.editPanelTitle}>Edit item</Text>
-                          {mode === 'RETAIL' && (
-                            <View style={styles.editField}>
-                              <Text style={styles.editFieldLabel}>
-                                Price · wholesale KES {item.wholesalePrice.toLocaleString()}
-                              </Text>
-                              <Input
-                                keyboardType="numeric"
-                                value={editPrice}
-                                onChangeText={onEditPriceChange}
-                                placeholder="Retail price"
-                                selectTextOnFocus
-                              />
-                            </View>
-                          )}
                           <View style={styles.editField}>
                             <Text style={styles.editFieldLabel}>Quantity</Text>
                             <Input
