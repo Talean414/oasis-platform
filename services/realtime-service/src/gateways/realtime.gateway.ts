@@ -49,8 +49,9 @@ interface AccessTokenPayload {
 export class RealtimeGateway
   implements OnGatewayConnection, OnGatewayDisconnect
 {
+  // Set by Nest when the gateway is initialised.
   @WebSocketServer()
-  server: Server;
+  server!: Server;
 
   constructor(
     @Inject(forwardRef(() => RealtimeService))
