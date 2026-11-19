@@ -55,6 +55,14 @@ export function discountCents(kind: DiscountKindT, value: string, basisCents: nu
   return cents;
 }
 
+/** Hard ceiling: no discount may take more than this share of what it applies to. */
+export const MAX_DISCOUNT_PERCENT = 70;
+
+/** True when the discount is at most MAX_DISCOUNT_PERCENT of its basis. */
+export function withinCeiling(discountCents: number, basisCents: number): boolean {
+  return discountCents * 100 <= MAX_DISCOUNT_PERCENT * basisCents;
+}
+
 export interface Threshold {
   maxPercentBp: number;
   maxAmountCents: number;

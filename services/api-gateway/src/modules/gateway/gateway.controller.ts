@@ -34,6 +34,29 @@ interface AuthUser {
   sessionId: string;
 }
 
+/**
+ * Employees (cashiers) never see that a discount was reviewed, who reviewed it
+ * or what they said. Strips those fields from any discount in a payload.
+ */
+const REVIEW_FIELDS = ['reviewedBy', 'reviewedAt', 'reviewNote'] as const;
+
+function hideReviewFromCashier(discount: any) {
+  if (!discount || typeof discount !== 'object') return discount;
+  const copy = { ...discount };
+  for (const f of REVIEW_FIELDS) delete copy[f];
+  return copy;
+}
+
+function forCashier(payload: any, role: string | undefined) {
+  if (role !== 'EMPLOYEE' || !payload) return payload;
+  if (Array.isArray(payload)) return payload.map(hideReviewFromCashier);
+  if (Array.isArray(payload.discounts)) {
+    return { ...payload, discounts: payload.discounts.map(hideReviewFromCashier) };
+  }
+  if (payload.discount) return { ...payload, discount: hideReviewFromCashier(payload.discount) };
+  return payload;
+}
+
 @Controller()
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class GatewayController {
@@ -271,10 +294,13 @@ export class GatewayController {
   @Get('orders/:orderId')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async getOrder(@Param('orderId') orderId: string, @CurrentUser() user: AuthUser) {
-    return this.ordersProxy.getOrder(orderId, {
-      requestingUserBranchId: user.branchId,
-      requestingUserRole: user.role,
-    });
+    return forCashier(
+      await this.ordersProxy.getOrder(orderId, {
+        requestingUserBranchId: user.branchId,
+        requestingUserRole: user.role,
+      }),
+      user.role,
+    );
   }
 
   // Takes a cash tender on an order. The cashier is taken from the JWT, not the
@@ -334,7 +360,7 @@ export class GatewayController {
     @CurrentUser() user: AuthUser,
     @Headers('authorization') authorization: string,
   ) {
-    return this.ordersProxy.requestDiscount(
+    const result = await this.ordersProxy.requestDiscount(
       orderId,
       {
         scope: body?.scope,
@@ -348,6 +374,7 @@ export class GatewayController {
       },
       { authorization },
     );
+    return forCashier(result, user.role);
   }
 
   @RequireFeature('pos.discounts')
@@ -355,10 +382,13 @@ export class GatewayController {
   @Get('orders/:orderId/discounts')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async listDiscounts(@Param('orderId') orderId: string, @CurrentUser() user: AuthUser) {
-    return this.ordersProxy.listDiscounts(orderId, {
-      requestingUserBranchId: user.branchId,
-      requestingUserRole: user.role,
-    });
+    return forCashier(
+      await this.ordersProxy.listDiscounts(orderId, {
+        requestingUserBranchId: user.branchId,
+        requestingUserRole: user.role,
+      }),
+      user.role,
+    );
   }
 
   // Discounts waiting for a decision. Super admin may pick a branch; everyone

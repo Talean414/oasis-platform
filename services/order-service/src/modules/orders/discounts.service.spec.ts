@@ -387,3 +387,40 @@ describe('DiscountsService — review-after branches', () => {
     );
   });
 });
+
+describe('DiscountsService — 70% hard maximum', () => {
+  it('refuses a single discount above 70%, even when the branch would allow it', async () => {
+    const { svc } = build({ threshold: { maxPercent: '70', maxAmount: '999999', reviewAfter: true } });
+    await expect(svc.requestDiscount('order-1', lineRequest({ value: '80' }))).rejects.toThrow(/cannot be more than 70%/);
+  });
+
+  it('allows exactly 70% on one line', async () => {
+    const { svc } = build({ threshold: { maxPercent: '70', maxAmount: '999999', reviewAfter: true } });
+    const res = await svc.requestDiscount('order-1', lineRequest({ value: '70' }));
+    expect(res.discount.status).toBe('APPROVED');
+  });
+
+  it('refuses a sale whose discounts together pass 70%, though each one alone is under it', async () => {
+    // 50% off the item (1240), then 45% of what remains (558): 1798 off a 2480 sale, over 70%.
+    const { svc } = build({
+      threshold: { maxPercent: '70', maxAmount: '999999', reviewAfter: true },
+      discounts: [
+        { id: 'd0', scope: 'LINE', orderItemId: 'item-1', kind: 'PERCENT', value: '50', status: 'APPROVED', amount: '1240.00', createdAt: new Date() },
+      ],
+    });
+    await expect(svc.requestDiscount('order-1', orderRequest({ value: '45' }))).rejects.toThrow(/in total/);
+  });
+
+  it('refuses a threshold above 70%', async () => {
+    const { svc } = build();
+    await expect(
+      svc.setThreshold('boutique', {
+        maxPercent: '80',
+        maxAmount: '500',
+        updatedBy: 'ba-1',
+        requestingUserRole: 'BRANCH_ADMIN',
+        requestingUserBranchId: 'boutique',
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+});

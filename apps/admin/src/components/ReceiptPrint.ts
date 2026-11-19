@@ -4,13 +4,14 @@
 
 export interface ReceiptData {
   receiptNo: string;
+  orderType?: 'RETAIL' | 'WHOLESALE';
   saleDate: string;
   cashier?: string | null;
   business: { name: string | null; kraPin: string | null; vatNumber: string | null; address: string | null; phone: string | null };
   businessDetailsComplete: boolean;
   missingBusinessDetails: string[];
   lines: { name: string; sku: string; size: string | null; quantity: number; unitPrice: string; lineTotal: string }[];
-  totals: { vatRate: string; net: string; vat: string; total: string };
+  totals: { vatRate: string; net: string; vat: string; discount?: string; total: string };
   payments: { method: string; tendered: string; applied: string; change: string; at: string }[];
 }
 
@@ -43,7 +44,31 @@ function when(iso: string): string {
  * The receipt as a standalone HTML page. `barcodeSvg` is the markup of the
  * receipt-number barcode (empty string leaves it out).
  */
+/**
+ * Two templates, one per kind of customer. They differ only in the returns
+ * block, which is the policy the shop enforces at the till.
+ */
+const RETAIL_POLICY = `
+  <div class="policy">
+    <div class="policy-head">NO REFUNDS</div>
+    <div>Goods may be returned or exchanged if defective or if the size does not fit.</div>
+    <div>Goods must come back in the same condition they left the shop, with this receipt.</div>
+  </div>`;
+
+const WHOLESALE_POLICY = `
+  <div class="policy">
+    <div class="policy-head">NO REFUNDS</div>
+    <div>Wholesale goods, once sold, cannot be returned or exchanged.</div>
+  </div>`;
+
+function templateFor(orderType: ReceiptData['orderType']) {
+  return orderType === 'WHOLESALE'
+    ? { title: 'WHOLESALE RECEIPT', policy: WHOLESALE_POLICY, footer: 'Thank you for your order.' }
+    : { title: 'RETAIL RECEIPT', policy: RETAIL_POLICY, footer: 'Thank you for shopping with us!' };
+}
+
 export function receiptHtml(r: ReceiptData, barcodeSvg = ''): string {
+  const tpl = templateFor(r.orderType);
   const b = r.business;
   const items = r.lines
     .map(
@@ -88,6 +113,9 @@ export function receiptHtml(r: ReceiptData, barcodeSvg = ''): string {
   .barcode svg { width: 100%; height: 42px; }
   .notice { border: 1px solid #000; padding: 4px; margin-top: 8px; font-size: 10px; text-align: center; }
   .thanks { font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 13px; margin-top: 6px; }
+  .kind { text-align: center; font-weight: 700; letter-spacing: 0.08em; margin-top: 4px; }
+  .policy { border: 2px solid #000; padding: 5px; margin-top: 8px; font-size: 10px; text-align: center; }
+  .policy-head { font-family: Arial, Helvetica, sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.06em; margin-bottom: 2px; }
 </style></head>
 <body>
   <div class="center shop">${esc(b.name ?? 'SHOP NAME NOT SET')}</div>
@@ -96,6 +124,7 @@ export function receiptHtml(r: ReceiptData, barcodeSvg = ''): string {
   <div class="center muted">KRA PIN: ${esc(b.kraPin ?? 'not set')}</div>
   <div class="center muted">VAT No: ${esc(b.vatNumber ?? 'not set')}</div>
 
+  <div class="kind">${tpl.title}</div>
   <div class="rule"></div>
   <div class="row"><span>Receipt</span><span>${esc(r.receiptNo)}</span></div>
   <div class="row"><span>Date</span><span>${esc(when(r.saleDate))}</span></div>
@@ -105,6 +134,7 @@ export function receiptHtml(r: ReceiptData, barcodeSvg = ''): string {
   ${items}
 
   <div class="rule"></div>
+  ${r.totals.discount && Number(r.totals.discount) > 0 ? `<div class="row"><span>Discount</span><span>-${money(r.totals.discount)}</span></div>` : ''}
   <div class="row total"><span>TOTAL</span><span>KES ${money(r.totals.total)}</span></div>
   <div class="row vat"><span>VAT ${esc(Number(r.totals.vatRate).toFixed(0))}% included</span><span>${money(r.totals.vat)}</span></div>
   <div class="row vat"><span>Net of VAT</span><span>${money(r.totals.net)}</span></div>
@@ -116,7 +146,8 @@ export function receiptHtml(r: ReceiptData, barcodeSvg = ''): string {
 
   <div class="rule"></div>
   <div class="center muted">All prices include VAT.</div>
-  <div class="center thanks">Thank you for shopping with us!</div>
+  ${tpl.policy}
+  <div class="center thanks">${tpl.footer}</div>
   ${missing}
   <script>window.onload = function () { window.print(); };</script>
 </body></html>`;

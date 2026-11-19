@@ -16,6 +16,7 @@ const order = {
   total: '2200.00',
   vatRate: '16',
   vatAmount: '303.45',
+  discountTotal: '0.00',
   createdAt: new Date('2026-11-16T10:00:00Z'),
   items: [
     { productName: 'TN 190', productSku: 'TN-190-42', size: '42', quantity: 2, selectedPrice: '1100.00', total: '2200.00' },
@@ -28,7 +29,7 @@ const order = {
 describe('buildReceipt', () => {
   it('shows the VAT inside the total, with net = total − VAT, to the cent', () => {
     const r = buildReceipt(order as any, business);
-    expect(r.totals).toEqual({ vatRate: '16.00', net: '1896.55', vat: '303.45', total: '2200.00' });
+    expect(r.totals).toEqual({ vatRate: '16.00', net: '1896.55', vat: '303.45', discount: '0.00', total: '2200.00' });
     expect(r.receiptNo).toBe('RCT-ABCDEF12');
     expect(r.businessDetailsComplete).toBe(true);
     expect(r.payments[0]).toMatchObject({ tendered: '2500.00', applied: '2200.00', change: '300.00' });

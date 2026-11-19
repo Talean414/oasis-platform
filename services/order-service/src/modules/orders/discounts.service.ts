@@ -14,8 +14,10 @@ import { centsToDecimal, toCents } from '../../common/order-totals';
 import { vatFromInclusiveCents } from '../../common/vat';
 import {
   computeDiscounts,
+  MAX_DISCOUNT_PERCENT,
   discountCents,
   percentToBasisPoints,
+  withinCeiling,
   withinThreshold,
 } from '../../common/discounts';
 import { DecideDiscountDto, RequestDiscountDto, ReviewDiscountDto, SetThresholdDto } from './dto/discount.dto';
@@ -109,6 +111,25 @@ export class DiscountsService {
         }
         const discount = discountCents(dto.kind, dto.value, basisCents);
         if (discount <= 0) throw new Error('This discount comes to nothing on what it applies to.');
+        if (!withinCeiling(discount, basisCents)) {
+          throw new Error(`A discount cannot be more than ${MAX_DISCOUNT_PERCENT}% of the price it applies to.`);
+        }
+        // The whole sale is capped too: a line discount and a sale discount must not stack past the ceiling.
+        const requested = {
+          id: 'requested',
+          scope: dto.scope,
+          orderItemId: dto.scope === 'LINE' ? dto.orderItemId ?? null : null,
+          kind: dto.kind,
+          value: dto.value,
+          createdAt: new Date(),
+        };
+        const sale = computeDiscounts(
+          order.items.map((i) => ({ id: i.id, lineCents: toCents(i.total.toString()) })),
+          [...approvedRequests(order.discounts), requested],
+        );
+        if (!withinCeiling(sale.totalDiscountCents, toCents(order.subtotal.toString()))) {
+          throw new Error(`Discounts on a sale cannot be more than ${MAX_DISCOUNT_PERCENT}% of its price in total.`);
+        }
         return { basis: basisCents, cents: discount };
       });
 
@@ -135,7 +156,7 @@ export class DiscountsService {
           decisionNote: inside
             ? 'Within the branch discount threshold'
             : threshold.reviewAfter
-              ? 'Applied at once. A manager reviews it afterwards.'
+              ? 'Applied at once.'
               : null,
         },
       });
@@ -408,7 +429,9 @@ function parseLimitPercent(value: string): number {
     throw new Error(`Maximum percent must be a number with up to 2 decimals, got "${value}"`);
   }
   const n = Number(value);
-  if (n > 100) throw new Error('Maximum percent cannot be more than 100');
+  if (n > MAX_DISCOUNT_PERCENT) {
+    throw new Error(`Maximum percent cannot be more than ${MAX_DISCOUNT_PERCENT}%, the hard ceiling on any discount`);
+  }
   return Math.round(n * 100);
 }
 

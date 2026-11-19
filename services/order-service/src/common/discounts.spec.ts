@@ -1,3 +1,4 @@
+import { withinCeiling } from './discounts';
 import {
   amountToCents,
   computeDiscounts,
@@ -90,5 +91,14 @@ describe('computeDiscounts', () => {
         { id: 'x', scope: 'LINE', orderItemId: 'zzz', kind: 'PERCENT', value: '5', createdAt: at(1) },
       ]),
     ).toThrow('not on this sale');
+  });
+});
+
+describe('withinCeiling (70% hard maximum)', () => {
+  it('allows exactly 70% of the basis', () => {
+    expect(withinCeiling(7000, 10000)).toBe(true);
+  });
+  it('refuses one cent over 70%', () => {
+    expect(withinCeiling(7001, 10000)).toBe(false);
   });
 });

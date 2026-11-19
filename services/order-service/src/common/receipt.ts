@@ -30,6 +30,7 @@ interface ReceiptOrder {
   orderType: string;
   status: string;
   total: { toString(): string };
+  discountTotal: { toString(): string };
   vatRate: { toString(): string };
   vatAmount: { toString(): string };
   createdAt: Date;
@@ -88,6 +89,7 @@ export function buildReceipt(order: ReceiptOrder, business: ReceiptBusiness) {
       vatRate: Number(order.vatRate.toString()).toFixed(2),
       net: centsToDecimal(netCents),
       vat: centsToDecimal(vatCents),
+      discount: centsToDecimal(toCents(order.discountTotal.toString())),
       total: centsToDecimal(totalCents),
     },
     payments: order.payments.map((p) => ({
