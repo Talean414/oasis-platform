@@ -22,6 +22,8 @@ import {
 import { canActOnOrderBranch, paidCents } from '../../../common/order-payments';
 import { SALE_COMPLETED_REASON } from '../../../common/order-status';
 import { toCents } from '../../../common/order-totals';
+import { DEFAULT_VAT_RATE_PERCENT, vatFromInclusiveCents } from '../../../common/vat';
+import { buildReceipt, receiptBusinessFromEnv } from '../../../common/receipt';
 import {
   centsToDecimal,
   lineTotalCents,
@@ -186,6 +188,9 @@ export class OrdersService {
           orderType: dto.orderType,
           subtotal,
           total: subtotal,
+          // Prices are VAT-inclusive: VAT is extracted from the total, not added.
+          vatRate: DEFAULT_VAT_RATE_PERCENT,
+          vatAmount: centsToDecimal(vatFromInclusiveCents(subtotalInCents, DEFAULT_VAT_RATE_PERCENT)),
           status: OrderStatus.PENDING,
           reservationReference: JSON.stringify(reservationIds),
           notes: dto.notes,
@@ -553,6 +558,29 @@ export class OrdersService {
       exceptions,
       truncated: events.length >= EVENT_LIMIT,
     };
+  }
+
+  /** Receipt for a complete sale. Same branch scope as getOrder. */
+  async getReceipt(
+    orderId: string,
+    scope: { requestingUserRole?: string; requestingUserBranchId?: string },
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true, payments: true },
+    });
+    if (
+      !order ||
+      !canActOnOrderBranch(order.branchId, scope.requestingUserRole, scope.requestingUserBranchId)
+    ) {
+      throw new NotFoundException(`Order ${orderId} not found`);
+    }
+    if (order.status !== OrderStatus.APPROVED && order.status !== OrderStatus.COMPLETED) {
+      throw new ConflictException(
+        `A receipt is issued once a sale is complete. This order is ${order.status}.`,
+      );
+    }
+    return buildReceipt(order, receiptBusinessFromEnv());
   }
 
   /** One order with its items and payments. Callers outside the order's branch get a 404. */

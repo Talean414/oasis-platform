@@ -55,6 +55,16 @@ export class OrdersController {
     });
   }
 
+  // Receipt for a complete sale: lines, VAT inside the total, payments, change.
+  @Get(':orderId/receipt')
+  async getReceipt(
+    @Param('orderId') orderId: string,
+    @Query('requestingUserRole') requestingUserRole?: string,
+    @Query('requestingUserBranchId') requestingUserBranchId?: string,
+  ) {
+    return this.ordersService.getReceipt(orderId, { requestingUserRole, requestingUserBranchId });
+  }
+
   // One order with its items, payments, amount paid and balance due.
   @Get(':orderId')
   async getOrder(

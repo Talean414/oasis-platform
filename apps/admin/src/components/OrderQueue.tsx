@@ -6,6 +6,10 @@ import { useState } from 'react';
 import { Order } from '../types';
 
 import styles from './OrderQueue.module.css';
+import { toast } from '../store/toast.store';
+import { useFeaturesStore } from '../store/features.store';
+import { fetchReceipt } from '../services/api';
+import { printReceipt } from './ReceiptPrint';
 
 interface Props {
   orders: Order[];
@@ -100,6 +104,8 @@ export function OrderQueue({
   const [rejectReason, setRejectReason] =
     useState('');
 
+  const showReceipts = useFeaturesStore((st) => st.isOn('pos.receipts'));
+  const [printing, setPrinting] = useState<string | null>(null);
   const [showRejectInput, setShowRejectInput] =
     useState<string | null>(null);
 
@@ -413,11 +419,38 @@ export function OrderQueue({
                     {isPending && (
                       <div className={styles.paymentLine}>
                         <span>Paid KES {Number(order.amountPaid ?? 0).toLocaleString('en-KE', { minimumFractionDigits: 2 })}</span>
+                        {showReceipts && order.vatAmount !== undefined && (
+                          <span>Incl. VAT KES {Number(order.vatAmount).toLocaleString('en-KE', { minimumFractionDigits: 2 })}</span>
+                        )}
                         <span className={awaitingPayment ? styles.balanceOpen : styles.balanceClear}>
                           {awaitingPayment
                             ? `Balance due KES ${balanceDue.toLocaleString('en-KE', { minimumFractionDigits: 2 })}`
                             : 'Paid in full'}
                         </span>
+                      </div>
+                    )}
+
+                    {showReceipts && order.status === 'APPROVED' && (
+                      <div className={styles.actions}>
+                        <button
+                          className={styles.holdBtn}
+                          disabled={printing === order.id}
+                          onClick={async () => {
+                            setPrinting(order.id);
+                            try {
+                              const receipt = await fetchReceipt(order.id);
+                              if (!printReceipt(receipt)) {
+                                toast.error('Allow pop-ups for this site to print the receipt.');
+                              }
+                            } catch (err: any) {
+                              toast.error(err?.response?.data?.message ?? 'Could not load the receipt.');
+                            } finally {
+                              setPrinting(null);
+                            }
+                          }}
+                        >
+                          {printing === order.id ? 'Preparing…' : '🖨 Print receipt'}
+                        </button>
                       </div>
                     )}
 

@@ -1246,11 +1246,15 @@ export namespace Prisma {
   export type OrderAvgAggregateOutputType = {
     subtotal: Decimal | null
     total: Decimal | null
+    vatRate: Decimal | null
+    vatAmount: Decimal | null
   }
 
   export type OrderSumAggregateOutputType = {
     subtotal: Decimal | null
     total: Decimal | null
+    vatRate: Decimal | null
+    vatAmount: Decimal | null
   }
 
   export type OrderMinAggregateOutputType = {
@@ -1261,6 +1265,8 @@ export namespace Prisma {
     status: $Enums.OrderStatus | null
     subtotal: Decimal | null
     total: Decimal | null
+    vatRate: Decimal | null
+    vatAmount: Decimal | null
     notes: string | null
     reservationReference: string | null
     createdAt: Date | null
@@ -1275,6 +1281,8 @@ export namespace Prisma {
     status: $Enums.OrderStatus | null
     subtotal: Decimal | null
     total: Decimal | null
+    vatRate: Decimal | null
+    vatAmount: Decimal | null
     notes: string | null
     reservationReference: string | null
     createdAt: Date | null
@@ -1289,6 +1297,8 @@ export namespace Prisma {
     status: number
     subtotal: number
     total: number
+    vatRate: number
+    vatAmount: number
     notes: number
     reservationReference: number
     createdAt: number
@@ -1300,11 +1310,15 @@ export namespace Prisma {
   export type OrderAvgAggregateInputType = {
     subtotal?: true
     total?: true
+    vatRate?: true
+    vatAmount?: true
   }
 
   export type OrderSumAggregateInputType = {
     subtotal?: true
     total?: true
+    vatRate?: true
+    vatAmount?: true
   }
 
   export type OrderMinAggregateInputType = {
@@ -1315,6 +1329,8 @@ export namespace Prisma {
     status?: true
     subtotal?: true
     total?: true
+    vatRate?: true
+    vatAmount?: true
     notes?: true
     reservationReference?: true
     createdAt?: true
@@ -1329,6 +1345,8 @@ export namespace Prisma {
     status?: true
     subtotal?: true
     total?: true
+    vatRate?: true
+    vatAmount?: true
     notes?: true
     reservationReference?: true
     createdAt?: true
@@ -1343,6 +1361,8 @@ export namespace Prisma {
     status?: true
     subtotal?: true
     total?: true
+    vatRate?: true
+    vatAmount?: true
     notes?: true
     reservationReference?: true
     createdAt?: true
@@ -1444,6 +1464,8 @@ export namespace Prisma {
     status: $Enums.OrderStatus
     subtotal: Decimal
     total: Decimal
+    vatRate: Decimal
+    vatAmount: Decimal
     notes: string | null
     reservationReference: string | null
     createdAt: Date
@@ -1477,6 +1499,8 @@ export namespace Prisma {
     status?: boolean
     subtotal?: boolean
     total?: boolean
+    vatRate?: boolean
+    vatAmount?: boolean
     notes?: boolean
     reservationReference?: boolean
     createdAt?: boolean
@@ -1495,6 +1519,8 @@ export namespace Prisma {
     status?: boolean
     subtotal?: boolean
     total?: boolean
+    vatRate?: boolean
+    vatAmount?: boolean
     notes?: boolean
     reservationReference?: boolean
     createdAt?: boolean
@@ -1509,6 +1535,8 @@ export namespace Prisma {
     status?: boolean
     subtotal?: boolean
     total?: boolean
+    vatRate?: boolean
+    vatAmount?: boolean
     notes?: boolean
     reservationReference?: boolean
     createdAt?: boolean
@@ -1523,13 +1551,15 @@ export namespace Prisma {
     status?: boolean
     subtotal?: boolean
     total?: boolean
+    vatRate?: boolean
+    vatAmount?: boolean
     notes?: boolean
     reservationReference?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "branchId" | "employeeId" | "orderType" | "status" | "subtotal" | "total" | "notes" | "reservationReference" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "branchId" | "employeeId" | "orderType" | "status" | "subtotal" | "total" | "vatRate" | "vatAmount" | "notes" | "reservationReference" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
   export type OrderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | Order$itemsArgs<ExtArgs>
     orderApprovals?: boolean | Order$orderApprovalsArgs<ExtArgs>
@@ -1554,6 +1584,8 @@ export namespace Prisma {
       status: $Enums.OrderStatus
       subtotal: Prisma.Decimal
       total: Prisma.Decimal
+      vatRate: Prisma.Decimal
+      vatAmount: Prisma.Decimal
       notes: string | null
       reservationReference: string | null
       createdAt: Date
@@ -1991,6 +2023,8 @@ export namespace Prisma {
     readonly status: FieldRef<"Order", 'OrderStatus'>
     readonly subtotal: FieldRef<"Order", 'Decimal'>
     readonly total: FieldRef<"Order", 'Decimal'>
+    readonly vatRate: FieldRef<"Order", 'Decimal'>
+    readonly vatAmount: FieldRef<"Order", 'Decimal'>
     readonly notes: FieldRef<"Order", 'String'>
     readonly reservationReference: FieldRef<"Order", 'String'>
     readonly createdAt: FieldRef<"Order", 'DateTime'>
@@ -5963,6 +5997,8 @@ export namespace Prisma {
     status: 'status',
     subtotal: 'subtotal',
     total: 'total',
+    vatRate: 'vatRate',
+    vatAmount: 'vatAmount',
     notes: 'notes',
     reservationReference: 'reservationReference',
     createdAt: 'createdAt',
@@ -6174,6 +6210,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
     subtotal?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
     total?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
     notes?: StringNullableFilter<"Order"> | string | null
     reservationReference?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
@@ -6191,6 +6229,8 @@ export namespace Prisma {
     status?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
     notes?: SortOrderInput | SortOrder
     reservationReference?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -6211,6 +6251,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
     subtotal?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
     total?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
     notes?: StringNullableFilter<"Order"> | string | null
     reservationReference?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
@@ -6228,6 +6270,8 @@ export namespace Prisma {
     status?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
     notes?: SortOrderInput | SortOrder
     reservationReference?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -6250,6 +6294,8 @@ export namespace Prisma {
     status?: EnumOrderStatusWithAggregatesFilter<"Order"> | $Enums.OrderStatus
     subtotal?: DecimalWithAggregatesFilter<"Order"> | Decimal | DecimalJsLike | number | string
     total?: DecimalWithAggregatesFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalWithAggregatesFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalWithAggregatesFilter<"Order"> | Decimal | DecimalJsLike | number | string
     notes?: StringNullableWithAggregatesFilter<"Order"> | string | null
     reservationReference?: StringNullableWithAggregatesFilter<"Order"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
@@ -6503,6 +6549,8 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
     createdAt?: Date | string
@@ -6520,6 +6568,8 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
     createdAt?: Date | string
@@ -6537,6 +6587,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -6554,6 +6606,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -6571,6 +6625,8 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
     createdAt?: Date | string
@@ -6585,6 +6641,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -6599,6 +6657,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -6989,6 +7049,8 @@ export namespace Prisma {
     status?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
     notes?: SortOrder
     reservationReference?: SortOrder
     createdAt?: SortOrder
@@ -6998,6 +7060,8 @@ export namespace Prisma {
   export type OrderAvgOrderByAggregateInput = {
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
   }
 
   export type OrderMaxOrderByAggregateInput = {
@@ -7008,6 +7072,8 @@ export namespace Prisma {
     status?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
     notes?: SortOrder
     reservationReference?: SortOrder
     createdAt?: SortOrder
@@ -7022,6 +7088,8 @@ export namespace Prisma {
     status?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
     notes?: SortOrder
     reservationReference?: SortOrder
     createdAt?: SortOrder
@@ -7031,6 +7099,8 @@ export namespace Prisma {
   export type OrderSumOrderByAggregateInput = {
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
   }
 
   export type UuidWithAggregatesFilter<$PrismaModel = never> = {
@@ -8037,6 +8107,8 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
     createdAt?: Date | string
@@ -8053,6 +8125,8 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
     createdAt?: Date | string
@@ -8085,6 +8159,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -8101,6 +8177,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -8117,6 +8195,8 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
     createdAt?: Date | string
@@ -8133,6 +8213,8 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
     createdAt?: Date | string
@@ -8165,6 +8247,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -8181,6 +8265,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -8197,6 +8283,8 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
     createdAt?: Date | string
@@ -8213,6 +8301,8 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
     createdAt?: Date | string
@@ -8245,6 +8335,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -8261,6 +8353,8 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string

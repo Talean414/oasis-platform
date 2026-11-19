@@ -4,6 +4,8 @@
 // "test". The suite truncates order tables before each test.
 
 import { ConfigService } from '@nestjs/config';
+import { DEFAULT_VAT_RATE_PERCENT, vatFromInclusiveCents } from '../src/common/vat';
+import { toCents } from '../src/common/order-totals';
 import { OrderStatus } from '@oasis/prisma-order';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { ApprovalsService } from '../src/modules/approvals/services/approvals.service';
@@ -49,6 +51,8 @@ describe('Cash payments and approval gate (real Postgres)', () => {
   });
 
   async function createOrder(total: string) {
+    // VAT is stored as the service stores it: extracted from the inclusive total.
+    const vatCents = vatFromInclusiveCents(toCents(total), DEFAULT_VAT_RATE_PERCENT);
     return prisma.order.create({
       data: {
         branchId: 'boutique',
@@ -56,6 +60,8 @@ describe('Cash payments and approval gate (real Postgres)', () => {
         orderType: 'RETAIL',
         subtotal: total,
         total,
+        vatRate: DEFAULT_VAT_RATE_PERCENT,
+        vatAmount: (vatCents / 100).toFixed(2),
         status: OrderStatus.PENDING,
         reservationReference: '[]',
       },
@@ -224,5 +230,23 @@ describe('Cash payments and approval gate (real Postgres)', () => {
     });
     expect(other.summary.salesCount).toBe(0);
     expect(other.voids).toHaveLength(0);
+  });
+  // ─── Receipts (VAT-inclusive) ───────────────────────────────────────────
+
+  it('issues a receipt only once the sale is complete, with VAT inside the total', async () => {
+    const row = await createOrder('2200.00');
+    const scope = { requestingUserRole: 'EMPLOYEE', requestingUserBranchId: 'boutique' };
+
+    await expect(orders.getReceipt(row.id, scope)).rejects.toThrow('issued once a sale is complete');
+
+    await orders.recordCashPayment(row.id, cash('2500'));
+    const receipt = await orders.getReceipt(row.id, scope);
+    expect(receipt.totals).toEqual({ vatRate: '16.00', net: '1896.55', vat: '303.45', total: '2200.00' });
+    expect(receipt.payments[0]).toMatchObject({ tendered: '2500.00', applied: '2200.00', change: '300.00' });
+
+    // Another branch's admin gets the same answer as for a missing order.
+    await expect(
+      orders.getReceipt(row.id, { requestingUserRole: 'BRANCH_ADMIN', requestingUserBranchId: 'kisii' }),
+    ).rejects.toThrow('not found');
   });
 });

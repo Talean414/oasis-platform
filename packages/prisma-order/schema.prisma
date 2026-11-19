@@ -38,6 +38,10 @@ model Order {
   status               OrderStatus    @default(PENDING)
   subtotal             Decimal        @db.Decimal(12, 2)
   total                Decimal        @db.Decimal(12, 2)
+  // VAT is inside the VAT-inclusive total. The rate is a snapshot taken at
+  // sale time, so later rate changes never alter an old receipt.
+  vatRate              Decimal        @default(16) @db.Decimal(5, 2)
+  vatAmount            Decimal        @default(0) @db.Decimal(12, 2)
   notes                String?
   reservationReference String?
   createdAt            DateTime       @default(now())

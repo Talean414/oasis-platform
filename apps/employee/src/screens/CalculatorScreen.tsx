@@ -91,6 +91,7 @@ interface SentOrder {
   sentAt: string;
   queued?: boolean;
   orderId?: string;
+  vatAmount?: string;
 }
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Calculator'>;
@@ -477,6 +478,7 @@ export function CalculatorScreen({ navigation }: Props) {
         sentAt,
         queued: false,
         orderId: created.data?.id,
+        vatAmount: created.data?.vatAmount,
       });
       clearDraft(); resetForm(); setEditingId(null);
       setPairingErrors([]); setPairingWarnings([]);

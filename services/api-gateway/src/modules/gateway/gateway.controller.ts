@@ -236,6 +236,16 @@ export class GatewayController {
     );
   }
 
+  // Receipt for a complete sale. Same branch scope as the order itself.
+  @Get('orders/:orderId/receipt')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async getReceipt(@Param('orderId') orderId: string, @CurrentUser() user: AuthUser) {
+    return this.ordersProxy.getReceipt(orderId, {
+      requestingUserBranchId: user.branchId,
+      requestingUserRole: user.role,
+    });
+  }
+
   // Audit for a window. Admin only. Branch admins see their own branch, and
   // SUPER_ADMIN may filter by branchId. Scope is enforced in order-service too.
   @Get('orders/audit')

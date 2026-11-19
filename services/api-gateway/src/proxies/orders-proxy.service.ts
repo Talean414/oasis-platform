@@ -38,6 +38,16 @@ export class OrdersProxyService extends BaseProxyService {
     return this.post(`${this.baseUrl}/api/orders/${orderId}/payments`, body, headers);
   }
 
+  async getReceipt(
+    orderId: string,
+    scope: { requestingUserRole?: string; requestingUserBranchId?: string },
+  ) {
+    const query = new URLSearchParams();
+    if (scope.requestingUserRole) query.set('requestingUserRole', scope.requestingUserRole);
+    if (scope.requestingUserBranchId) query.set('requestingUserBranchId', scope.requestingUserBranchId);
+    return this.get(`${this.baseUrl}/api/orders/${orderId}/receipt?${query.toString()}`);
+  }
+
   async getAudit(params: {
     branchId?: string;
     from?: string;

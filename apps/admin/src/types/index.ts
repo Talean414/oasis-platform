@@ -35,6 +35,8 @@ export interface Order {
   // strings, e.g. "1200.00".
   amountPaid?: string;
   balanceDue?: string;
+  // VAT contained in the VAT-inclusive total. Decimal string.
+  vatAmount?: string;
 }
 
 export interface KioskEmployee {

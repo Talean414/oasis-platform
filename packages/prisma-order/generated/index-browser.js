@@ -128,6 +128,8 @@ exports.Prisma.OrderScalarFieldEnum = {
   status: 'status',
   subtotal: 'subtotal',
   total: 'total',
+  vatRate: 'vatRate',
+  vatAmount: 'vatAmount',
   notes: 'notes',
   reservationReference: 'reservationReference',
   createdAt: 'createdAt',

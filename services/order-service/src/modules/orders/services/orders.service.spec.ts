@@ -44,5 +44,9 @@ describe('OrdersService.createOrder — totals', () => {
     expect(created[0].subtotal).toBe('3703.98');
     expect(created[0].total).toBe('3703.98');
     expect(created[0].items.create.map((i: any) => i.total)).toEqual(['3703.68', '0.10', '0.20']);
+
+    // Prices include 16% VAT: 3703.98 × 16 / 116 = 510.89 is the VAT inside the total.
+    expect(created[0].vatRate).toBe(16);
+    expect(created[0].vatAmount).toBe('510.89');
   });
 });

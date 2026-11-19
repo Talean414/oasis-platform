@@ -158,6 +158,12 @@ services:
       REALTIME_SERVICE_URL: http://realtime-service:3006/api
       REALTIME_INTERNAL_API_KEY: ${REALTIME_INTERNAL_API_KEY}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Shop details printed on receipts. Leave blank until the owner confirms them.
+      RECEIPT_BUSINESS_NAME: ${RECEIPT_BUSINESS_NAME:-}
+      RECEIPT_KRA_PIN: ${RECEIPT_KRA_PIN:-}
+      RECEIPT_VAT_NUMBER: ${RECEIPT_VAT_NUMBER:-}
+      RECEIPT_ADDRESS: ${RECEIPT_ADDRESS:-}
+      RECEIPT_PHONE: ${RECEIPT_PHONE:-}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3004/api/health || exit 1"]
       interval: 15s

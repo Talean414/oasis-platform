@@ -309,6 +309,12 @@ export async function fetchOrders(params?: {
   return data as { orders: any[]; total: number };
 }
 
+// Receipt for a complete sale. The server refuses it for unfinished orders.
+export async function fetchReceipt(orderId: string) {
+  const { data } = await api.get(`/orders/${orderId}/receipt`);
+  return data as import('../components/ReceiptPrint').ReceiptData;
+}
+
 // Audit for a time window: sales, voids, holds, exceptions and cash by till.
 export async function fetchAudit(params: { from: string; to: string; branchId?: string }) {
   const { data } = await api.get('/orders/audit', { params });
