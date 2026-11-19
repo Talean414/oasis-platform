@@ -130,6 +130,7 @@ exports.Prisma.OrderScalarFieldEnum = {
   total: 'total',
   vatRate: 'vatRate',
   vatAmount: 'vatAmount',
+  discountTotal: 'discountTotal',
   notes: 'notes',
   reservationReference: 'reservationReference',
   createdAt: 'createdAt',
@@ -174,6 +175,32 @@ exports.Prisma.OrderApprovalScalarFieldEnum = {
   createdAt: 'createdAt'
 };
 
+exports.Prisma.OrderDiscountScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  orderItemId: 'orderItemId',
+  scope: 'scope',
+  kind: 'kind',
+  value: 'value',
+  amount: 'amount',
+  status: 'status',
+  withinThreshold: 'withinThreshold',
+  reason: 'reason',
+  requestedBy: 'requestedBy',
+  decidedBy: 'decidedBy',
+  decidedAt: 'decidedAt',
+  decisionNote: 'decisionNote',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.BranchDiscountThresholdScalarFieldEnum = {
+  branchId: 'branchId',
+  maxPercent: 'maxPercent',
+  maxAmount: 'maxAmount',
+  updatedBy: 'updatedBy',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -206,11 +233,29 @@ exports.PaymentMethod = exports.$Enums.PaymentMethod = {
   CASH: 'CASH'
 };
 
+exports.DiscountScope = exports.$Enums.DiscountScope = {
+  LINE: 'LINE',
+  ORDER: 'ORDER'
+};
+
+exports.DiscountKind = exports.$Enums.DiscountKind = {
+  PERCENT: 'PERCENT',
+  AMOUNT: 'AMOUNT'
+};
+
+exports.DiscountStatus = exports.$Enums.DiscountStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED'
+};
+
 exports.Prisma.ModelName = {
   Order: 'Order',
   OrderItem: 'OrderItem',
   OrderPayment: 'OrderPayment',
-  OrderApproval: 'OrderApproval'
+  OrderApproval: 'OrderApproval',
+  OrderDiscount: 'OrderDiscount',
+  BranchDiscountThreshold: 'BranchDiscountThreshold'
 };
 
 /**

@@ -6,6 +6,7 @@ import { useFeaturesStore } from '../store/features.store';
 import { colors, fontSize, getFontSize, radii, spacing } from '../theme';
 import { Input } from './Input';
 import { CashTenderPanel } from './CashTenderPanel';
+import { DiscountPanel } from './DiscountPanel';
 
 interface SentOrder {
   items: CartItem[];
@@ -136,6 +137,9 @@ export function OrderSummary({
             <Text style={styles.receiptHint}>
               Includes VAT 16%: KES {Number(sentOrder.vatAmount).toLocaleString('en-KE', { minimumFractionDigits: 2 })}
             </Text>
+          )}
+          {!sentOrder.queued && sentOrder.orderId && (
+            <DiscountPanel orderId={sentOrder.orderId} />
           )}
           {!sentOrder.queued && sentOrder.orderId && (
             <CashTenderPanel orderId={sentOrder.orderId} />

@@ -25,6 +25,7 @@ function build(opts: { total: string; alreadyPaid?: string; reservationIds?: str
       create: jest.fn(async ({ data }) => ({ id: 'pay-1', ...data })),
     },
     orderApproval: { create: jest.fn(async () => ({})) },
+    orderDiscount: { findFirst: jest.fn(async () => null) },
   };
   const prisma = {
     $transaction: jest.fn(async (fn: any) => fn(tx)),

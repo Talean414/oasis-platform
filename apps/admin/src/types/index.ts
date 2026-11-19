@@ -3,7 +3,8 @@ export type OrderStatus =
   | 'APPROVED'
   | 'REJECTED'
   | 'CANCELLED'
-  | 'ON_HOLD';
+  | 'ON_HOLD'
+  | 'COMPLETED';
 
 export type OrderType = 'WHOLESALE' | 'RETAIL';
 

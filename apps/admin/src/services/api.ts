@@ -309,6 +309,32 @@ export async function fetchOrders(params?: {
   return data as { orders: any[]; total: number };
 }
 
+// Discounts waiting for a manager or branch admin to decide.
+export interface PendingDiscount {
+  id: string;
+  orderId: string;
+  scope: 'LINE' | 'ORDER';
+  orderItemId: string | null;
+  kind: 'PERCENT' | 'AMOUNT';
+  value: string;
+  amount: string;
+  reason: string;
+  requestedBy: string;
+  createdAt: string;
+  order: { id: string; branchId: string; orderType: string; subtotal: string; total: string; employeeId: string };
+}
+
+export async function fetchPendingDiscounts() {
+  const { data } = await api.get('/discounts/pending');
+  return data as PendingDiscount[];
+}
+
+// The server takes the approver from the JWT and refuses a self-approval.
+export async function decideDiscount(discountId: string, decision: 'APPROVED' | 'REJECTED', decisionNote?: string) {
+  const { data } = await api.patch(`/discounts/${discountId}/decision`, { decision, decisionNote });
+  return data;
+}
+
 // Receipt for a complete sale. The server refuses it for unfinished orders.
 export async function fetchReceipt(orderId: string) {
   const { data } = await api.get(`/orders/${orderId}/receipt`);

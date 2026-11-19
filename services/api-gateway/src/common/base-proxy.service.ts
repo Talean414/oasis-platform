@@ -45,6 +45,19 @@ export class BaseProxyService {
     return response.data;
   }
 
+  protected async put(
+    url: string,
+    body: any,
+    headers?: Record<string, string>,
+  ) {
+    const response = await firstValueFrom(
+      this.httpService
+        .put(url, body, { headers, timeout: PROXY_TIMEOUT_MS })
+        .pipe(catchError((error) => this.handleAxiosError(error))),
+    );
+    return response.data;
+  }
+
   protected async delete(url: string, headers?: Record<string, string>) {
     const response = await firstValueFrom(
       this.httpService

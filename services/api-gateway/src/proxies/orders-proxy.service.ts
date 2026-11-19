@@ -23,6 +23,56 @@ export class OrdersProxyService extends BaseProxyService {
     return this.patch(`${this.baseUrl}/api/approvals/${orderId}`, body, headers);
   }
 
+  // Discounts. Identity fields are set by the gateway from the JWT.
+  async requestDiscount(orderId: string, body: any, headers?: Record<string, string>) {
+    return this.post(`${this.baseUrl}/api/orders/${orderId}/discounts`, body, headers);
+  }
+
+  async listDiscounts(
+    orderId: string,
+    scope: { requestingUserBranchId?: string; requestingUserRole?: string },
+  ) {
+    return this.get(`${this.baseUrl}/api/orders/${orderId}/discounts${this.scopeQuery(scope)}`);
+  }
+
+  async listPendingDiscounts(scope: {
+    branchId?: string;
+    requestingUserBranchId?: string;
+    requestingUserRole?: string;
+  }) {
+    const query = new URLSearchParams();
+    if (scope.branchId) query.set('branchId', scope.branchId);
+    if (scope.requestingUserBranchId) query.set('requestingUserBranchId', scope.requestingUserBranchId);
+    if (scope.requestingUserRole) query.set('requestingUserRole', scope.requestingUserRole);
+    const qs = query.toString();
+    return this.get(`${this.baseUrl}/api/discounts/pending${qs ? `?${qs}` : ''}`);
+  }
+
+  async decideDiscount(discountId: string, body: any, headers?: Record<string, string>) {
+    return this.patch(`${this.baseUrl}/api/discounts/${discountId}/decision`, body, headers);
+  }
+
+  async getDiscountThreshold(
+    branchId: string,
+    scope: { requestingUserBranchId?: string; requestingUserRole?: string },
+  ) {
+    return this.get(
+      `${this.baseUrl}/api/branches/${branchId}/discount-threshold${this.scopeQuery(scope)}`,
+    );
+  }
+
+  async setDiscountThreshold(branchId: string, body: any, headers?: Record<string, string>) {
+    return this.put(`${this.baseUrl}/api/branches/${branchId}/discount-threshold`, body, headers);
+  }
+
+  private scopeQuery(scope: { requestingUserBranchId?: string; requestingUserRole?: string }) {
+    const query = new URLSearchParams();
+    if (scope.requestingUserBranchId) query.set('requestingUserBranchId', scope.requestingUserBranchId);
+    if (scope.requestingUserRole) query.set('requestingUserRole', scope.requestingUserRole);
+    const qs = query.toString();
+    return qs ? `?${qs}` : '';
+  }
+
   async getOrder(
     orderId: string,
     scope: { requestingUserBranchId?: string; requestingUserRole?: string },

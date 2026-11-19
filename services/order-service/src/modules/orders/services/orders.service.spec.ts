@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 
 // Verifies the money path: the stored total is the exact sum of the server
@@ -48,5 +49,29 @@ describe('OrdersService.createOrder — totals', () => {
     // Prices include 16% VAT: 3703.98 × 16 / 116 = 510.89 is the VAT inside the total.
     expect(created[0].vatRate).toBe(16);
     expect(created[0].vatAmount).toBe('510.89');
+  });
+  it('refuses the sale when a price has changed since the till showed it, and creates nothing', async () => {
+    const prisma = { order: { create: jest.fn() } };
+    const inventory = {
+      getVariant: jest.fn(async () => ({ wholesalePrice: '1200.00', retailPrice: '1200.00' })),
+      checkAvailability: jest.fn().mockResolvedValue([]),
+      reserveInventory: jest.fn(),
+      releaseReservation: jest.fn(),
+    };
+    const realtime = { emitOrderCreated: jest.fn() };
+    const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    const svc = new OrdersService(logger as any, prisma as any, inventory as any, realtime as any);
+
+    await expect(
+      svc.createOrder({
+        branchId: 'boutique',
+        employeeId: 'emp-1',
+        orderType: 'RETAIL',
+        items: [{ variantId: 'v-a', productId: 'p-1', productName: 'TN 190', size: '40', quantity: 1, selectedPrice: 1000 }],
+      } as any),
+    ).rejects.toThrow(ConflictException);
+
+    expect(prisma.order.create).not.toHaveBeenCalled();
+    expect(inventory.reserveInventory).not.toHaveBeenCalled();
   });
 });

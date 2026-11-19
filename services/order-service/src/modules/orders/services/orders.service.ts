@@ -44,6 +44,7 @@ export class OrdersService {
     // 1. Resolve authoritative prices from inventory-service — never trust
     // client-submitted prices for the actual charge. The client's prices are
     // kept only as a mismatch signal (see below).
+    const priceChanges: Array<{ productName: string; size: string | null; shownPrice: number; currentPrice: number }> = [];
     const resolvedItems = await Promise.all(
       dto.items.map(async (item) => {
         const variantId = item.variantId ?? item.productId;
@@ -53,17 +54,15 @@ export class OrdersService {
             ? Number(variant.wholesalePrice)
             : Number(variant.retailPrice);
 
+        // A price the till is showing must be the price charged. If it has
+        // changed, refuse the sale (below) rather than charge something silently.
         if (Math.abs(serverPrice - item.selectedPrice) > 0.01) {
-          this.logger.warn(
-            {
-              event: 'order.price_mismatch',
-              variantId,
-              orderType: dto.orderType,
-              clientPrice: item.selectedPrice,
-              serverPrice,
-            },
-            'Client-submitted price differs from inventory-service price — using server price',
-          );
+          priceChanges.push({
+            productName: item.productName,
+            size: item.size ?? null,
+            shownPrice: item.selectedPrice,
+            currentPrice: serverPrice,
+          });
         }
 
         return {
@@ -75,6 +74,14 @@ export class OrdersService {
         };
       }),
     );
+
+    if (priceChanges.length > 0) {
+      this.logger.warn({ event: 'order.price_changed', priceChanges }, 'Sale refused: prices changed since the till showed them');
+      const list = priceChanges
+        .map((c) => `${c.productName}${c.size ? ` (${c.size})` : ''} now ${centsToDecimal(Math.round(c.currentPrice * 100))} KES, was ${centsToDecimal(Math.round(c.shownPrice * 100))} KES`)
+        .join('; ');
+      throw new ConflictException(`Prices have changed: ${list}. Refresh the cart and check the prices before charging.`);
+    }
 
     // 2. Calculate subtotal from resolved (server-truth) prices, in integer
     // cents so the sum is exact.
@@ -315,6 +322,15 @@ export class OrdersService {
       const alreadyPaidCents = await paidCents(tx, order.id);
       if (totalCents - alreadyPaidCents <= 0) {
         throw new ConflictException('This order is already fully paid.');
+      }
+
+      // A discount waiting for approval would change the total, so the till
+      // waits for the decision before taking money.
+      const waiting = await tx.orderDiscount.findFirst({ where: { orderId: order.id, status: 'PENDING' } });
+      if (waiting) {
+        throw new ConflictException(
+          'A discount on this sale is waiting for manager approval. Payment can be taken once it is decided.',
+        );
       }
 
       const { appliedCents, changeCents, balanceAfterCents } = applyCashTender({
@@ -590,7 +606,7 @@ export class OrdersService {
   ) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      include: { items: true, payments: true },
+      include: { items: true, payments: true, discounts: true },
     });
     if (
       !order ||

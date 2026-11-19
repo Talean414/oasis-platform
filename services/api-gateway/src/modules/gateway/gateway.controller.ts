@@ -9,6 +9,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -314,6 +315,121 @@ export class GatewayController {
         approvedBy: user.userId,
         requestingUserBranchId: user.branchId,
         requestingUserRole: user.role,
+      },
+      { authorization },
+    );
+  }
+
+  // ── Discounts (S6) ────────────────────────────────────────────────────────
+  // Off until pos.discounts is enabled. Requester and approver identity, role
+  // and branch always come from the JWT, never from the body or query string.
+
+  @RequireFeature('pos.discounts')
+  @UseGuards(FeatureGuard)
+  @Post('orders/:orderId/discounts')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async requestDiscount(
+    @Param('orderId') orderId: string,
+    @Body() body: any,
+    @CurrentUser() user: AuthUser,
+    @Headers('authorization') authorization: string,
+  ) {
+    return this.ordersProxy.requestDiscount(
+      orderId,
+      {
+        scope: body?.scope,
+        orderItemId: body?.orderItemId,
+        kind: body?.kind,
+        value: body?.value,
+        reason: body?.reason,
+        requestedBy: user.userId,
+        requestingUserRole: user.role,
+        requestingUserBranchId: user.branchId,
+      },
+      { authorization },
+    );
+  }
+
+  @RequireFeature('pos.discounts')
+  @UseGuards(FeatureGuard)
+  @Get('orders/:orderId/discounts')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async listDiscounts(@Param('orderId') orderId: string, @CurrentUser() user: AuthUser) {
+    return this.ordersProxy.listDiscounts(orderId, {
+      requestingUserBranchId: user.branchId,
+      requestingUserRole: user.role,
+    });
+  }
+
+  // Discounts waiting for a decision. Super admin may pick a branch; everyone
+  // else sees their own branch only.
+  @RequireFeature('pos.discounts')
+  @UseGuards(FeatureGuard)
+  @Get('discounts/pending')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async listPendingDiscounts(
+    @Query('branchId') branchId: string | undefined,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.ordersProxy.listPendingDiscounts({
+      branchId: user.role === 'SUPER_ADMIN' ? branchId : undefined,
+      requestingUserBranchId: user.branchId,
+      requestingUserRole: user.role,
+    });
+  }
+
+  @RequireFeature('pos.discounts')
+  @UseGuards(FeatureGuard)
+  @Patch('discounts/:discountId/decision')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async decideDiscount(
+    @Param('discountId') discountId: string,
+    @Body() body: any,
+    @CurrentUser() user: AuthUser,
+    @Headers('authorization') authorization: string,
+  ) {
+    return this.ordersProxy.decideDiscount(
+      discountId,
+      {
+        decision: body?.decision,
+        decisionNote: body?.decisionNote,
+        decidedBy: user.userId,
+        requestingUserRole: user.role,
+        requestingUserBranchId: user.branchId,
+      },
+      { authorization },
+    );
+  }
+
+  @RequireFeature('pos.discounts')
+  @UseGuards(FeatureGuard)
+  @Get('branches/:branchId/discount-threshold')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async getDiscountThreshold(@Param('branchId') branchId: string, @CurrentUser() user: AuthUser) {
+    return this.ordersProxy.getDiscountThreshold(branchId, {
+      requestingUserBranchId: user.branchId,
+      requestingUserRole: user.role,
+    });
+  }
+
+  @RequireFeature('pos.discounts')
+  @UseGuards(FeatureGuard)
+  @Put('branches/:branchId/discount-threshold')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  async setDiscountThreshold(
+    @Param('branchId') branchId: string,
+    @Body() body: any,
+    @CurrentUser() user: AuthUser,
+    @Headers('authorization') authorization: string,
+  ) {
+    return this.ordersProxy.setDiscountThreshold(
+      branchId,
+      {
+        maxPercent: body?.maxPercent,
+        maxAmount: body?.maxAmount,
+        updatedBy: user.userId,
+        requestingUserRole: user.role,
+        requestingUserBranchId: user.branchId,
       },
       { authorization },
     );

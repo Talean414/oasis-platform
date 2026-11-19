@@ -10,6 +10,7 @@ import { toast } from '../store/toast.store';
 import { useFeaturesStore } from '../store/features.store';
 import { fetchReceipt } from '../services/api';
 import { printReceipt } from './ReceiptPrint';
+import { DiscountApprovals } from './DiscountApprovals';
 
 interface Props {
   orders: Order[];
@@ -142,6 +143,8 @@ export function OrderQueue({
   return (
     <div className={styles.root}>
       {/* HEADER */}
+
+      <DiscountApprovals />
 
       <div className={styles.header}>
         <div>
@@ -430,7 +433,7 @@ export function OrderQueue({
                       </div>
                     )}
 
-                    {showReceipts && order.status === 'APPROVED' && (
+                    {showReceipts && (order.status === 'APPROVED' || order.status === 'COMPLETED') && (
                       <div className={styles.actions}>
                         <button
                           className={styles.holdBtn}
