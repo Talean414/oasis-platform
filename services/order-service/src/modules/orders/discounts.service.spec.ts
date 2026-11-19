@@ -13,6 +13,7 @@ interface Opts {
   updateCount?: number;
   discountRow?: Row | null;
   branchId?: string;
+  unreviewed?: Row[];
 }
 
 function build(opts: Opts = {}) {
@@ -55,7 +56,12 @@ function build(opts: Opts = {}) {
   const prisma: any = {
     $transaction: jest.fn(async (fn: any) => fn(tx)),
     order: tx.order,
-    orderDiscount: { findMany: jest.fn(async () => []) },
+    orderDiscount: {
+      findMany: jest.fn(async () => opts.unreviewed ?? []),
+      findUnique: jest.fn(async () => opts.discountRow ?? null),
+      updateMany: jest.fn(async () => ({ count: opts.updateCount ?? 1 })),
+      findUniqueOrThrow: jest.fn(async () => ({ id: 'disc-1', reviewedBy: 'mgr-1' })),
+    },
     branchDiscountThreshold: { ...tx.branchDiscountThreshold, upsert: jest.fn(async ({ create }) => create) },
   };
 
@@ -283,5 +289,101 @@ describe('DiscountsService.setThreshold', () => {
         requestingUserBranchId: 'boutique',
       }),
     ).rejects.toThrow(BadRequestException);
+  });
+});
+
+describe('DiscountsService — review-after branches', () => {
+  const reviewAfter = { maxPercent: '0', maxAmount: '0', reviewAfter: true };
+  const applied = (over: Row = {}) => ({
+    id: 'disc-1',
+    orderId: 'order-1',
+    scope: 'LINE',
+    orderItemId: 'item-1',
+    kind: 'AMOUNT',
+    value: '400.00',
+    amount: '400.00',
+    status: 'APPROVED',
+    reviewedAt: null,
+    requestedBy: 'emp-1',
+    decidedBy: 'emp-1',
+    order: { branchId: 'boutique' },
+    ...over,
+  });
+
+  it('applies a discount at once when the branch reviews afterwards, even above the limits', async () => {
+    const { svc, tx } = build({ threshold: reviewAfter });
+    const res = await svc.requestDiscount('order-1', lineRequest({ kind: 'AMOUNT', value: '400.00' }));
+    expect(res.discount.status).toBe('APPROVED');
+    expect(res.discount.withinThreshold).toBe(false);
+    expect(tx.order.update).toHaveBeenCalled();
+  });
+
+  it('still waits for approval in an approve-first branch', async () => {
+    const { svc, tx } = build({ threshold: { maxPercent: '0', maxAmount: '0', reviewAfter: false } });
+    const res = await svc.requestDiscount('order-1', lineRequest({ kind: 'AMOUNT', value: '400.00' }));
+    expect(res.discount.status).toBe('PENDING');
+    expect(tx.order.update).not.toHaveBeenCalled();
+  });
+
+  it('lets a manager review an employee discount, and stores the reviewer', async () => {
+    const { svc, prisma } = build({ discountRow: applied() });
+    await svc.reviewDiscount('disc-1', { reviewedBy: 'mgr-1', reviewNote: 'Checked', ...manager });
+    expect(prisma.orderDiscount.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'disc-1', reviewedAt: null, status: 'APPROVED' },
+        data: expect.objectContaining({ reviewedBy: 'mgr-1', reviewNote: 'Checked' }),
+      }),
+    );
+  });
+
+  it("refuses a reviewer reviewing a discount they applied themselves", async () => {
+    const { svc, prisma } = build({ discountRow: applied({ requestedBy: 'mgr-1', decidedBy: 'mgr-1' }) });
+    await expect(svc.reviewDiscount('disc-1', { reviewedBy: 'mgr-1', ...manager })).rejects.toThrow(
+      /applied yourself/,
+    );
+    expect(prisma.orderDiscount.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('refuses a review from an employee', async () => {
+    const { svc } = build({ discountRow: applied() });
+    await expect(svc.reviewDiscount('disc-1', { reviewedBy: 'emp-2', ...cashier })).rejects.toThrow(ForbiddenException);
+  });
+
+  it('refuses to review a discount a manager approved (it was not applied at once)', async () => {
+    const { svc } = build({ discountRow: applied({ decidedBy: 'mgr-9' }) });
+    await expect(svc.reviewDiscount('disc-1', { reviewedBy: 'mgr-1', ...manager })).rejects.toThrow(ConflictException);
+  });
+
+  it('refuses a second review of the same discount (race lost)', async () => {
+    const { svc } = build({ discountRow: applied(), updateCount: 0 });
+    await expect(svc.reviewDiscount('disc-1', { reviewedBy: 'mgr-1', ...manager })).rejects.toThrow(
+      /just reviewed by someone else/,
+    );
+  });
+
+  it('lists only unreviewed discounts that an employee applied', async () => {
+    const { svc } = build({
+      unreviewed: [
+        applied(),
+        applied({ id: 'disc-2', decidedBy: 'mgr-9' }),
+      ],
+    });
+    const rows = await svc.listUnreviewed({ requestingUserRole: 'MANAGER', requestingUserBranchId: 'boutique' });
+    expect(rows.map((r: any) => r.id)).toEqual(['disc-1']);
+  });
+
+  it('lets a branch admin switch the branch to review-after', async () => {
+    const { svc, prisma } = build();
+    await svc.setThreshold('boutique', {
+      maxPercent: '0',
+      maxAmount: '0',
+      reviewAfter: true,
+      updatedBy: 'ba-1',
+      requestingUserRole: 'BRANCH_ADMIN',
+      requestingUserBranchId: 'boutique',
+    });
+    expect(prisma.branchDiscountThreshold.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: expect.objectContaining({ reviewAfter: true }) }),
+    );
   });
 });

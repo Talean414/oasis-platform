@@ -6285,6 +6285,9 @@ export namespace Prisma {
     decidedBy: string | null
     decidedAt: Date | null
     decisionNote: string | null
+    reviewedBy: string | null
+    reviewedAt: Date | null
+    reviewNote: string | null
     createdAt: Date | null
   }
 
@@ -6303,6 +6306,9 @@ export namespace Prisma {
     decidedBy: string | null
     decidedAt: Date | null
     decisionNote: string | null
+    reviewedBy: string | null
+    reviewedAt: Date | null
+    reviewNote: string | null
     createdAt: Date | null
   }
 
@@ -6321,6 +6327,9 @@ export namespace Prisma {
     decidedBy: number
     decidedAt: number
     decisionNote: number
+    reviewedBy: number
+    reviewedAt: number
+    reviewNote: number
     createdAt: number
     _all: number
   }
@@ -6351,6 +6360,9 @@ export namespace Prisma {
     decidedBy?: true
     decidedAt?: true
     decisionNote?: true
+    reviewedBy?: true
+    reviewedAt?: true
+    reviewNote?: true
     createdAt?: true
   }
 
@@ -6369,6 +6381,9 @@ export namespace Prisma {
     decidedBy?: true
     decidedAt?: true
     decisionNote?: true
+    reviewedBy?: true
+    reviewedAt?: true
+    reviewNote?: true
     createdAt?: true
   }
 
@@ -6387,6 +6402,9 @@ export namespace Prisma {
     decidedBy?: true
     decidedAt?: true
     decisionNote?: true
+    reviewedBy?: true
+    reviewedAt?: true
+    reviewNote?: true
     createdAt?: true
     _all?: true
   }
@@ -6492,6 +6510,9 @@ export namespace Prisma {
     decidedBy: string | null
     decidedAt: Date | null
     decisionNote: string | null
+    reviewedBy: string | null
+    reviewedAt: Date | null
+    reviewNote: string | null
     createdAt: Date
     _count: OrderDiscountCountAggregateOutputType | null
     _avg: OrderDiscountAvgAggregateOutputType | null
@@ -6529,6 +6550,9 @@ export namespace Prisma {
     decidedBy?: boolean
     decidedAt?: boolean
     decisionNote?: boolean
+    reviewedBy?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
     createdAt?: boolean
     order?: boolean | OrderDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["orderDiscount"]>
@@ -6548,6 +6572,9 @@ export namespace Prisma {
     decidedBy?: boolean
     decidedAt?: boolean
     decisionNote?: boolean
+    reviewedBy?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
     createdAt?: boolean
     order?: boolean | OrderDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["orderDiscount"]>
@@ -6567,6 +6594,9 @@ export namespace Prisma {
     decidedBy?: boolean
     decidedAt?: boolean
     decisionNote?: boolean
+    reviewedBy?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
     createdAt?: boolean
     order?: boolean | OrderDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["orderDiscount"]>
@@ -6586,10 +6616,13 @@ export namespace Prisma {
     decidedBy?: boolean
     decidedAt?: boolean
     decisionNote?: boolean
+    reviewedBy?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
     createdAt?: boolean
   }
 
-  export type OrderDiscountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "orderItemId" | "scope" | "kind" | "value" | "amount" | "status" | "withinThreshold" | "reason" | "requestedBy" | "decidedBy" | "decidedAt" | "decisionNote" | "createdAt", ExtArgs["result"]["orderDiscount"]>
+  export type OrderDiscountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "orderItemId" | "scope" | "kind" | "value" | "amount" | "status" | "withinThreshold" | "reason" | "requestedBy" | "decidedBy" | "decidedAt" | "decisionNote" | "reviewedBy" | "reviewedAt" | "reviewNote" | "createdAt", ExtArgs["result"]["orderDiscount"]>
   export type OrderDiscountInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     order?: boolean | OrderDefaultArgs<ExtArgs>
   }
@@ -6620,6 +6653,9 @@ export namespace Prisma {
       decidedBy: string | null
       decidedAt: Date | null
       decisionNote: string | null
+      reviewedBy: string | null
+      reviewedAt: Date | null
+      reviewNote: string | null
       createdAt: Date
     }, ExtArgs["result"]["orderDiscount"]>
     composites: {}
@@ -7059,6 +7095,9 @@ export namespace Prisma {
     readonly decidedBy: FieldRef<"OrderDiscount", 'String'>
     readonly decidedAt: FieldRef<"OrderDiscount", 'DateTime'>
     readonly decisionNote: FieldRef<"OrderDiscount", 'String'>
+    readonly reviewedBy: FieldRef<"OrderDiscount", 'String'>
+    readonly reviewedAt: FieldRef<"OrderDiscount", 'DateTime'>
+    readonly reviewNote: FieldRef<"OrderDiscount", 'String'>
     readonly createdAt: FieldRef<"OrderDiscount", 'DateTime'>
   }
     
@@ -7507,6 +7546,7 @@ export namespace Prisma {
     maxAmount: Decimal | null
     updatedBy: string | null
     updatedAt: Date | null
+    reviewAfter: boolean | null
   }
 
   export type BranchDiscountThresholdMaxAggregateOutputType = {
@@ -7515,6 +7555,7 @@ export namespace Prisma {
     maxAmount: Decimal | null
     updatedBy: string | null
     updatedAt: Date | null
+    reviewAfter: boolean | null
   }
 
   export type BranchDiscountThresholdCountAggregateOutputType = {
@@ -7523,6 +7564,7 @@ export namespace Prisma {
     maxAmount: number
     updatedBy: number
     updatedAt: number
+    reviewAfter: number
     _all: number
   }
 
@@ -7543,6 +7585,7 @@ export namespace Prisma {
     maxAmount?: true
     updatedBy?: true
     updatedAt?: true
+    reviewAfter?: true
   }
 
   export type BranchDiscountThresholdMaxAggregateInputType = {
@@ -7551,6 +7594,7 @@ export namespace Prisma {
     maxAmount?: true
     updatedBy?: true
     updatedAt?: true
+    reviewAfter?: true
   }
 
   export type BranchDiscountThresholdCountAggregateInputType = {
@@ -7559,6 +7603,7 @@ export namespace Prisma {
     maxAmount?: true
     updatedBy?: true
     updatedAt?: true
+    reviewAfter?: true
     _all?: true
   }
 
@@ -7654,6 +7699,7 @@ export namespace Prisma {
     maxAmount: Decimal
     updatedBy: string
     updatedAt: Date
+    reviewAfter: boolean
     _count: BranchDiscountThresholdCountAggregateOutputType | null
     _avg: BranchDiscountThresholdAvgAggregateOutputType | null
     _sum: BranchDiscountThresholdSumAggregateOutputType | null
@@ -7681,6 +7727,7 @@ export namespace Prisma {
     maxAmount?: boolean
     updatedBy?: boolean
     updatedAt?: boolean
+    reviewAfter?: boolean
   }, ExtArgs["result"]["branchDiscountThreshold"]>
 
   export type BranchDiscountThresholdSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -7689,6 +7736,7 @@ export namespace Prisma {
     maxAmount?: boolean
     updatedBy?: boolean
     updatedAt?: boolean
+    reviewAfter?: boolean
   }, ExtArgs["result"]["branchDiscountThreshold"]>
 
   export type BranchDiscountThresholdSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -7697,6 +7745,7 @@ export namespace Prisma {
     maxAmount?: boolean
     updatedBy?: boolean
     updatedAt?: boolean
+    reviewAfter?: boolean
   }, ExtArgs["result"]["branchDiscountThreshold"]>
 
   export type BranchDiscountThresholdSelectScalar = {
@@ -7705,9 +7754,10 @@ export namespace Prisma {
     maxAmount?: boolean
     updatedBy?: boolean
     updatedAt?: boolean
+    reviewAfter?: boolean
   }
 
-  export type BranchDiscountThresholdOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"branchId" | "maxPercent" | "maxAmount" | "updatedBy" | "updatedAt", ExtArgs["result"]["branchDiscountThreshold"]>
+  export type BranchDiscountThresholdOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"branchId" | "maxPercent" | "maxAmount" | "updatedBy" | "updatedAt" | "reviewAfter", ExtArgs["result"]["branchDiscountThreshold"]>
 
   export type $BranchDiscountThresholdPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "BranchDiscountThreshold"
@@ -7718,6 +7768,7 @@ export namespace Prisma {
       maxAmount: Prisma.Decimal
       updatedBy: string
       updatedAt: Date
+      reviewAfter: boolean
     }, ExtArgs["result"]["branchDiscountThreshold"]>
     composites: {}
   }
@@ -8146,6 +8197,7 @@ export namespace Prisma {
     readonly maxAmount: FieldRef<"BranchDiscountThreshold", 'Decimal'>
     readonly updatedBy: FieldRef<"BranchDiscountThreshold", 'String'>
     readonly updatedAt: FieldRef<"BranchDiscountThreshold", 'DateTime'>
+    readonly reviewAfter: FieldRef<"BranchDiscountThreshold", 'Boolean'>
   }
     
 
@@ -8613,6 +8665,9 @@ export namespace Prisma {
     decidedBy: 'decidedBy',
     decidedAt: 'decidedAt',
     decisionNote: 'decisionNote',
+    reviewedBy: 'reviewedBy',
+    reviewedAt: 'reviewedAt',
+    reviewNote: 'reviewNote',
     createdAt: 'createdAt'
   };
 
@@ -8624,7 +8679,8 @@ export namespace Prisma {
     maxPercent: 'maxPercent',
     maxAmount: 'maxAmount',
     updatedBy: 'updatedBy',
-    updatedAt: 'updatedAt'
+    updatedAt: 'updatedAt',
+    reviewAfter: 'reviewAfter'
   };
 
   export type BranchDiscountThresholdScalarFieldEnum = (typeof BranchDiscountThresholdScalarFieldEnum)[keyof typeof BranchDiscountThresholdScalarFieldEnum]
@@ -9191,6 +9247,9 @@ export namespace Prisma {
     decidedBy?: StringNullableFilter<"OrderDiscount"> | string | null
     decidedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
     decisionNote?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedBy?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
+    reviewNote?: StringNullableFilter<"OrderDiscount"> | string | null
     createdAt?: DateTimeFilter<"OrderDiscount"> | Date | string
     order?: XOR<OrderScalarRelationFilter, OrderWhereInput>
   }
@@ -9210,6 +9269,9 @@ export namespace Prisma {
     decidedBy?: SortOrderInput | SortOrder
     decidedAt?: SortOrderInput | SortOrder
     decisionNote?: SortOrderInput | SortOrder
+    reviewedBy?: SortOrderInput | SortOrder
+    reviewedAt?: SortOrderInput | SortOrder
+    reviewNote?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     order?: OrderOrderByWithRelationInput
   }
@@ -9232,6 +9294,9 @@ export namespace Prisma {
     decidedBy?: StringNullableFilter<"OrderDiscount"> | string | null
     decidedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
     decisionNote?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedBy?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
+    reviewNote?: StringNullableFilter<"OrderDiscount"> | string | null
     createdAt?: DateTimeFilter<"OrderDiscount"> | Date | string
     order?: XOR<OrderScalarRelationFilter, OrderWhereInput>
   }, "id">
@@ -9251,6 +9316,9 @@ export namespace Prisma {
     decidedBy?: SortOrderInput | SortOrder
     decidedAt?: SortOrderInput | SortOrder
     decisionNote?: SortOrderInput | SortOrder
+    reviewedBy?: SortOrderInput | SortOrder
+    reviewedAt?: SortOrderInput | SortOrder
+    reviewNote?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     _count?: OrderDiscountCountOrderByAggregateInput
     _avg?: OrderDiscountAvgOrderByAggregateInput
@@ -9277,6 +9345,9 @@ export namespace Prisma {
     decidedBy?: StringNullableWithAggregatesFilter<"OrderDiscount"> | string | null
     decidedAt?: DateTimeNullableWithAggregatesFilter<"OrderDiscount"> | Date | string | null
     decisionNote?: StringNullableWithAggregatesFilter<"OrderDiscount"> | string | null
+    reviewedBy?: StringNullableWithAggregatesFilter<"OrderDiscount"> | string | null
+    reviewedAt?: DateTimeNullableWithAggregatesFilter<"OrderDiscount"> | Date | string | null
+    reviewNote?: StringNullableWithAggregatesFilter<"OrderDiscount"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"OrderDiscount"> | Date | string
   }
 
@@ -9289,6 +9360,7 @@ export namespace Prisma {
     maxAmount?: DecimalFilter<"BranchDiscountThreshold"> | Decimal | DecimalJsLike | number | string
     updatedBy?: StringFilter<"BranchDiscountThreshold"> | string
     updatedAt?: DateTimeFilter<"BranchDiscountThreshold"> | Date | string
+    reviewAfter?: BoolFilter<"BranchDiscountThreshold"> | boolean
   }
 
   export type BranchDiscountThresholdOrderByWithRelationInput = {
@@ -9297,6 +9369,7 @@ export namespace Prisma {
     maxAmount?: SortOrder
     updatedBy?: SortOrder
     updatedAt?: SortOrder
+    reviewAfter?: SortOrder
   }
 
   export type BranchDiscountThresholdWhereUniqueInput = Prisma.AtLeast<{
@@ -9308,6 +9381,7 @@ export namespace Prisma {
     maxAmount?: DecimalFilter<"BranchDiscountThreshold"> | Decimal | DecimalJsLike | number | string
     updatedBy?: StringFilter<"BranchDiscountThreshold"> | string
     updatedAt?: DateTimeFilter<"BranchDiscountThreshold"> | Date | string
+    reviewAfter?: BoolFilter<"BranchDiscountThreshold"> | boolean
   }, "branchId">
 
   export type BranchDiscountThresholdOrderByWithAggregationInput = {
@@ -9316,6 +9390,7 @@ export namespace Prisma {
     maxAmount?: SortOrder
     updatedBy?: SortOrder
     updatedAt?: SortOrder
+    reviewAfter?: SortOrder
     _count?: BranchDiscountThresholdCountOrderByAggregateInput
     _avg?: BranchDiscountThresholdAvgOrderByAggregateInput
     _max?: BranchDiscountThresholdMaxOrderByAggregateInput
@@ -9332,6 +9407,7 @@ export namespace Prisma {
     maxAmount?: DecimalWithAggregatesFilter<"BranchDiscountThreshold"> | Decimal | DecimalJsLike | number | string
     updatedBy?: StringWithAggregatesFilter<"BranchDiscountThreshold"> | string
     updatedAt?: DateTimeWithAggregatesFilter<"BranchDiscountThreshold"> | Date | string
+    reviewAfter?: BoolWithAggregatesFilter<"BranchDiscountThreshold"> | boolean
   }
 
   export type OrderCreateInput = {
@@ -9746,6 +9822,9 @@ export namespace Prisma {
     decidedBy?: string | null
     decidedAt?: Date | string | null
     decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
     createdAt?: Date | string
     order: OrderCreateNestedOneWithoutDiscountsInput
   }
@@ -9765,6 +9844,9 @@ export namespace Prisma {
     decidedBy?: string | null
     decidedAt?: Date | string | null
     decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
     createdAt?: Date | string
   }
 
@@ -9782,6 +9864,9 @@ export namespace Prisma {
     decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
     decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     order?: OrderUpdateOneRequiredWithoutDiscountsNestedInput
   }
@@ -9801,6 +9886,9 @@ export namespace Prisma {
     decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
     decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -9819,6 +9907,9 @@ export namespace Prisma {
     decidedBy?: string | null
     decidedAt?: Date | string | null
     decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
     createdAt?: Date | string
   }
 
@@ -9836,6 +9927,9 @@ export namespace Prisma {
     decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
     decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -9854,6 +9948,9 @@ export namespace Prisma {
     decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
     decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -9863,6 +9960,7 @@ export namespace Prisma {
     maxAmount: Decimal | DecimalJsLike | number | string
     updatedBy: string
     updatedAt?: Date | string
+    reviewAfter?: boolean
   }
 
   export type BranchDiscountThresholdUncheckedCreateInput = {
@@ -9871,6 +9969,7 @@ export namespace Prisma {
     maxAmount: Decimal | DecimalJsLike | number | string
     updatedBy: string
     updatedAt?: Date | string
+    reviewAfter?: boolean
   }
 
   export type BranchDiscountThresholdUpdateInput = {
@@ -9879,6 +9978,7 @@ export namespace Prisma {
     maxAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     updatedBy?: StringFieldUpdateOperationsInput | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reviewAfter?: BoolFieldUpdateOperationsInput | boolean
   }
 
   export type BranchDiscountThresholdUncheckedUpdateInput = {
@@ -9887,6 +9987,7 @@ export namespace Prisma {
     maxAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     updatedBy?: StringFieldUpdateOperationsInput | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reviewAfter?: BoolFieldUpdateOperationsInput | boolean
   }
 
   export type BranchDiscountThresholdCreateManyInput = {
@@ -9895,6 +9996,7 @@ export namespace Prisma {
     maxAmount: Decimal | DecimalJsLike | number | string
     updatedBy: string
     updatedAt?: Date | string
+    reviewAfter?: boolean
   }
 
   export type BranchDiscountThresholdUpdateManyMutationInput = {
@@ -9903,6 +10005,7 @@ export namespace Prisma {
     maxAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     updatedBy?: StringFieldUpdateOperationsInput | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reviewAfter?: BoolFieldUpdateOperationsInput | boolean
   }
 
   export type BranchDiscountThresholdUncheckedUpdateManyInput = {
@@ -9911,6 +10014,7 @@ export namespace Prisma {
     maxAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     updatedBy?: StringFieldUpdateOperationsInput | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reviewAfter?: BoolFieldUpdateOperationsInput | boolean
   }
 
   export type UuidFilter<$PrismaModel = never> = {
@@ -10486,6 +10590,9 @@ export namespace Prisma {
     decidedBy?: SortOrder
     decidedAt?: SortOrder
     decisionNote?: SortOrder
+    reviewedBy?: SortOrder
+    reviewedAt?: SortOrder
+    reviewNote?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -10509,6 +10616,9 @@ export namespace Prisma {
     decidedBy?: SortOrder
     decidedAt?: SortOrder
     decisionNote?: SortOrder
+    reviewedBy?: SortOrder
+    reviewedAt?: SortOrder
+    reviewNote?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -10527,6 +10637,9 @@ export namespace Prisma {
     decidedBy?: SortOrder
     decidedAt?: SortOrder
     decisionNote?: SortOrder
+    reviewedBy?: SortOrder
+    reviewedAt?: SortOrder
+    reviewNote?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -10608,6 +10721,7 @@ export namespace Prisma {
     maxAmount?: SortOrder
     updatedBy?: SortOrder
     updatedAt?: SortOrder
+    reviewAfter?: SortOrder
   }
 
   export type BranchDiscountThresholdAvgOrderByAggregateInput = {
@@ -10621,6 +10735,7 @@ export namespace Prisma {
     maxAmount?: SortOrder
     updatedBy?: SortOrder
     updatedAt?: SortOrder
+    reviewAfter?: SortOrder
   }
 
   export type BranchDiscountThresholdMinOrderByAggregateInput = {
@@ -10629,6 +10744,7 @@ export namespace Prisma {
     maxAmount?: SortOrder
     updatedBy?: SortOrder
     updatedAt?: SortOrder
+    reviewAfter?: SortOrder
   }
 
   export type BranchDiscountThresholdSumOrderByAggregateInput = {
@@ -11422,6 +11538,9 @@ export namespace Prisma {
     decidedBy?: string | null
     decidedAt?: Date | string | null
     decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
     createdAt?: Date | string
   }
 
@@ -11439,6 +11558,9 @@ export namespace Prisma {
     decidedBy?: string | null
     decidedAt?: Date | string | null
     decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
     createdAt?: Date | string
   }
 
@@ -11581,6 +11703,9 @@ export namespace Prisma {
     decidedBy?: StringNullableFilter<"OrderDiscount"> | string | null
     decidedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
     decisionNote?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedBy?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
+    reviewNote?: StringNullableFilter<"OrderDiscount"> | string | null
     createdAt?: DateTimeFilter<"OrderDiscount"> | Date | string
   }
 
@@ -12017,6 +12142,9 @@ export namespace Prisma {
     decidedBy?: string | null
     decidedAt?: Date | string | null
     decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
     createdAt?: Date | string
   }
 
@@ -12139,6 +12267,9 @@ export namespace Prisma {
     decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
     decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -12156,6 +12287,9 @@ export namespace Prisma {
     decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
     decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -12173,6 +12307,9 @@ export namespace Prisma {
     decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
     decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 

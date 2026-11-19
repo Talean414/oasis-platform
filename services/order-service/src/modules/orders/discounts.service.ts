@@ -18,7 +18,7 @@ import {
   percentToBasisPoints,
   withinThreshold,
 } from '../../common/discounts';
-import { DecideDiscountDto, RequestDiscountDto, SetThresholdDto } from './dto/discount.dto';
+import { DecideDiscountDto, RequestDiscountDto, ReviewDiscountDto, SetThresholdDto } from './dto/discount.dto';
 
 const APPROVER_ROLES = ['SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER'];
 const THRESHOLD_ROLES = ['SUPER_ADMIN', 'BRANCH_ADMIN'];
@@ -113,7 +113,9 @@ export class DiscountsService {
       });
 
       const threshold = await this.thresholdFor(tx, order.branchId);
-      const within = withinThreshold(cents, basis, threshold);
+      const inside = withinThreshold(cents, basis, threshold);
+      // Review-after branches apply every discount at once; a manager reviews it later.
+      const applyNow = inside || threshold.reviewAfter;
       const now = new Date();
 
       const discount = await tx.orderDiscount.create({
@@ -124,17 +126,21 @@ export class DiscountsService {
           kind: dto.kind,
           value: dto.value,
           amount: centsToDecimal(cents),
-          status: within ? 'APPROVED' : 'PENDING',
-          withinThreshold: within,
+          status: applyNow ? 'APPROVED' : 'PENDING',
+          withinThreshold: inside,
           reason,
           requestedBy: dto.requestedBy,
-          decidedBy: within ? dto.requestedBy : null,
-          decidedAt: within ? now : null,
-          decisionNote: within ? 'Within the branch discount threshold' : null,
+          decidedBy: applyNow ? dto.requestedBy : null,
+          decidedAt: applyNow ? now : null,
+          decisionNote: inside
+            ? 'Within the branch discount threshold'
+            : threshold.reviewAfter
+              ? 'Applied at once. A manager reviews it afterwards.'
+              : null,
         },
       });
 
-      if (within) await this.applyTotals(tx, order.id);
+      if (applyNow) await this.applyTotals(tx, order.id);
 
       this.logger.info({
         event: 'discount.requested',
@@ -210,6 +216,58 @@ export class DiscountsService {
     });
   }
 
+  /**
+   * A manager or branch admin reviews a discount that was applied at once by
+   * an employee. The review records that someone has looked at it; it does
+   * not change the sale. A reviewer cannot review a discount they applied.
+   */
+  async reviewDiscount(discountId: string, dto: ReviewDiscountDto) {
+    if (!APPROVER_ROLES.includes(dto.requestingUserRole ?? '')) {
+      throw new ForbiddenException('Only a manager or branch admin can review a discount.');
+    }
+    const found = await this.prisma.orderDiscount.findUnique({
+      where: { id: discountId },
+      include: { order: { select: { branchId: true } } },
+    });
+    if (
+      !found ||
+      !canActOnOrderBranch(found.order.branchId, dto.requestingUserRole, dto.requestingUserBranchId)
+    ) {
+      throw new NotFoundException(`Discount ${discountId} not found`);
+    }
+    if (!isReviewable(found)) {
+      throw new ConflictException('This discount does not need a review.');
+    }
+    if (dto.reviewedBy === found.requestedBy) {
+      throw new ForbiddenException("You can't review a discount you applied yourself.");
+    }
+    const claim = await this.prisma.orderDiscount.updateMany({
+      where: { id: discountId, reviewedAt: null, status: 'APPROVED' },
+      data: { reviewedBy: dto.reviewedBy, reviewedAt: new Date(), reviewNote: dto.reviewNote?.trim() || null },
+    });
+    if (claim.count !== 1) {
+      throw new ConflictException('This discount was just reviewed by someone else.');
+    }
+    this.logger.info({ event: 'discount.reviewed', discountId, orderId: found.orderId, reviewedBy: dto.reviewedBy });
+    return this.prisma.orderDiscount.findUniqueOrThrow({ where: { id: discountId } });
+  }
+
+  /** Discounts applied at once by an employee that no manager has reviewed yet. */
+  async listUnreviewed(scope: { requestingUserRole?: string; requestingUserBranchId?: string; branchId?: string }) {
+    const isSuper = scope.requestingUserRole === 'SUPER_ADMIN';
+    if (!isSuper && !scope.requestingUserBranchId) {
+      throw new ForbiddenException('This account has no branch.');
+    }
+    const branchId = isSuper ? scope.branchId : scope.requestingUserBranchId;
+    const rows = await this.prisma.orderDiscount.findMany({
+      where: { status: 'APPROVED', reviewedAt: null, order: branchId ? { branchId } : {} },
+      include: { order: { select: { id: true, branchId: true, orderType: true, subtotal: true, total: true, employeeId: true } } },
+      orderBy: { createdAt: 'asc' },
+      take: 200,
+    });
+    return rows.filter(isReviewable);
+  }
+
   async listForOrder(orderId: string, scope: { requestingUserRole?: string; requestingUserBranchId?: string }) {
     const order = await this.prisma.order.findUnique({ where: { id: orderId }, select: { branchId: true } });
     if (!order || !canActOnOrderBranch(order.branchId, scope.requestingUserRole, scope.requestingUserBranchId)) {
@@ -249,12 +307,18 @@ export class DiscountsService {
     const maxPercent = asBadRequest(() => parseLimitPercent(dto.maxPercent));
     const maxAmount = asBadRequest(() => parseLimitAmount(dto.maxAmount));
 
+    const reviewAfter = dto.reviewAfter;
     const saved = await this.prisma.branchDiscountThreshold.upsert({
       where: { branchId },
-      create: { branchId, maxPercent: dto.maxPercent, maxAmount: dto.maxAmount, updatedBy: dto.updatedBy },
-      update: { maxPercent: dto.maxPercent, maxAmount: dto.maxAmount, updatedBy: dto.updatedBy },
+      create: { branchId, maxPercent: dto.maxPercent, maxAmount: dto.maxAmount, updatedBy: dto.updatedBy, reviewAfter: reviewAfter ?? false },
+      update: {
+        maxPercent: dto.maxPercent,
+        maxAmount: dto.maxAmount,
+        updatedBy: dto.updatedBy,
+        ...(reviewAfter !== undefined ? { reviewAfter } : {}),
+      },
     });
-    this.logger.info({ event: 'discount.threshold_set', branchId, maxPercent, maxAmount, updatedBy: dto.updatedBy });
+    this.logger.info({ event: 'discount.threshold_set', branchId, maxPercent, maxAmount, reviewAfter: saved.reviewAfter, updatedBy: dto.updatedBy });
     return saved;
   }
 
@@ -295,13 +359,14 @@ export class DiscountsService {
   private async thresholdFor(db: PrismaClient | Tx, branchId: string) {
     const row = await db.branchDiscountThreshold.findUnique({ where: { branchId } });
     if (!row) {
-      return { maxPercent: '0', maxAmount: '0', maxPercentBp: 0, maxAmountCents: 0, isDefault: true };
+      return { maxPercent: '0', maxAmount: '0', maxPercentBp: 0, maxAmountCents: 0, reviewAfter: false, isDefault: true };
     }
     return {
       maxPercent: row.maxPercent.toString(),
       maxAmount: row.maxAmount.toString(),
       maxPercentBp: Math.round(Number(row.maxPercent.toString()) * 100),
       maxAmountCents: toCents(row.maxAmount.toString()),
+      reviewAfter: row.reviewAfter,
       isDefault: false,
     };
   }
@@ -317,6 +382,11 @@ export class DiscountsService {
       vatAmount: o.vatAmount.toString(),
     };
   }
+}
+
+/** Applied at once by the employee who asked for it, and not yet reviewed. */
+function isReviewable(d: { status: string; reviewedAt: Date | null; requestedBy: string; decidedBy: string | null }) {
+  return d.status === 'APPROVED' && d.reviewedAt === null && d.decidedBy === d.requestedBy;
 }
 
 function approvedRequests(discounts: Array<{ id: string; scope: 'LINE' | 'ORDER'; orderItemId: string | null; kind: 'PERCENT' | 'AMOUNT'; value: { toString(): string }; status: string; createdAt: Date }>) {

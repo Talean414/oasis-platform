@@ -164,20 +164,28 @@ model OrderDiscount {
   decidedBy    String?
   decidedAt    DateTime?
   decisionNote String?
+  // Set when a manager reviews a discount that was applied at once (review-after branches).
+  reviewedBy   String?
+  reviewedAt   DateTime?
+  reviewNote   String?
   createdAt    DateTime  @default(now())
 
   @@index([orderId])
+  @@index([status, reviewedAt])
   @@map("order_discounts")
 }
 
 // Per-branch limit the admin sets. A discount inside both limits needs no
 // approval. Default when none is set: 0%, so every discount needs approval.
 model BranchDiscountThreshold {
-  branchId   String   @id
-  maxPercent Decimal  @db.Decimal(5, 2)
-  maxAmount  Decimal  @db.Decimal(12, 2)
-  updatedBy  String
-  updatedAt  DateTime @updatedAt
+  branchId    String   @id
+  maxPercent  Decimal  @db.Decimal(5, 2)
+  maxAmount   Decimal  @db.Decimal(12, 2)
+  updatedBy   String
+  updatedAt   DateTime @updatedAt
+  // true: discounts apply at once and a manager reviews them afterwards.
+  // false: discounts above the limits wait for approval before they apply.
+  reviewAfter Boolean  @default(false)
 
   @@map("branch_discount_thresholds")
 }

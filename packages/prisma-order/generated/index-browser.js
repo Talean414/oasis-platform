@@ -190,6 +190,9 @@ exports.Prisma.OrderDiscountScalarFieldEnum = {
   decidedBy: 'decidedBy',
   decidedAt: 'decidedAt',
   decisionNote: 'decisionNote',
+  reviewedBy: 'reviewedBy',
+  reviewedAt: 'reviewedAt',
+  reviewNote: 'reviewNote',
   createdAt: 'createdAt'
 };
 
@@ -198,7 +201,8 @@ exports.Prisma.BranchDiscountThresholdScalarFieldEnum = {
   maxPercent: 'maxPercent',
   maxAmount: 'maxAmount',
   updatedBy: 'updatedBy',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  reviewAfter: 'reviewAfter'
 };
 
 exports.Prisma.SortOrder = {

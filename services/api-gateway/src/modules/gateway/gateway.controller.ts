@@ -378,6 +378,44 @@ export class GatewayController {
     });
   }
 
+  // Applied-at-once discounts that no manager has reviewed yet (review-after branches).
+  @RequireFeature('pos.discounts')
+  @UseGuards(FeatureGuard)
+  @Get('discounts/unreviewed')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async listUnreviewedDiscounts(
+    @Query('branchId') branchId: string | undefined,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.ordersProxy.listUnreviewedDiscounts({
+      branchId: user.role === 'SUPER_ADMIN' ? branchId : undefined,
+      requestingUserBranchId: user.branchId,
+      requestingUserRole: user.role,
+    });
+  }
+
+  @RequireFeature('pos.discounts')
+  @UseGuards(FeatureGuard)
+  @Patch('discounts/:discountId/review')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async reviewDiscount(
+    @Param('discountId') discountId: string,
+    @Body() body: any,
+    @CurrentUser() user: AuthUser,
+    @Headers('authorization') authorization: string,
+  ) {
+    return this.ordersProxy.reviewDiscount(
+      discountId,
+      {
+        reviewNote: body?.reviewNote,
+        reviewedBy: user.userId,
+        requestingUserRole: user.role,
+        requestingUserBranchId: user.branchId,
+      },
+      { authorization },
+    );
+  }
+
   @RequireFeature('pos.discounts')
   @UseGuards(FeatureGuard)
   @Patch('discounts/:discountId/decision')
@@ -427,6 +465,7 @@ export class GatewayController {
       {
         maxPercent: body?.maxPercent,
         maxAmount: body?.maxAmount,
+        reviewAfter: typeof body?.reviewAfter === 'boolean' ? body.reviewAfter : undefined,
         updatedBy: user.userId,
         requestingUserRole: user.role,
         requestingUserBranchId: user.branchId,

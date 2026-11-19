@@ -48,6 +48,23 @@ export class OrdersProxyService extends BaseProxyService {
     return this.get(`${this.baseUrl}/api/discounts/pending${qs ? `?${qs}` : ''}`);
   }
 
+  async listUnreviewedDiscounts(scope: {
+    branchId?: string;
+    requestingUserBranchId?: string;
+    requestingUserRole?: string;
+  }) {
+    const query = new URLSearchParams();
+    if (scope.branchId) query.set('branchId', scope.branchId);
+    if (scope.requestingUserBranchId) query.set('requestingUserBranchId', scope.requestingUserBranchId);
+    if (scope.requestingUserRole) query.set('requestingUserRole', scope.requestingUserRole);
+    const qs = query.toString();
+    return this.get(`${this.baseUrl}/api/discounts/unreviewed${qs ? `?${qs}` : ''}`);
+  }
+
+  async reviewDiscount(discountId: string, body: any, headers?: Record<string, string>) {
+    return this.patch(`${this.baseUrl}/api/discounts/${discountId}/review`, body, headers);
+  }
+
   async decideDiscount(discountId: string, body: any, headers?: Record<string, string>) {
     return this.patch(`${this.baseUrl}/api/discounts/${discountId}/decision`, body, headers);
   }

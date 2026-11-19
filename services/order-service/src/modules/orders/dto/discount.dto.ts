@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class RequestDiscountDto {
   @IsIn(['LINE', 'ORDER'])
@@ -64,6 +64,28 @@ export class SetThresholdDto {
 
   @IsString()
   updatedBy!: string;
+
+  // true: discounts apply at once and a manager reviews them afterwards.
+  @IsOptional()
+  @IsBoolean()
+  reviewAfter?: boolean;
+
+  @IsOptional()
+  @IsString()
+  requestingUserRole?: string;
+
+  @IsOptional()
+  @IsString()
+  requestingUserBranchId?: string;
+}
+
+export class ReviewDiscountDto {
+  @IsString()
+  reviewedBy!: string;
+
+  @IsOptional()
+  @IsString()
+  reviewNote?: string;
 
   @IsOptional()
   @IsString()

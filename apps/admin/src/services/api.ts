@@ -329,6 +329,18 @@ export async function fetchPendingDiscounts() {
   return data as PendingDiscount[];
 }
 
+// Discounts an employee applied at once in a review-after branch, not yet reviewed.
+export async function fetchUnreviewedDiscounts() {
+  const { data } = await api.get('/discounts/unreviewed');
+  return data as PendingDiscount[];
+}
+
+// Records that a manager has looked at an applied discount. It does not change the sale.
+export async function reviewDiscount(discountId: string, reviewNote?: string) {
+  const { data } = await api.patch(`/discounts/${discountId}/review`, { reviewNote });
+  return data;
+}
+
 // The server takes the approver from the JWT and refuses a self-approval.
 export async function decideDiscount(discountId: string, decision: 'APPROVED' | 'REJECTED', decisionNote?: string) {
   const { data } = await api.patch(`/discounts/${discountId}/decision`, { decision, decisionNote });
