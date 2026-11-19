@@ -439,7 +439,7 @@ export function OrderQueue({
                             setPrinting(order.id);
                             try {
                               const receipt = await fetchReceipt(order.id);
-                              if (!printReceipt(receipt)) {
+                              if (!(await printReceipt(receipt))) {
                                 toast.error('Allow pop-ups for this site to print the receipt.');
                               }
                             } catch (err: any) {

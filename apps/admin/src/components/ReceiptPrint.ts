@@ -1,9 +1,11 @@
-// Builds a printable receipt for a complete sale and opens the browser print
-// dialog. All text from the server is HTML-escaped; nothing is injected raw.
+// Thermal-printer receipt for a complete sale. Layout follows a supermarket
+// till slip: shop block, cashier, items, total with VAT, tender and change,
+// barcode, footer. All server text is HTML-escaped.
 
 export interface ReceiptData {
   receiptNo: string;
   saleDate: string;
+  cashier?: string | null;
   business: { name: string | null; kraPin: string | null; vatNumber: string | null; address: string | null; phone: string | null };
   businessDetailsComplete: boolean;
   missingBusinessDetails: string[];
@@ -21,66 +23,119 @@ function esc(value: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
-function kes(value: string): string {
-  return Number(value).toLocaleString('en-KE', { minimumFractionDigits: 2 });
+/** 1,234.50 style, two decimals. Input is a decimal string from the server. */
+export function money(value: string): string {
+  return Number(value).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function receiptHtml(r: ReceiptData): string {
+function when(iso: string): string {
+  return new Date(iso).toLocaleString('en-KE', {
+    timeZone: 'Africa/Nairobi',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/**
+ * The receipt as a standalone HTML page. `barcodeSvg` is the markup of the
+ * receipt-number barcode (empty string leaves it out).
+ */
+export function receiptHtml(r: ReceiptData, barcodeSvg = ''): string {
   const b = r.business;
-  const warning = r.businessDetailsComplete
+  const items = r.lines
+    .map(
+      (l) => `
+      <div class="item">
+        <div class="name">${esc(l.name)}${l.size ? ` (${esc(l.size)})` : ''}</div>
+        <div class="row small"><span>${l.quantity} x ${money(l.unitPrice)}</span><span>${money(l.lineTotal)}</span></div>
+      </div>`,
+    )
+    .join('');
+  const payments = r.payments
+    .map(
+      (p) => `
+      <div class="row"><span>${esc(p.method === 'CASH' ? 'Cash' : p.method)}</span><span>${money(p.tendered)}</span></div>
+      <div class="row"><span>Change</span><span>${money(p.change)}</span></div>`,
+    )
+    .join('');
+  const missing = r.businessDetailsComplete
     ? ''
-    : `<p class="warn">Not a valid tax receipt yet. Missing: ${esc(r.missingBusinessDetails.join(', '))}.</p>`;
-  const lines = r.lines
-    .map(
-      (l) => `<tr><td>${esc(l.name)}${l.size ? ` sz ${esc(l.size)}` : ''}<br><span class="sku">${esc(l.sku)}</span></td>
-        <td class="r">${l.quantity} × ${kes(l.unitPrice)}</td><td class="r">${kes(l.lineTotal)}</td></tr>`,
-    )
-    .join('');
-  const pays = r.payments
-    .map(
-      (p) => `<tr><td>${esc(p.method)}</td><td class="r">Tendered ${kes(p.tendered)}</td><td class="r">Change ${kes(p.change)}</td></tr>`,
-    )
-    .join('');
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(r.receiptNo)}</title>
+    : `<div class="notice">Not a valid tax receipt yet. Missing: ${esc(r.missingBusinessDetails.join(', '))}.</div>`;
+
+  return `<!doctype html>
+<html><head><meta charset="utf-8"><title>${esc(r.receiptNo)}</title>
 <style>
-  body { font-family: monospace; width: 300px; margin: 12px auto; color: #000; font-size: 12px; }
-  h1 { font-size: 15px; text-align: center; margin: 4px 0; }
-  .c { text-align: center; } .r { text-align: right; } .sku { font-size: 10px; }
-  table { width: 100%; border-collapse: collapse; } td { padding: 3px 0; vertical-align: top; }
+  @page { size: 80mm auto; margin: 0; }
+  * { box-sizing: border-box; }
+  body {
+    width: 72mm; margin: 0 auto; padding: 4mm 0 6mm;
+    font-family: 'Courier New', Courier, monospace; color: #000; font-size: 11px; line-height: 1.35;
+  }
+  .center { text-align: center; }
+  .shop { font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 17px; letter-spacing: 0.02em; }
+  .muted { font-size: 10px; }
   .rule { border-top: 1px dashed #000; margin: 6px 0; }
-  .tot td { font-weight: bold; }
-  .warn { border: 1px solid #000; padding: 4px; font-size: 11px; }
-</style></head><body>
-  <h1>${esc(b.name ?? 'Shop name not set')}</h1>
-  <div class="c">${esc(b.address ?? '')}</div>
-  <div class="c">${b.phone ? `Tel ${esc(b.phone)}` : ''}</div>
-  <div class="c">KRA PIN: ${esc(b.kraPin ?? 'not set')}</div>
-  <div class="c">VAT No: ${esc(b.vatNumber ?? 'not set')}</div>
+  .row { display: flex; justify-content: space-between; gap: 6px; }
+  .item { margin: 3px 0 5px; }
+  .name { font-weight: 700; text-transform: uppercase; }
+  .small { font-size: 10.5px; padding-left: 4mm; }
+  .total { font-size: 15px; font-weight: 700; margin: 2px 0; }
+  .vat { font-size: 10px; }
+  .barcode { text-align: center; margin: 8px 0 2px; }
+  .barcode svg { width: 100%; height: 42px; }
+  .notice { border: 1px solid #000; padding: 4px; margin-top: 8px; font-size: 10px; text-align: center; }
+  .thanks { font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 13px; margin-top: 6px; }
+</style></head>
+<body>
+  <div class="center shop">${esc(b.name ?? 'SHOP NAME NOT SET')}</div>
+  ${b.address ? `<div class="center muted">${esc(b.address)}</div>` : ''}
+  ${b.phone ? `<div class="center muted">Tel: ${esc(b.phone)}</div>` : ''}
+  <div class="center muted">KRA PIN: ${esc(b.kraPin ?? 'not set')}</div>
+  <div class="center muted">VAT No: ${esc(b.vatNumber ?? 'not set')}</div>
+
   <div class="rule"></div>
-  <div>Receipt: ${esc(r.receiptNo)}</div>
-  <div>Date: ${esc(new Date(r.saleDate).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' }))}</div>
+  <div class="row"><span>Receipt</span><span>${esc(r.receiptNo)}</span></div>
+  <div class="row"><span>Date</span><span>${esc(when(r.saleDate))}</span></div>
+  ${r.cashier ? `<div class="row"><span>Cashier</span><span>${esc(r.cashier)}</span></div>` : ''}
+
   <div class="rule"></div>
-  <table>${lines}</table>
+  ${items}
+
   <div class="rule"></div>
-  <table>
-    <tr><td>Net (excl. VAT)</td><td class="r">${kes(r.totals.net)}</td></tr>
-    <tr><td>VAT ${esc(Number(r.totals.vatRate).toFixed(0))}%</td><td class="r">${kes(r.totals.vat)}</td></tr>
-    <tr class="tot"><td>TOTAL (incl. VAT)</td><td class="r">KES ${kes(r.totals.total)}</td></tr>
-  </table>
+  <div class="row total"><span>TOTAL</span><span>KES ${money(r.totals.total)}</span></div>
+  <div class="row vat"><span>VAT ${esc(Number(r.totals.vatRate).toFixed(0))}% included</span><span>${money(r.totals.vat)}</span></div>
+  <div class="row vat"><span>Net of VAT</span><span>${money(r.totals.net)}</span></div>
+
   <div class="rule"></div>
-  <table>${pays}</table>
+  ${payments}
+
+  ${barcodeSvg ? `<div class="barcode">${barcodeSvg}<div class="muted">${esc(r.receiptNo)}</div></div>` : ''}
+
   <div class="rule"></div>
-  <div class="c">Prices include VAT. Thank you.</div>
-  ${warning}
+  <div class="center muted">All prices include VAT.</div>
+  <div class="center thanks">Thank you for shopping with us!</div>
+  ${missing}
   <script>window.onload = function () { window.print(); };</script>
 </body></html>`;
 }
 
-export function printReceipt(r: ReceiptData): boolean {
-  const win = window.open('', '_blank', 'width=360,height=640');
+/** Code 128 barcode for the receipt number, as SVG markup. Browser only. */
+export async function receiptBarcodeSvg(value: string): Promise<string> {
+  const { default: JsBarcode } = await import('jsbarcode');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  JsBarcode(svg, value, { format: 'CODE128', displayValue: false, height: 40, width: 1.3, margin: 0 });
+  return svg.outerHTML;
+}
+
+export async function printReceipt(r: ReceiptData): Promise<boolean> {
+  const barcode = await receiptBarcodeSvg(r.receiptNo).catch(() => '');
+  const win = window.open('', '_blank', 'width=380,height=720');
   if (!win) return false;
   win.document.open();
-  win.document.write(receiptHtml(r));
+  win.document.write(receiptHtml(r, barcode));
   win.document.close();
   return true;
 }
