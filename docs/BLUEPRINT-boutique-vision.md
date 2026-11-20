@@ -1,0 +1,210 @@
+# OASIS — The Owner's Vision, Mapped to Code (Boutique-first to 100%)
+
+**Written:** 2026-11-19 · Companion to `docs/ROADMAP-boutique-launch-and-erp.md` and `CONTEXT.md`
+**Method:** every claim below was checked against the working tree on `arena/7f795471-oasis-platform` (f6ba86f). File references are real.
+Legend: ✅ built & matches vision · 🔨 exists, incomplete/misaligned · ❌ not built
+
+---
+
+## 1. The vision, as the owner described it
+
+**1.1 Three shops + one store.**
+- **Kisii**, **Oyugis** — shelves hold cracked-open goods; each branch sells **wholesale and retail**, with the wholesale **pairing rule**.
+- **Boutique** — retail-oriented like Kisii/Oyugis, **plus** a wholesale operation with **pairing OFF entirely** (any size combination; see 1.4).
+- **Global store (warehouse)** — holds **unopened** goods only (sacks/boxes). Stock flows store → branch back store → crack open → shelf → sale.
+
+**1.2 Receipts.**
+- **Retail receipt**: NO refunds; exchange allowed for defective goods or wrong size **if the product comes back in the same condition it left the shop** and with the receipt.
+- **Wholesale receipt**: NO refunds; **goods once sold cannot be returned** (and no exchange).
+
+**1.3 Wholesale pairing (Kisii & Oyugis — NOT boutique).**
+- Sizes pair inward from the ends toward the middle. Run 40–45: **40↔45, 41↔44**; the middle **42 and 43 are free** and may be sold solo; pairs below/above the middle must be bought together.
+- **Retail customers: no rule** — sell whatever they want.
+- **Leniency, only when stock demands it:** if size 40 is out of stock it **and only it** may sell solo without 45. (Odd size may leave without its mirror only when the mirror is unavailable — never by choice.)
+- The middle sizes may be taken solo "if they wish to take it that way" — that is by design, not leniency.
+
+**1.4 Boutique wholesale = pairing OFF entirely.**
+A boutique wholesale customer may take **any combination of sizes** from a run. The pairing rule does not apply at boutique at all — any size-run combination is legal (owner decision 2026-11-20, superseding "very lenient").
+
+**1.5 Boutique storefront — `shopoasis.ke`** (Phase 7 / `storefront.enabled`).
+- "Most convenient site ever": pick **size, colour — everything**; **optional** reward-points signup (guest checkout must work for impatient customers); "literally everything perfect and convenient."
+- **Strict bot/abuse protection.**
+- **M-Pesa integration** for online payment.
+
+**1.6 Employee app — day-to-day operations, "fun and interactive".**
+- Completes purchases (cash tender today).
+- **Connects to the printer and prints receipts after payment.**
+- **M-Pesa** — an employee can prompt a customer (STK push to the customer's phone).
+- Fun, interactive UX for daily work.
+
+**1.7 Admin site — the heartbeat of the shop.**
+Manage *everything* a shop needs, in very detailed mini-panels:
+- **Product registration & management** — product recorded by **art number, name, description, colour, size range, design** + all other defining fields; wholesale price, retail price, everything related to the product.
+- **Retail price is negotiable** between employee and customer — **the admin price is NOT final**, and admins should NOT have to enter it manually. An **AI-powered recommendation engine** takes the **wholesale price** and recommends a retail price by algorithm. An employee may set their own price as long as they stay at or above the **50%-of-listed floor** (see **Decision D1**); going below the floor requires a clear, recorded admin-side exception.
+- **Store inventory**: track **every sack and box with its quantity** — sacks up to **60 pairs** inside, boxes of **24, 36 or 12** pairs — and everything in between (configurable nesting).
+- **Supplier tracking** — name, last supply, and everything supply-related.
+- **Employees** — day-to-day; **salary management**: employees borrow money, take products on account; system unifies it and **calculates what an employee owes by end of month**; **negative balances allowed** (a month's salary may not even cover the debt).
+- **Kiosk mode** control (lock/unlock devices).
+- **Three admin levels (manager / branch admin / super admin) — unified for now**, differentiate later as the company grows.
+
+**1.8 Rollout.** Finish the system **100% → boutique first** → then Oyugis/Kisii.
+
+---
+
+## 2. Verified state of the repo (2026-11-19, f6ba86f)
+
+### 2.1 Topology & stock flow — ✅ on track
+- `StockLocation` (WAREHOUSE/BACK_STORE/SHELF per branch) in `packages/prisma-inventory/schema.prisma`. Kisii + Oyugis SHELF locations exist in prod; Boutique SHELF/BACK_STORE exist; warehouse = `global`.
+- Stock moves store → shelf: `transferToBranch` → back store; **crack-open** moves to shelf with **even split or custom per-size split** (`crackOpenUnits`, 0.3) — sacks of "TN370, 36-41, 60 pairs" handled exactly like the supplier label.
+- Direct-to-branch delivery supported (0.3) — receiving can land straight in a branch back store.
+- Shelf auto-provisioning: 2026-07-21 fix for new groups + **backfill migration** `20261119000000_backfill_shelf_stock_rows` (applies on next `migrate.sh`).
+- **Boxes of 24/36/12**: `PackagingUnit` with `unitType: BOX` and any `countOfChild` — created via admin UI today (`InventoryPanel` → packaging units; `createPackagingUnit`). No hardcoded sizes — the owner sets 24/36/12/60 as products need them. ✅
+
+### 2.2 Wholesale pairing + leniency — ✅ matches the owner's rule exactly
+`services/inventory-service/src/modules/pairing/services/pairing.service.ts`:
+- `getMirrorSize()`: mirrors inward from both ends; **odd runs** have one free middle; **even runs — both middle sizes free** (confirmed in code comment: "38 and 39 are each free in 36–41"; in 40–45, both **42 and 43** are free). Exactly "till they reach the middle which is 42 and 43".
+- `canSellSolo()` with `PER_MIRROR_PAIR`: odd size may sell solo only if shelf count for it **exceeds** its mirror (`thisCount > mirrorCount`) — "40 does not have its pair 45, then and only then … lenient." `WHOLE_RUN` scope exists too (lower half vs upper half totals).
+- Enforced **server-side in order-service for WHOLESALE only** (`orders.service.ts` step 3, fails closed) + mirrored client-side in the employee app. Retail bypasses pairing entirely. ✅
+- `SALE_WHOLESALE_SOLO` movement type tracks leniency sales for reporting. ✅
+- Wholesale prices per size group on the variant (`ProductSizeGroup` rows, one SKU per size, `sku` unique). ✅
+
+**Gap 2.2a — Boutique wholesale leniency (✅ done 2026-11-20):** resolved with a branch-scoped pairing bypass. New inventory-service flag module (mirror of the gateway loader, fail-closed) + flag `sales.boutique_wholesale_free_pairing` (default OFF; ON for boutique only) in `config/features.json`. `validateWholesaleBasket` resolves the branch (param or shelf-location lookup) and, when the flag is ON for that branch, returns `{valid:true}` with a warning — **without** touching pairing logic or shelf stock counts, and **keeping** variant-existence and variant-belongs-to-product checks. Order-service revalidation gets the same answer server-side (fails closed if the flag file is missing). Retail is untouched. Kisii/Oyugis unaffected. Shelf-stock reservation/availability checks in order-service are unchanged. E2E-tested against real Postgres (boutique 40-solo/mixed pass; kisii/oyugis rejected; boutique-only flag).
+
+### 2.3 Receipts — 🔨 policy matches; printing path missing at the point of sale
+- Retail vs wholesale **policy blocks already match the owner's wording** (`apps/admin/src/components/ReceiptPrint.ts`):
+  - RETAIL: "Goods may be returned or exchanged if defective or if the size does not fit … same condition … with this receipt."
+  - WHOLESALE: "Wholesale goods, once sold, cannot be returned or exchanged."
+- Receipt builder (`services/order-service/src/common/receipt.ts`): VAT-inclusive totals, per-line/VAT breakdown, sequential `RCT-<id>`, payments tendered/applied/change, flags `missingBusinessDetails` (name, KRA PIN, VAT number). Print path = admin `window.print()` of HTML.
+- **Gap 2.3a (❌):** the employee app **cannot print** — no Bluetooth/ESC-POS code anywhere in `apps/employee`. Owner's flow: employee completes payment **→ app connects to printer → receipt prints**. Missing entirely.
+- **Gap 2.3b (❌):** KRA details for the boutique receipt (`RECEIPT_BUSINESS_NAME`, `RECEIPT_KRA_PIN`, `RECEIPT_VAT_NUMBER`, address, phone — read from env in `receiptBusinessFromEnv()`) are not yet set for boutique (or any branch).
+- **Gap 2.3c (❌):** no `MPESA` payment method rows yet; receipt prints CASH/MPESA once that lands.
+
+### 2.4 Boutique storefront — ❌ nothing exists
+- `apps/web` does not exist; `storefront.enabled` flag OFF; no public API; no cart; no bot protection; no rewards; no M-Pesa online; order pipeline not exposed to the web. Reward signup flow, guest checkout, live size/colour stock — all missing. The design direction ("most convenient site ever") means this is a real build, not a theme.
+
+### 2.5 Employee app — 🔨 core ops built; "fun & interactive" + printing missing
+- Built: search, multi-size batch ordering with **collapsed size groups** (overhauled UI — still awaiting 0.1 on-device sign-off), cart/review, cash tender with server-side change calc, offline queue with retry, order history, kiosk mode (locked app, PIN exit), haptics, theme/density/font-scale settings, wholesale/RETAIL modes, `DiscountPanel`, `CashTenderPanel`.
+- **Gap 2.5a (❌):** ESC/POS printer integration (see 2.3a) + **charge-completion → print** one-tap flow.
+- **Gap 2.5b (❌):** M-Pesa prompt (STK push to customer's phone) — Daraja not implemented; `payments.mpesa_stk` flag OFF.
+- **Gap 2.5c (🔨):** "fun and interactive" — currently utilitarian with haptics. Needs a deliberate UX pass (motion, sounds, micro-celebrations, maybe streaks). Polish backlog, cheap once flow is right.
+
+### 2.6 Admin site — 🔨 mixed: operations ✅ / HR-money ❌ / suppliers ❌ / pricing AI ❌
+Mini-panels present: AdminShell (nav), InventoryPanel (warehouse/back-store/shelf/packaging/crack-open/receive/transfer/custom split), EmployeesPanel (onboard/transfer/branch roles incl. MANAGER/BRANCH_ADMIN), OrderQueue (pending orders, holds, rejects), DiscountApprovals (review/approve), AuditPanel (read-only day audit: sales, voids, holds, **cash per employee**), ReportsPanel (client-side analytics), KioskPanel (remote lock/unlock devices), LowStockBanner, SystemPanel (SUPER_ADMIN service control), Products & prices UIs.
+- **Gap 2.6a — AI retail-price recommendation (❌):** previous pricing-service + AI recommender was **decommissioned 2026-11-19** (nothing called it; anchored to dead tables). A **new** recommendation engine (wholesale → suggested retail, algorithmic, per size group) is required by the vision, plus one-click "apply suggested" and **bulk apply for a product**. Zero code exists today.
+- **Gap 2.6b — negotiable retail price with 50% floor (❌):** today `ProductVariant.retailPrice` is the *exact* price (order-service resolves it server-side; employee cannot deviate; discounts are separate, approval-gated). The vision needs a per-sale **price override**: employee enters their price; server validates **≥ 50% of listed retail** (see D1 — owner decision 2026-11-20; anything below the floor requires a clear, recorded admin-side exception); stores override + reason on the line for audit; receipt/audit show both listed and charged price.
+- **Gap 2.6c — employee money (❌):** no salary model; no loans/advances; no "products taken on account"; no month-end balance ledger; **negative balances** unrepresented. Nothing exists — not even a sketch (`grep -i loan|salary|advance|borrow|deduction` = 0 hits in source).
+- **Gap 2.6d — suppliers (🔨):** receiving records only free-text `supplierRef` + `notes`. No Supplier entity: no name registry, last-supply tracking, price lists, PO/GRN, payment terms, performance. (`supply.purchase_orders` flag exists OFF.)
+- **Gap 2.6e — product record fidelity (🔨):** Product has `name, description, category, sizeRunMin/Max, pairing flags`. Missing the owner's list: **art number** (today only `ProductVariant.sku` per size — no product-level art number; decide art-number = SKU prefix), **colour** (only `BoutiqueColorCount` exists — for boutique shelf colour pairs, flag `inventory.colors` OFF; no product-level colour), **design**, **images** (no assets anywhere).
+- **Gap 2.6f — admin role unification:** roles exist (`EMPLOYEE/MANAGER/BRANCH_ADMIN/SUPER_ADMIN`); all three admin levels share permissions today — **matches "unify for now"** ✅ (scoping: non-SUPER_ADMIN limited to own branch ✅).
+- **Gap 2.6g — returns/exchanges (❌):** see ROADMAP A3. Receipt policy is printed but the flow (search order → reason → restock → exchange same-type) doesn't exist. Owner's policy is **exchange-only** (no refunds ever) — scope accordingly.
+- **Gap 2.6h — finance-lite/P&L (❌):** nothing (reports.finance flag OFF). Needed eventually for "calculates at end of month" payroll reconciliation context, but post-launch.
+
+### 2.7 Kiosk & device control — ✅
+Kiosk = locked app mode with PIN override (fails closed since 2026-11-19) + remote lock/unlock from admin (KioskPanel) + live exit-attempt logs. Matches "kiosk mode" duty of admin. ✅
+
+### 2.8 Cross-cutting (CI/flags/deploy) — ✅
+CI green w/ tests (branch, 3-job); flags discipline (`sales.wholesale_mode` boutique-only; everything else OFF); backfill migration ready; direct-to-branch receiving shipped.
+
+---
+
+## 3. Rollout reality check — boutique first
+
+The vision says **finish 100% → boutique → then Oyugis → Kisii**. The foundation favours it: boutique has the wholesale flag, BoutiqueColorCount schema exists, kiosk, direct receiving, and its shelf locations are provisioned. But "100%" is a lot of build (below). **Owner decision D10 (2026-11-20): everything is 100% complete before boutique go-live — there is no pre/post-launch split and nothing is deferred to hypercare.** Phases A and B below are both hard gates for launch. Recommended order:
+
+**Phase A — Boutique core (gate for launch):**
+1. Boutique wholesale leniency (pairing bypass) — Step 2.
+2. Product record fidelity + **AI retail recommendation** + 50%-floor price override — Steps 3+1.
+3. Employee app: printer integration + M-Pesa STK prompt + "complete sale → STK → print" flow; fun/interactive pass.
+4. Receipts: KRA/business details wired for boutique env; pos.receipts ON boutique; employee print path live.
+5. Returns/exchanges (exchange-only) — Step 4.
+6. Store inventory truthfulness check — boxes/sacks audit panel, counts config screen exists; verify 60/24/36/12 config and movement history UI.
+7. Employees: lifecycle (suspend/terminate/password reset, S9) — **minimum to run a boutique crew**; salary ledger (Step 5) can land before or right after launch.
+
+**Phase B — Boutique completeness (also gate for launch — D10):**
+8. Boutique storefront shopoasis.ke — apps/web (Next.js): catalogue (size/colour), live stock, guest checkout, optional rewards signup + points, strict bot protection (managed Turnstile + rate limits + WAF), M-Pesa online (Daraja STK + C2B webhook for reconciliation), orders → order-service (`source=WEB`), boutique order management in admin.
+9. Rewards program rules (accrual/redemption/expiry) — needs D4 decisions.
+10. Salary management + month-end owner report (Steps 5+).
+11. Suppliers entity + last supply + price history (Step 6).
+12. Finance-lite snapshot: daily takings, monthly cash position — Phase B2 item in roadmap.
+
+**Phase C — roll-out (after boutique is live):** Oyugis → Kisii (data, pilot, flags on per branch), then ERP phases (procurement, finance, HR). Hypercare after launch = monitoring/fixes only; it may NOT carry unfinished scope (D10).
+
+---
+
+## 4. Blueprint — work items in detail
+
+**Step 1 — Retail price override + AI recommendation (new pricing engine).**
+- Schema: order line keeps `price` (charged) + `listedPrice` (what admin set) + `overrideReason` (nullable). New service `PricingRecommendationService` (inventory-service or new `pricing-ai` module in order-service): input = wholesalePrice (+ optional target margin band), output = suggested retail (round to nearest 50/100 KES, configurable curve, e.g. ×(1.6–2.2) by price band — **owner must bless the curve**).
+- Admin: per size group, a "recommended: KES X" chip next to retail price; one-tap apply; bulk apply per product; override allowed freely (it's a recommendation, not a lock).
+- Employee app + server: at order creation, server validates charged price ≥ ceil(listedRetail × 0.50) (D1 — owner decision 2026-11-20); reject below the floor **unless** a clear admin-side exception is approved (recorded: who, why, how far below). Audit log every override (employee, delta, reason) — new movement/log event `price.override`.
+- Flags: `pricing.ai_recommended` (new), `pricing.override_floor` (new) — ON boutique first.
+- Effort: M (service + schema + 3 apps + tests).
+
+**Step 2 — Boutique wholesale leniency. ✅ DONE 2026-11-20 (flag-based, not BranchConfig).**
+- Config: flag `sales.boutique_wholesale_free_pairing` in `config/features.json` (default OFF; boutique ON; kisii/oyugis absent = OFF). No schema migration needed — deliberately implemented as a feature flag (runtime-flippable, fail-closed, consistent with the rest of the flag system) instead of the proposed `BranchConfig` table.
+- Inventory-service gained its own small flag module (`src/features/`) mirroring the api-gateway loader (env `FEATURES_FILE`, default `../../config/features.json`, 30s cache, fail-closed to ALL_OFF). Dockerfile now COPYs `config/` and compose mounts `../../config:/app/config:ro` (same pattern as the gateway).
+- Enforce in `pairing.service.validateWholesaleBasket`: resolve branch (param, else via shelf-location lookup); when flag ON → bypass the pairing rule for **all size groups** (variant/product sanity checks still run) and return `{valid:true}` + warning. Order-service revalidation passes `branchId`, so the server answer is identical. Retail untouched. Stock availability is still checked separately by order-service (`checkAvailability`), so the bypass never oversells.
+- Employee app: no change needed — it already surfaces pairing warnings inline; boutique sees the "bypassed" warning instead of errors.
+- Tests: inventory-service unit (boutique bypass, wrong-product rejection, kisii/oyugis enforced) + real-Postgres e2e (`test/pairing-boutique.e2e-spec.ts`) + flag-resolution unit tests. 19/19 unit + 19/19 e2e green.
+- Follow-up (optional): admin UI badge/toggle for the flag; hide "free pairing" hint until web/employee UX pass.
+
+**Step 3 — Product record fidelity.**
+- Migration: `Product.artNumber` (unique, default from `sku` prefix) + `Product.colours` (new relation `ProductColour` w/ hex + name, or simple `colours String[]`), `Product.design` (text), `Product.images` (String[] URLs), optional `Product.costPrice` note (A8 COGS). Admin product page: full field coverage incl. colour management.
+- Receipt/storefront both read the same fields. Effort: M.
+
+**Step 4 — Employee app: printer + M-Pesa + print-after-payment.**
+- Printer: ESC/POS over Bluetooth (e.g. `react-native-thermal-receipt-printer` or Web-Serial-free native module); receipt payload = server receipt (already VAT-compliant) rendered to ESC/POS; settings: pair printer per device; fail gracefully ("printer not connected — ask admin to print from the office").
+- M-Pesa: Daraja STK push initiated from the app for the outstanding balance (S10 design exists in roadmap; build STK + C2B reconciler + idempotent callbacks into order-service or new `payments` module; `payments.mpesa_stk` then `payments.mpesa_c2b` flags; sandbox → prod after KRA/safeties).
+- Flow: employee taps **Take payment** → choose CASH or SEND M-Pesa prompt → on payment confirmed (or cash recorded) → **Print receipt** button (auto-opens print dialog on this flow). Fun/interactive pass: success animation + haptics + sound, keyboard-friendlier numpad.
+- Effort: L (hardware test needed — owner supplies printer).
+
+**Step 5 — Salary & employee money ledger (admin "heartbeat" minipanel).**
+- Schema (new migration, or `employee-service` DB — decide): `EmployeeAccount` (employeeId, branchId, currency=KES), `EmployeeLedgerEntry` (type: `SALARY` | `LOAN_ADVANCE` | `PRODUCT_TAKE` | `DEDUCTION` | `ADJUSTMENT`, amount (+/-), note, relatedProductId/orderId/movementId nullable, occurredAt, recordedBy). Balance = SUM(entries); negative allowed by design.
+- Month-end: admin → per employee: salary accrual record, ledger sum, net payable or net owed (negative) — printable statement; owner signs off; post to next month.
+- Admin UI: per-employee minipanel inside EmployeesPanel (balance badge red/green, ledger table, add loan/purchase/deduction quick actions); products taken link product search → staff purchase not on sale orders (a `STAFF` order type or direct ledger entry w/ product ref; decide D6).
+- No interest/loans-with-terms unless owner wants (D5). Flag: `employees.salary` (new), ON when ready.
+- Effort: L.
+
+**Step 6 — Suppliers.**
+- Schema: `Supplier` (name, contact, payment terms, leadTimeDays, notes) + `SupplierProduct` (price list, last quoted) + `SupplyRecord` (or reuse `Shipment` models: wire them — supplierId, receivedAt, unitType, unitsReceived, pairsTotal, invoiceRef) + `lastSupplyAt` on supplier view.
+- Admin: Suppliers minipanel (list/search/add/edit, price history, last delivery); receiving forms link a Supplier (replace free-text `supplierRef` with dropdown + keep raw ref). Effort: M.
+
+**Step 7 — Storefront `shopoasis.ke` (apps/web).**
+- New Next.js app (React 19, same monorepo); pages: Home, Category/Listing, Product detail (**size + colour selection**, live stock by size from boutique branch first), Cart, **Guest checkout** (M-Pesa STK + C2B; optional **Create account / earn points** at confirmation — never before order), Order tracking (link w/ code), Account (orders, points balance).
+- API gateway additions: public read endpoints (catalog, size/colour availability — rate-limited), `POST /public/orders` (creates order `source=WEB`, same stock reservation + pairing bypass RETAIL semantics — web is RETAIL customer), Daraja STK push + C2B callback w/ signature verification, webhook idempotent order completion.
+- **Bot protection**: managed Turnstile/hCaptcha on checkout + strict rate limits (per IP/session on catalog writes & checkout), WAF rules (Cloudflare recommended — D7), captcha score on signup, order velocity limits, SMS one-code at payment time optional later.
+- **Rewards** (D4 rules): points on web orders (e.g. 1 pt / KES 50 — owner sets), redeem at checkout (100 pts = KES X), expiry 12 months, **signup never required to order**.
+- Deploy Vercel; env: M-Pesa keys, captcha keys, public API URL. Flag `storefront.enabled` ON boutique-serving-only at launch.
+- Effort: XL. Needs design pass first (mock 2-3 screens) — align with "most convenient site ever".
+
+**Step 8 — Exchanges (exchange-only returns).**
+Per roadmap A3 rescoped: `Return`/`CreditNote`-light — since **no refunds ever**, build: search order → select lines → reason → restock (`RETURN` movement) → create **replacement order** at 0 (or price-delta handled as new line) linked to original (`exchangeOfOrderId`). Admin approvals above threshold; NO refund tender type. Flag `pos.returns`. Effort: M/L.
+
+**Step 9 — Employee lifecycle (S9).** suspend/terminate/password-reset/edit role/branch reassign (cron removes sessions); flag `employees.lifecycle`. Effort: S/M.
+
+**Step 10 — Ops hardening for go-live:** boutique env (`RECEIPT_*`), alerting on failed STK callbacks, daily reconciliation report (audit + M-Pesa statements), stock count before launch, staff training session, signage for receipt exchange policy (defect/fit only), 2-week hypercare, then oyugis → kisii.
+
+---
+
+## 5. Decisions the owner must make (blocking where noted)
+
+- **D1 — the floor. ✅ ANSWERED 2026-11-20: 50%.** Charged price may not go below **50% of the listed retail** (e.g. 2200 → floor 1100) without a **clear admin-side exception** (recorded: who approved it, why, how far below). Everything at or above 50% is negotiable employee→customer, no approval. Supersedes the 70% proposal.
+- **D2 — boutique wholesale. ✅ ANSWERED 2026-11-20: pairing OFF entirely.** Any size-run combination at boutique wholesale; no volume thresholds, no exceptions per group. Kisii/Oyugis keep the full rule + leniency. (Supersedes "very lenient".) Implemented 2026-11-20 — see Step 2.
+- **D3 — art number.** Keep `SKU`-per-size as-is and add product-level `artNumber`, or rename SKU concept to art number everywhere? (Step 3.)
+- **D4 — rewards.** Signup UX (optional at checkout), accrual rate (KES/pt), redemption value, expiry, points in-store too (employee app) or web-only? (Step 7.)
+- **D5 — salary ledger.** Entries allowed, deduction order at month-end, whether loans carry interest, what "products taken" counts as (cost price vs retail — recommend cost), payslip delivery (paper/SMS/app). (Step 5.)
+- **D6 — staff purchases.** Via a `STAFF` order type in the same pipeline (reuses pairing/stock) or a direct ledger entry? (Recommend `STAFF` order — stock truth stays correct.)
+- **D7 — storefront hosting & bot protection.** Cloudflare (WAF + Turnstile) vs hCaptcha+vercel-only? Domain/DNS control (shopoasis.ke A record currently points to VPS?).
+- **D8 — printer.** ESC/POS Bluetooth printer model(s) staff will use; print from admin allowed as interim; paper width (58/80mm). (Step 4.)
+- **D9 — M-Pesa.** Shortcode type (Buy Goods "Till number" vs Paybill), who owns the Daraja app + production keys, fee bearer, whether receipts must show M-Pesa reference. (Step 4.)
+- **D10 — bundle scope. ✅ ANSWERED 2026-11-20: everything, 100%, BEFORE boutique go-live.** No pre/post-launch split; salary ledger, suppliers, storefront, exchanges — all hard gates for launch. Hypercare = post-launch monitoring/fixes only, never unfinished scope.
+- **D11 — exchanges.** Exchange-only confirmed (no cash refunds ever, even defect?). M-Pesa refund if any — manual via M-Pesa portal, documented procedure? (Step 8.)
+- **D12 — storefront fulfilment.** Web orders fulfil from **boutique shelf** (recommend) — what about Oyugis/Kisii stock? Pickup at boutique vs delivery (Nairobi only at first?)?
+
+---
+
+## 6. What we already have that most shops don't
+
+Server-enforced wholesale pairing with leniency; append-only movements with `performedBy` everywhere; cash tender with serializable transactions (race-tested e2e); server-resolved prices (client never trusted); branch-scoped authorization at the gateway; feature flags per branch; VAT-inclusive receipts with KRA fields; CI with real-Postgres concurrency tests; the whole receiving → crack-open → shelf chain. The gaps are all **product-scope** gaps (storefront, HR-money, suppliers, pricing-AI), not architecture debt — the foundation is launch-worthy.
+
+**Status 2026-11-20:** D1 (50% floor), D2 (pairing fully off), D10 (all-or-nothing before launch) are answered and encoded above; Step 2 is built and tested. **Next:** Step 1 — retail price override + AI recommendation (50% floor, below-floor admin exception), then Step 3 (product record fidelity: art number / colours / design / images), then Step 5 (staff app: printer + STK) and Steps 4/8/9 (receipts, exchange-only returns, employees lifecycle). Storefront and salary ledger are now also pre-launch gates (D10), not post-launch.

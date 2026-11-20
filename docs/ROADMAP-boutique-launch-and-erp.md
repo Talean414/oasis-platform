@@ -1,7 +1,7 @@
 # OASIS Platform — Roadmap: Boutique Launch → All-round ERP
 
 **Branch context:** `arena/7f795471-oasis-platform` · **Date created:** 2026-11-19
-**Companion docs:** `CONTEXT.md` (architecture + operational truth — read that first), `config/features.json` (the feature-flag map this roadmap drives)
+**Companion docs:** `CONTEXT.md` (architecture + operational truth — read that first), `config/features.json` (the feature-flag map this roadmap drives), **`docs/BLUEPRINT-boutique-vision.md` (the owner's full vision mapped to the code — decisions D1–D12, work items Steps 1–10 — read this for the target system; this roadmap is the execution ledger)**
 
 This roadmap turns the current state of the platform into the two goals in order:
 
