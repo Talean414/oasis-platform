@@ -138,6 +138,8 @@ export function CalculatorScreen({ navigation }: Props) {
 
   // Cart
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editPrice, setEditPrice] = useState('');
+  const [editReason, setEditReason] = useState('');
   const [editQty, setEditQty] = useState('');
 
   // Submission
@@ -341,6 +343,8 @@ export function CalculatorScreen({ navigation }: Props) {
   function handleOpenEdit(item: CartItem) {
     setEditingId(item.id);
     setEditQty(String(item.quantity));
+    setEditPrice(String(item.selectedPrice));
+    setEditReason(item.overrideReason ?? '');
   }
 
   function handleSaveEdit(itemId: string) {
@@ -350,13 +354,44 @@ export function CalculatorScreen({ navigation }: Props) {
     setCart((prev) =>
       prev.map((item) => {
         if (item.id !== itemId) return item;
-        return { ...item, quantity: qty, total: qty * item.selectedPrice };
+        if (mode !== 'RETAIL') {
+          return { ...item, quantity: qty, total: qty * item.selectedPrice };
+        }
+        // RETAIL negotiation (D1): validate against the 50%-of-listed floor
+        // before touching the cart. The server re-validates on submit.
+        const listed = item.retailPrice ?? 0;
+        const floor = Math.ceil(listed * 0.5);
+        const price = Number(editPrice);
+        if (!Number.isFinite(price) || editPrice.trim() === '') {
+          showAlert('Invalid price', 'Enter the negotiated price.');
+          return item;
+        }
+        if (price > listed) {
+          showAlert('Above listed price', `Cannot charge more than the listed price (KES ${listed.toLocaleString()}).`);
+          return item;
+        }
+        if (price < floor) {
+          showAlert(
+            'Below the 50% floor',
+            `KES ${price.toLocaleString()} is below the floor of KES ${floor.toLocaleString()}. ` +
+              'Charge at least the floor, or use an admin-approved discount for anything below it.',
+          );
+          return item;
+        }
+        const reason = editReason.trim();
+        return {
+          ...item,
+          quantity: qty,
+          selectedPrice: price,
+          overrideReason: price === listed ? null : reason || null,
+          total: qty * price,
+        };
       }),
     );
     setEditingId(null);
   }
 
-  function handleCancelEdit() { setEditingId(null); setEditQty(''); }
+  function handleCancelEdit() { setEditingId(null); setEditQty(''); setEditPrice(''); setEditReason(''); }
   function handleRemoveItem(id: string) {
     if (editingId === id) setEditingId(null);
     setCart((prev) => prev.filter((c) => c.id !== id));
@@ -453,6 +488,7 @@ export function CalculatorScreen({ navigation }: Props) {
         wholesalePrice: item.wholesalePrice,
         retailPrice: item.retailPrice ?? undefined,
         selectedPrice: item.selectedPrice,
+        overrideReason: item.overrideReason ?? undefined,
       })),
     };
 
@@ -707,11 +743,15 @@ export function CalculatorScreen({ navigation }: Props) {
             pairingWarnings={pairingWarnings}
             editingId={editingId}
             editQty={editQty}
+            editPrice={editPrice}
+            editReason={editReason}
             onOpenEdit={handleOpenEdit}
             onCancelEdit={handleCancelEdit}
             onSaveEdit={handleSaveEdit}
             onRemoveItem={handleRemoveItem}
             onEditQtyChange={setEditQty}
+            onEditPriceChange={setEditPrice}
+            onEditReasonChange={setEditReason}
           />
         )}
 

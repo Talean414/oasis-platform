@@ -476,6 +476,21 @@ export async function reactivateProduct(id: string) {
   return data;
 }
 
+// Advisory AI retail-price suggestion (Step 1): based on the wholesale
+// price and the configurable margin curve in config/pricing.json.
+export interface PriceRecommendation {
+  wholesalePrice: number;
+  suggestedRetail: number;
+  multiplier: number;
+  bandCeiling: number | null;
+  roundToKes: number;
+}
+
+export async function fetchPriceRecommendation(wholesalePrice: number): Promise<PriceRecommendation> {
+  const { data } = await api.get('/pricing/recommend', { params: { wholesalePrice } });
+  return data as PriceRecommendation;
+}
+
 export async function fetchPairingMap(productId: string) {
   const { data } = await api.get(`/pairing/map/${productId}`);
   return data as MirrorInfo[];

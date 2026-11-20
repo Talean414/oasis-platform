@@ -39,7 +39,8 @@ import {
   type ProductVariant,
   type ShelfStockItem,
   type ShelfStockGroup,
-  type WarehousePackagedStockProduct
+  type WarehousePackagedStockProduct,
+  fetchPriceRecommendation,
 } from '../services/api';
 
 import { useAdminAuthStore } from '../store/auth.store';
@@ -417,6 +418,22 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   }
 
   // ── Price actions ──────────────────────────────────────────────────────
+
+  // One-tap AI suggestion (advisory): fills the target retail field from the
+  // entered wholesale price via GET /pricing/recommend. The admin can still
+  // type any price — the suggestion is a starting point, never a lock.
+  async function applySuggestedRetail(wholesale: string, apply: (retail: number) => void) {
+    const w = parseFloat(wholesale);
+    if (!w || w <= 0) { flash('Enter a wholesale price first', true); return; }
+    try {
+      const rec = await fetchPriceRecommendation(w);
+      apply(rec.suggestedRetail);
+      flash(`Suggested retail KES ${rec.suggestedRetail.toLocaleString()} applied (×${rec.multiplier}) — adjust freely`);
+    } catch (e: any) {
+      flash(e?.response?.data?.message ?? 'Could not fetch a suggestion', true);
+    }
+  }
+
 
   function openGroupPriceEdit(group: ProductSizeGroup) {
     // Use the first variant's prices as the current group prices.
@@ -1361,6 +1378,14 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                   value={newProduct.retailPrice}
                   onChange={(e) => setNewProduct((p) => ({ ...p, retailPrice: e.target.value }))}
                 />
+                <button
+                  type="button"
+                  className={styles.suggestBtn}
+                  title="Suggest a retail price from the wholesale price (advisory)"
+                  onClick={() => applySuggestedRetail(newProduct.wholesalePrice, (retail) => setNewProduct((p) => ({ ...p, retailPrice: String(retail) })))}
+                >
+                  ✨ Suggest
+                </button>
                 <input
                   className={styles.inlineInput}
                   type="number"
@@ -1555,6 +1580,14 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                       value={newSizeGroup.retailPrice}
                                       onChange={(e) => setNewSizeGroup((p) => ({ ...p, retailPrice: e.target.value }))}
                                     />
+                                    <button
+                                      type="button"
+                                      className={styles.suggestBtn}
+                                      title="Suggest a retail price from the wholesale price (advisory)"
+                                      onClick={() => applySuggestedRetail(newSizeGroup.wholesalePrice, (retail) => setNewSizeGroup((p) => ({ ...p, retailPrice: String(retail) })))}
+                                    >
+                                      ✨ Suggest
+                                    </button>
                                     <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-mid)', fontSize: 13 }}>
                                       <input
                                         type="checkbox"
@@ -1684,6 +1717,14 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                             value={editingRetailVal}
                                             onChange={(e) => setEditingRetailVal(e.target.value)}
                                           />
+                                          <button
+                                            type="button"
+                                            className={styles.suggestBtn}
+                                            title="Suggest a retail price from the wholesale price (advisory)"
+                                            onClick={() => applySuggestedRetail(editingWholesaleVal, (retail) => setEditingRetailVal(String(retail)))}
+                                          >
+                                            ✨ Suggest
+                                          </button>
                                           <button
                                             className={styles.inlineConfirmBtn}
                                             onClick={() => handleSaveGroupPrice(group)}
