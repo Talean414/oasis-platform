@@ -81,6 +81,10 @@ model OrderItem {
   retailPrice    Decimal? @db.Decimal(12, 2)
   selectedPrice  Decimal  @db.Decimal(12, 2)
   total          Decimal  @db.Decimal(12, 2)
+  // Employee-supplied reason when the charged price differs from the listed
+  // price on this line (negotiation down to the 50%-of-listed floor, D1).
+  // The listed price itself is snapshotted in retailPrice above.
+  overrideReason String?
 
   createdAt DateTime @default(now())
 

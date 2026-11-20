@@ -81,6 +81,8 @@ model OrderItem {
   retailPrice    Decimal? @db.Decimal(12, 2)
   selectedPrice  Decimal  @db.Decimal(12, 2)
   total          Decimal  @db.Decimal(12, 2)
+  // Optional reason for a negotiated price (charged != listed, D1).
+  overrideReason String?
 
   createdAt DateTime @default(now())
 

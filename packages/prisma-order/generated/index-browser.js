@@ -145,6 +145,7 @@ exports.Prisma.OrderItemScalarFieldEnum = {
   productName: 'productName',
   variantId: 'variantId',
   variantSku: 'variantSku',
+  overrideReason: 'overrideReason',
   size: 'size',
   quantity: 'quantity',
   wholesalePrice: 'wholesalePrice',

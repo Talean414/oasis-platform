@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Delete,
   Controller,
@@ -559,6 +560,18 @@ export class GatewayController {
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async reactivateProduct(@Param('id') id: string) {
     return this.inventoryProxy.reactivateProduct(id);
+  }
+
+  // ── Pricing ───────────────────────────────────────────────────────────────
+
+  @Get('pricing/recommend')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async getPriceRecommendation(@Query('wholesalePrice') wholesalePrice?: string) {
+    const value = Number(wholesalePrice);
+    if (!wholesalePrice || !Number.isFinite(value) || value <= 0) {
+      throw new BadRequestException('wholesalePrice must be a positive number');
+    }
+    return this.inventoryProxy.getPriceRecommendation(value);
   }
 
   // ── Pairing ───────────────────────────────────────────────────────────────

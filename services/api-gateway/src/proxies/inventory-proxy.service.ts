@@ -63,6 +63,10 @@ export class InventoryProxyService extends BaseProxyService {
     return this.post(`${this.baseUrl}/api/pairing/validate/${productId}`, data);
   }
 
+  async getPriceRecommendation(wholesalePrice: number) {
+    return this.get(`${this.baseUrl}/api/pricing/recommend?wholesalePrice=${encodeURIComponent(wholesalePrice)}`);
+  }
+
   // ── Global Inventory (warehouse) ──────────────────────────────────────────
 
   async listGlobalInventory(params: { limit?: number; offset?: number }) {

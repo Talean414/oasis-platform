@@ -2821,6 +2821,7 @@ export namespace Prisma {
     productName: string | null
     variantId: string | null
     variantSku: string | null
+    overrideReason: string | null
     size: string | null
     quantity: number | null
     wholesalePrice: Decimal | null
@@ -2838,6 +2839,7 @@ export namespace Prisma {
     productName: string | null
     variantId: string | null
     variantSku: string | null
+    overrideReason: string | null
     size: string | null
     quantity: number | null
     wholesalePrice: Decimal | null
@@ -2855,6 +2857,7 @@ export namespace Prisma {
     productName: number
     variantId: number
     variantSku: number
+    overrideReason: number
     size: number
     quantity: number
     wholesalePrice: number
@@ -2890,6 +2893,7 @@ export namespace Prisma {
     productName?: true
     variantId?: true
     variantSku?: true
+    overrideReason?: true
     size?: true
     quantity?: true
     wholesalePrice?: true
@@ -2907,6 +2911,7 @@ export namespace Prisma {
     productName?: true
     variantId?: true
     variantSku?: true
+    overrideReason?: true
     size?: true
     quantity?: true
     wholesalePrice?: true
@@ -2924,6 +2929,7 @@ export namespace Prisma {
     productName?: true
     variantId?: true
     variantSku?: true
+    overrideReason?: true
     size?: true
     quantity?: true
     wholesalePrice?: true
@@ -3028,6 +3034,7 @@ export namespace Prisma {
     productName: string
     variantId: string | null
     variantSku: string | null
+    overrideReason: string | null
     size: string | null
     quantity: number
     wholesalePrice: Decimal
@@ -3064,6 +3071,7 @@ export namespace Prisma {
     productName?: boolean
     variantId?: boolean
     variantSku?: boolean
+    overrideReason?: boolean
     size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
@@ -3082,6 +3090,7 @@ export namespace Prisma {
     productName?: boolean
     variantId?: boolean
     variantSku?: boolean
+    overrideReason?: boolean
     size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
@@ -3100,6 +3109,7 @@ export namespace Prisma {
     productName?: boolean
     variantId?: boolean
     variantSku?: boolean
+    overrideReason?: boolean
     size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
@@ -3118,6 +3128,7 @@ export namespace Prisma {
     productName?: boolean
     variantId?: boolean
     variantSku?: boolean
+    overrideReason?: boolean
     size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
@@ -3127,7 +3138,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type OrderItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "productId" | "productSku" | "productName" | "variantId" | "variantSku" | "size" | "quantity" | "wholesalePrice" | "retailPrice" | "selectedPrice" | "total" | "createdAt", ExtArgs["result"]["orderItem"]>
+  export type OrderItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "productId" | "productSku" | "productName" | "variantId" | "variantSku" | "overrideReason" | "size" | "quantity" | "wholesalePrice" | "retailPrice" | "selectedPrice" | "total" | "createdAt", ExtArgs["result"]["orderItem"]>
   export type OrderItemInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     order?: boolean | OrderDefaultArgs<ExtArgs>
   }
@@ -3151,6 +3162,7 @@ export namespace Prisma {
       productName: string
       variantId: string | null
       variantSku: string | null
+      overrideReason: string | null
       size: string | null
       quantity: number
       wholesalePrice: Prisma.Decimal
@@ -3589,6 +3601,7 @@ export namespace Prisma {
     readonly productName: FieldRef<"OrderItem", 'String'>
     readonly variantId: FieldRef<"OrderItem", 'String'>
     readonly variantSku: FieldRef<"OrderItem", 'String'>
+    readonly overrideReason: FieldRef<"OrderItem", 'String'>
     readonly size: FieldRef<"OrderItem", 'String'>
     readonly quantity: FieldRef<"OrderItem", 'Int'>
     readonly wholesalePrice: FieldRef<"OrderItem", 'Decimal'>
@@ -8611,6 +8624,7 @@ export namespace Prisma {
     productName: 'productName',
     variantId: 'variantId',
     variantSku: 'variantSku',
+    overrideReason: 'overrideReason',
     size: 'size',
     quantity: 'quantity',
     wholesalePrice: 'wholesalePrice',
@@ -9001,6 +9015,7 @@ export namespace Prisma {
     productName?: StringFilter<"OrderItem"> | string
     variantId?: StringNullableFilter<"OrderItem"> | string | null
     variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableFilter<"OrderItem"> | string | null
     size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
@@ -9019,6 +9034,7 @@ export namespace Prisma {
     productName?: SortOrder
     variantId?: SortOrderInput | SortOrder
     variantSku?: SortOrderInput | SortOrder
+    overrideReason?: SortOrderInput | SortOrder
     size?: SortOrderInput | SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
@@ -9040,6 +9056,7 @@ export namespace Prisma {
     productName?: StringFilter<"OrderItem"> | string
     variantId?: StringNullableFilter<"OrderItem"> | string | null
     variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableFilter<"OrderItem"> | string | null
     size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
@@ -9058,6 +9075,7 @@ export namespace Prisma {
     productName?: SortOrder
     variantId?: SortOrderInput | SortOrder
     variantSku?: SortOrderInput | SortOrder
+    overrideReason?: SortOrderInput | SortOrder
     size?: SortOrderInput | SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
@@ -9083,6 +9101,7 @@ export namespace Prisma {
     productName?: StringWithAggregatesFilter<"OrderItem"> | string
     variantId?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
     variantSku?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
     size?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
     quantity?: IntWithAggregatesFilter<"OrderItem"> | number
     wholesalePrice?: DecimalWithAggregatesFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
@@ -9552,6 +9571,7 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -9570,6 +9590,7 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -9586,6 +9607,7 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -9604,6 +9626,7 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -9621,6 +9644,7 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -9637,6 +9661,7 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -9654,6 +9679,7 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -10343,6 +10369,7 @@ export namespace Prisma {
     productName?: SortOrder
     variantId?: SortOrder
     variantSku?: SortOrder
+    overrideReason?: SortOrder
     size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
@@ -10368,6 +10395,7 @@ export namespace Prisma {
     productName?: SortOrder
     variantId?: SortOrder
     variantSku?: SortOrder
+    overrideReason?: SortOrder
     size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
@@ -10385,6 +10413,7 @@ export namespace Prisma {
     productName?: SortOrder
     variantId?: SortOrder
     variantSku?: SortOrder
+    overrideReason?: SortOrder
     size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
@@ -11431,6 +11460,7 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -11447,6 +11477,7 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -11601,6 +11632,7 @@ export namespace Prisma {
     productName?: StringFilter<"OrderItem"> | string
     variantId?: StringNullableFilter<"OrderItem"> | string | null
     variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableFilter<"OrderItem"> | string | null
     size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
@@ -12100,6 +12132,7 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -12155,6 +12188,7 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -12171,6 +12205,7 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -12187,6 +12222,7 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string

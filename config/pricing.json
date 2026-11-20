@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "note": "AI retail-price recommendation curve (Step 1). The suggested retail = wholesalePrice x band multiplier, rounded to the nearest `roundToKes`. Bands are evaluated in order; the first whose maxWholesaleExclusive is greater than the wholesale price wins (null = catch-all). Proposed curve pending owner sign-off (2026-11-20); safer to tune here than in code.",
+  "roundToKes": 50,
+  "bands": [
+    { "maxWholesaleExclusive": 500, "multiplier": 2.2 },
+    { "maxWholesaleExclusive": 1500, "multiplier": 1.9 },
+    { "maxWholesaleExclusive": null, "multiplier": 1.6 }
+  ]
+}

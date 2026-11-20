@@ -21,6 +21,7 @@ import {
 } from '../../../common/cash-tender';
 import { canActOnOrderBranch, paidCents } from '../../../common/order-payments';
 import { SALE_COMPLETE_REASON, SALE_COMPLETED_REASON } from '../../../common/order-status';
+import { retailFloorPrice } from '../../../common/price-floor';
 import { toCents } from '../../../common/order-totals';
 import { DEFAULT_VAT_RATE_PERCENT, vatFromInclusiveCents } from '../../../common/vat';
 import { buildReceipt, receiptBusinessFromEnv } from '../../../common/receipt';
@@ -42,38 +43,106 @@ export class OrdersService {
 
   async createOrder(dto: CreateOrderDto) {
     // 1. Resolve authoritative prices from inventory-service — never trust
-    // client-submitted prices for the actual charge. The client's prices are
-    // kept only as a mismatch signal (see below).
+    // client-submitted prices blindly. WHOLESALE charges the server price.
+    // RETAIL is negotiable between employee and customer (D1, 2026-11-20):
+    // the employee may charge anywhere in [50% of listed, listed] with no
+    // approval. Below the floor the sale is refused outright — anything below
+    // must go through the admin-approved discount flow instead.
     const priceChanges: Array<{ productName: string; size: string | null; shownPrice: number; currentPrice: number }> = [];
+    const floorViolations: Array<{ productName: string; size: string | null; listed: number; charged: number; floor: number }> = [];
+    const aboveList: Array<{ productName: string; size: string | null; listed: number; charged: number }> = [];
+    const overrides: Array<{ productName: string; size: string | null; variantId: string; listed: number; charged: number; delta: number; reason: string | null }> = [];
     const resolvedItems = await Promise.all(
       dto.items.map(async (item) => {
         const variantId = item.variantId ?? item.productId;
         const variant = await this.inventoryClientService.getVariant(variantId);
-        const serverPrice =
-          dto.orderType === 'WHOLESALE'
-            ? Number(variant.wholesalePrice)
+        const wholesale = Number(variant.wholesalePrice);
+        const retail =
+          variant.retailPrice === null || variant.retailPrice === undefined
+            ? null
             : Number(variant.retailPrice);
 
-        // A price the point of sale is showing must be the price charged. If it has
-        // changed, refuse the sale (below) rather than charge something silently.
-        if (Math.abs(serverPrice - item.selectedPrice) > 0.01) {
-          priceChanges.push({
+        if (dto.orderType === 'WHOLESALE') {
+          const serverPrice = wholesale;
+          // A price the point of sale is showing must be the price charged. If it has
+          // changed, refuse the sale (below) rather than charge something silently.
+          if (Math.abs(serverPrice - item.selectedPrice) > 0.01) {
+            priceChanges.push({
+              productName: item.productName,
+              size: item.size ?? null,
+              shownPrice: item.selectedPrice,
+              currentPrice: serverPrice,
+            });
+          }
+          return {
+            ...item,
+            variantId,
+            wholesalePrice: wholesale,
+            retailPrice: retail,
+            selectedPrice: serverPrice,
+            overrideReason: null as string | null,
+          };
+        }
+
+        // RETAIL — negotiable down to the 50%-of-listed floor (D1).
+        if (retail === null || !(retail > 0)) {
+          throw new BadRequestException(
+            `Product "${item.productName}" has no retail price set — an admin must set one before it can be sold at retail.`,
+          );
+        }
+        const listed = retail;
+        const charged = item.selectedPrice;
+        const floor = retailFloorPrice(listed);
+
+        if (charged > listed + 0.01) {
+          aboveList.push({ productName: item.productName, size: item.size ?? null, listed, charged });
+        } else if (charged < floor - 0.005) {
+          floorViolations.push({ productName: item.productName, size: item.size ?? null, listed, charged, floor });
+        } else if (Math.abs(charged - listed) > 0.005) {
+          overrides.push({
             productName: item.productName,
             size: item.size ?? null,
-            shownPrice: item.selectedPrice,
-            currentPrice: serverPrice,
+            variantId,
+            listed,
+            charged,
+            delta: listed - charged,
+            reason: item.overrideReason?.trim() ? item.overrideReason.trim() : null,
           });
         }
 
         return {
           ...item,
           variantId,
-          wholesalePrice: Number(variant.wholesalePrice),
-          retailPrice: Number(variant.retailPrice),
-          selectedPrice: serverPrice,
+          wholesalePrice: wholesale,
+          retailPrice: listed,
+          selectedPrice: charged,
+          overrideReason: item.overrideReason?.trim() ? item.overrideReason.trim() : null,
         };
       }),
     );
+
+    if (floorViolations.length > 0) {
+      const list = floorViolations
+        .map(
+          (v) =>
+            `${v.productName}${v.size ? ` (size ${v.size})` : ''}: KES ${v.charged} is below the 50% floor (KES ${v.floor}). ` +
+            `Charge at least ${v.floor}, or use an admin-approved discount for anything below the floor.`,
+        )
+        .join('; ');
+      this.logger.warn({ event: 'order.price_below_floor', floorViolations }, 'Sale refused: charged price below the 50%-of-listed floor');
+      throw new BadRequestException(`Below the 50% floor — ${list}`);
+    }
+
+    if (aboveList.length > 0) {
+      const list = aboveList
+        .map(
+          (v) =>
+            `${v.productName}${v.size ? ` (size ${v.size})` : ''}: KES ${v.charged} is above the listed retail price (KES ${v.listed}).`,
+        )
+        .join('; ');
+      this.logger.warn({ event: 'order.price_above_list', aboveList }, 'Sale refused: charged price above listed retail');
+      throw new BadRequestException(`Above the listed price — ${list}`);
+    }
 
     if (priceChanges.length > 0) {
       this.logger.warn({ event: 'order.price_changed', priceChanges }, 'Sale refused: prices changed since they were shown in the employee app');
@@ -213,6 +282,7 @@ export class OrdersService {
               wholesalePrice: item.wholesalePrice,
               retailPrice: item.retailPrice ?? null,
               selectedPrice: item.selectedPrice,
+              overrideReason: (item as { overrideReason?: string | null }).overrideReason ?? null,
               total: centsToDecimal(lineTotalCents(item)),
             })),
           },
@@ -234,6 +304,25 @@ export class OrdersService {
         ),
       );
       throw err;
+    }
+
+    for (const o of overrides) {
+      this.logger.info(
+        {
+          event: 'price.override',
+          orderId: order.id,
+          branchId: dto.branchId,
+          employeeId: dto.employeeId,
+          variantId: o.variantId,
+          productName: o.productName,
+          size: o.size,
+          listedPrice: o.listed,
+          chargedPrice: o.charged,
+          delta: o.delta,
+          reason: o.reason,
+        },
+        'Retail price negotiated below the listed price',
+      );
     }
 
     this.logger.info({
