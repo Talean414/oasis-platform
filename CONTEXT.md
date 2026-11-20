@@ -10,6 +10,20 @@ OASIS is a retail management platform for a shoe business in Kenya (shopoasis.ke
 **Branches:** kisii, oyugis, boutique
 **Global warehouse:** branchId = `global`
 
+## Business model (owner-confirmed 2026-11-19)
+
+OASIS serves a **small, customer-only (B2C) retail business**. That shapes what exists and what deliberately does not:
+
+- **Staff = employees + admins.** There are exactly two kinds of staff accounts:
+  - **Employees** — use the Oasis Staff app (`apps/employee`) to serve customers: search products, take orders, record cash tendered, see their own sales history.
+  - **Admins** — use the admin website (`apps/admin`) to run the business: inventory, employees, orders, pricing, discounts, audit. **Admins are split into three levels — `manager`, `branch admin`, `super admin` — which today carry the SAME roles/permissions** (single small business). Non-SUPER_ADMIN scope is limited to their own branch at the gateway; only that differs in practice. Do not build level-differentiated features unless the owner asks.
+- **Customer-only.** Every sale is to a customer. The default path is a walk-in retail customer. A wholesale mode exists (`sales.wholesale_mode`, ON for boutique only) but is outside the default customer flow; anything wholesale/B2B needs explicit owner sign-off.
+- **No physical till, no cash drawer, no cashier role — ever (today).** Sales are taken on staff devices at the point of sale (the employee app). Payment is recorded there (cash tender, change computed server-side; M-Pesa later). Older code comments and docs said "the till" as shorthand for that flow — **read every such reference as "the point of sale in the employee app", never as a register at a counter.**
+- **"Kiosk" is a locked app mode, not hardware** — the employee app can be pinned into a restricted mode (e.g. at a shared device) with an admin override PIN; it is not a customer-facing self-service kiosk.
+- **No employee login appears on the public site** (not started yet); **no B2B portal** until explicitly requested.
+
+**Compatibility notes (intentional, do not "fix" without a migration plan):** the audit API JSON key stays `byCashier` (admin reads it); the persisted order-status reason `SALE_COMPLETED_REASON` stored in historical audit rows stays `Sale completed on full payment at the till`; the receipt payload key stays `cashier`. Internal comments/UI copy were cleaned up 2026-11-19; these three persist for data/API compatibility.
+
 ## The Three Client Apps
 
 1. **Admin website** (`admin.shopoasis.ke`) — `apps/admin`, Next.js 15 (React 19), deployed on Vercel. Main panel for inventory management, employee management, order management, pricing, kiosk control. **UI/UX overhaul not started yet** — see "How to Continue".

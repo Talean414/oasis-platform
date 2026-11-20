@@ -47,7 +47,7 @@ export class DiscountsService {
 
   /**
    * Asks for a discount on a sale. Inside the branch threshold it applies at
-   * once. Above it the discount waits, and the till cannot take payment until
+   * once. Above it the discount waits, and payment cannot be taken until
    * a manager or branch admin decides.
    */
   async requestDiscount(orderId: string, dto: RequestDiscountDto) {
@@ -87,7 +87,7 @@ export class DiscountsService {
         throw new ConflictException('A discount on this sale is already waiting for approval.');
       }
       // One live discount per whole sale, and one per line. Stacking them would
-      // compound on what is already off, which the till does not allow.
+      // compound on what is already off, which the point of sale does not allow.
       const live = order.discounts.filter((d) => d.status !== 'REJECTED');
       if (dto.scope === 'ORDER' && live.some((d) => d.scope === 'ORDER')) {
         throw new ConflictException('This sale already has a whole-sale discount.');

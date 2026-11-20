@@ -5,8 +5,10 @@
 
 This roadmap turns the current state of the platform into the two goals in order:
 
-- **Phase A — Boutique launch-ready POS**: finish, test and flip the switches so the boutique till runs real trading every day.
-- **Phases B & C — All-round ERP**: procurement → finance → CRM → HR → storefront, built on the POS revenue engine.
+- **Phase A — Boutique launch-ready point of sale**: finish, test and flip the switches so the boutique trades real customer sales every day.
+- **Phases B & C — All-round ERP**: procurement → finance → CRM → HR → storefront, built on the point-of-sale revenue engine.
+
+**Business model (owner-confirmed 2026-11-19):** the business is small and **customer-only (B2C)**. Two kinds of staff exist: **employees** (Oasis Staff app — serve customers, take orders, record cash tenders) and **admins** (admin website). Admins are split into **manager / branch admin / super admin**, which today all carry the same roles (single small business; only non-SUPER_ADMIN branch scoping differs). There is **no physical till, no cash drawer and no cashier role** — sales happen at the point of sale in the employee app; older code/docs that said "the till" meant exactly that, never a register at a counter. "Kiosk" is a locked app mode on a staff device, not self-service hardware. Do not build role-differentiated admin features or B2B flows until the owner asks. See `CONTEXT.md` → Business model.
 
 Every item lists **where things stand today** (verified against the code) and **done-when** criteria. Status keys:
 
@@ -21,7 +23,7 @@ Every item lists **where things stand today** (verified against the code) and **
 ## 0. Ground rules
 
 1. **Flags gate every launch.** `config/features.json` — "Keep every feature OFF until its boutique step is finished and tested." Ship → pilot → flip flag → monitor. No big-bang go-lives.
-2. **The till is the source of truth for money.** Sales complete at the till; exceptions (voids, manual approvals, discount reviews) are what admin reviews. Any new POS feature must preserve: server-side price resolution, serializable stock transactions, branch scoping, and the "refuse, don't silently charge" pattern.
+2. **The point of sale is the source of truth for money.** Sales complete in the employee app when payment is recorded; exceptions (voids, manual approvals, discount reviews) are what admin reviews. Any new sales feature must preserve: server-side price resolution, serializable stock transactions, branch scoping, and the "refuse, don't silently charge" pattern.
 3. **Build shop-specific, integrate commodity.** Accounting, payroll, eTIMS, SMS are commodity — integrate where a solid Kenyan/mature vendor exists. Build inventory, POS, pricing, pairing, kiosk in-house.
 4. **Update this file as you go.** Tick items, date them, and note production verification. `CONTEXT.md` should stay the "what is true right now" source; this file is the "what happens next and why" source.
 5. **Before any go-live:** on-device confirmation (employee app), Oyugis + Boutique product/pricing data, backend deploy green, flags rolled in one branch at a time.
@@ -32,7 +34,7 @@ Every item lists **where things stand today** (verified against the code) and **
 
 | # | Item | Status | Done when |
 |---|------|--------|-----------|
-| 0.1 | **On-device verification of employee app overhaul** (multi-size batch ordering, theme, stuck-UI fix) | 🟡 human | Runbook: `docs/PHASE0-human-runbook.md` §0.1 — itemized checklist (boot, offline queue, collapsed size groups incl. two-group batch order → variant-correct cart, stock dots, theme/density persistence, no stuck spinners). Needs a physical till + test accounts; the tester signs off |
+| 0.1 | **On-device verification of employee app overhaul** (multi-size batch ordering, theme, stuck-UI fix) | 🟡 human | Runbook: `docs/PHASE0-human-runbook.md` §0.1 — itemized checklist (boot, offline queue, collapsed size groups incl. two-group batch order → variant-correct cart, stock dots, theme/density persistence, no stuck spinners). Needs a staff Android device (this *is* the point of sale — no till hardware exists) + a test employee account + one admin account; the tester signs off |
 | 0.2 | **Oyugis and Boutique branch setup** — products, size groups, wholesale + retail prices, stock | 🟡 human (after prod `migrate.sh` applies the 0.4 backfill) | Runbook: `docs/PHASE0-human-runbook.md` §0.2 — per branch: products + size groups + BOTH prices + packaging units; opening stock via warehouse receive **or** deliver-direct-to-branch (0.3) + crack-open (custom split for lopsided sacks); employees/roles; flags unchanged; end-to-end acceptance per branch (retail + wholesale) |
 | 0.3 | **Direct-to-shelf receiving + per-size split override** | ✅ 2026-11-19 | `receive` accepts `destinationBranchId` ("Deliver to" select in both admin receive forms; non-SUPER_ADMIN locked to own branch at the gateway). Direct deliveries land in the branch BACK_STORE (never auto-created — missing = hard 400), then crack-open to the shelf. Crack-open accepts `sizeBreakdown` (exact per-size pairs; server validates membership, integers ≥ 0, and sum == unpacked pairs — else 400, nothing written). Admin: crack panel has a "Custom size split" toggle with per-size inputs, even-split autofill and a running total; Confirm gates on a valid split. Movements carry `performedBy` from the JWT. Covered by `test/receive-and-crack.e2e-spec.ts` (7 tests, real Postgres) |
 | 0.4 | **Shelf auto-provisioning for pre-existing size groups** | ✅ *backfill migration written & verified 2026-11-19; prod applies on next `./scripts/migrate.sh` (or direct psql)* | `packages/prisma-inventory/migrations/20261119000000_backfill_shelf_stock_rows/migration.sql` — INSERT … SELECT zero-count ShelfStock rows for every (SHELF stock_location × product_variant) missing one; `ON CONFLICT ON CONSTRAINT shelf_stock_location_variant_key DO NOTHING`; verified on a scratch DB: 0 → 2 rows (2 SHELF branches, BACK_STORE excluded), re-run inserts nothing. NOTE: this also closes the gap for DEFAULT variants, not only size groups |
@@ -43,61 +45,60 @@ Every item lists **where things stand today** (verified against the code) and **
 
 ---
 
-## Phase A — Boutique launch-ready POS
+## Phase A — Boutique launch-ready point of sale
 
-Target: boutique trades real sales, every payment method it needs, every exception handled, every report to close the day. **Done = boutique owner signs off + 2 weeks stable trading + all `pos.*` flags that ship are ON for boutique only.**
+Target: boutique trades real customer sales daily, with the payment methods it needs, every exception handled, and every report the owner needs to close the day. **Done = boutique owner signs off + 2 weeks stable trading + all `pos.*` flags that ship are ON for boutique only.**
+
+There is no till hardware to buy or install — the point of sale is the Oasis Staff app on staff devices. “POS” in this document always means that.
 
 ### A1. Discounts — finish and enable 🟡
-Built: `order_discounts` table, branch thresholds + `reviewAfter`, gateway routes (`@RequireFeature('pos.discounts')`), admin `DiscountApprovals.tsx`, employee `DiscountPanel.tsx`, review-after flow for cashiers vs. decide-before-apply.
-Remaining: set real thresholds per branch (0% default = every discount needs approval), boutique pilot with `reviewAfter=true` (apply-at-once, manager reviews), cashier-training, flag `pos.discounts` ON for boutique.
+Built: `order_discounts` table, branch thresholds + `reviewAfter`, gateway routes (`@RequireFeature('pos.discounts')`), admin `DiscountApprovals.tsx`, employee `DiscountPanel.tsx`, review-after flow for employees (apply now, admin reviews) vs. decide-before-apply.
+Remaining: set real thresholds per branch (0% default = every discount needs approval), boutique pilot with `reviewAfter=true` (apply-at-once, manager reviews), employee training, flag `pos.discounts` ON for boutique only.
 **Done when:** a full day of boutique discounted sales reconciles in the audit panel with zero unreviewed items past 24h.
 
-### A2. Receipts — till-side printing + business details 🟡
+### A2. Receipts — printing at the point of sale + business details 🟡
 Built: server receipt builder (`services/order-service/src/common/receipt.ts`) with VAT line, tender/change, barcode number; admin prints via pop-up `window.print()` (`apps/admin/src/components/ReceiptPrint.ts`). **Employee app cannot print.**
 Remaining:
-- Print path for the till (Android: Bluetooth/network thermal printer or a print-server URL the till opens; or boutique policy = print from admin back-office after sale — decide explicitly).
+- Print path at the point of sale (e.g. a Bluetooth/network thermal printer the employee's Android opens, or a print-server URL; or boutique policy = print from admin after the sale — decide explicitly with the owner).
 - Confirm boutique business details are complete (name, **KRA PIN, VAT number**, address, phone) — receipt builder already flags `missingBusinessDetails`; wire env so boutique receipts are compliant.
 - Decide digital receipt: SMS (Phase B4) or explicit "not at launch" — note on the receipt policy block.
 - Flag `pos.receipts` ON for boutique only after the above.
-**Done when:** every boutique sale produces a compliant printed receipt with correct VAT and cashier id.
+**Done when:** every boutique sale produces a compliant printed receipt with correct VAT and the employee who served.
 
 ### A3. Returns, exchanges and refunds (S7) ❌ — biggest POS gap
 Exists: `MovementType.RETURN` in schema; approvals service refuses voids once cash taken; receipts print NO REFUNDS. Nothing else.
 Build:
 - Schema (new migration): `Return`/`CreditNote` or reuse order with negative lines + `RETURN` movements; refund recorded as an `OrderPayment` of kind `REFUND` (PaymentMethod enum needs `REFUND` or separate table).
-- Till flow (employee app): scan/search a receipt/order → select lines → reason (defective / wrong size / fit) → restock to shelf (`RETURN` movement) → cash refund tender or exchange (new sale with credit note applied).
+- Employee app flow (the point of sale): scan/search a receipt/order → select lines → reason (defective / wrong size / fit) → restock to shelf (`RETURN` movement) → cash refund tender or exchange (new sale with credit note applied).
 - Wholesale stays NO-RETURN policy; retail follows the printed policy (defect/fit only).
 - Admin: refund approvals above threshold (reuse discount-threshold pattern), audit visibility.
 - Gateway + feature flag `pos.returns` ON for boutique only.
-**Done when:** defective-size exchange at the boutique restocks correctly, refunds reconcile in the Z-report, and a rejected refund leaves stock untouched.
+**Done when:** defective-size exchange at the boutique restocks correctly, refunds reconcile in the daily audit/cash-tender report, and a rejected refund leaves stock untouched.
 
-### A4. Shift / till model + Z-report (S11) 🔨
-Exists: `getAudit()` computes cash per cashier for a window ("cash-up source"); admin AuditPanel is read-only review. No shift entity.
-Build:
-- Schema: `TillSession` (open time, opening float, branch, cashier) + `CashDrop`/`PettyCash` + close-out (expected vs counted, variance, note).
-- Till (employee app or kiosk): open shift w/ float → trading → close shift w/ count → variance flagged to manager.
-- Admin: Z-report per shift per till (sales, voids, holds, discounts, cash in/out, expected vs counted) — reuses audit aggregation.
-- Flag `pos.z_report` ON for boutique.
-**Done when:** boutique closes every day with a counted, signed-off Z-report; variance > threshold alerts a manager (or at least blocks silent close).
+### A4. Shift / cash-drawer / Z-report (S11) — REMOVED from plan
+Owner-corrected (2026-11-19): the business has **no physical till, cash drawer, float or drop safe** — employees take sales on staff devices at the point of sale; there is nothing to cash-count at close. A shift/float model solves a problem this business does not have.
+- `getAudit()` still computes cash tendered per employee for a window and admin AuditPanel remains a read-only review — that is the daily control a shop without a drawer needs.
+- Flag `pos.z_report` stays OFF and is marked NOT APPLICABLE in `config/features.json`; do not enable it, and revisit only if the business ever adopts a drawer.
+- Nothing was built for the old S11 design — nothing to remove.
 
 ### A5. Multi-tender (S4) 🟡
 Exists: cash tender w/ change (`cash-tender.ts`), payments recorded (`order_payments` S4 migration), `pos.multi_tender` flag. **Card + split tender unbuilt.**
 In Kenya the realistic set is: **cash + M-Pesa (A6) + split**. Physical card POS terminal is optional (bank-issued, works standalone) — treat "card" as *recorded as paid by card*, tendered outside the app, unless a card SDK is on the table.
-Build: `PaymentMethod` enum add `MPESA`, `CARD`, `SPLIT` handling across record-payment, balance logic (already sum-based), receipt printing (methods list already supports several payments per order), till UI (`CashTenderPanel` extension), `pos.multi_tender` flag.
+Build: `PaymentMethod` enum add `MPESA`, `CARD`, `SPLIT` handling across record-payment, balance logic (already sum-based), receipt printing (methods list already supports several payments per order), employee app UI (`CashTenderPanel` extension), `pos.multi_tender` flag.
 **Done when:** a sale split cash + M-Pesa completes, balances, and prints correctly.
 
 ### A6. M-Pesa Daraja (S10) ❌
 Build (sandbox → prod):
-- Daraja app: consumer key/secret, shortcode (Till/Paybill), passkey; STK Push for customer-present-at-till; C2B confirmation URL as reconciliation webhook for paybill customers.
+- Daraja app: consumer key/secret, shortcode (Safaricom's “Till number” / Buy Goods, or Paybill), passkey; STK Push for the customer-present-at-sale case; C2B confirmation URL as reconciliation webhook for paybill customers.
 - New payments module in order-service (or notification-adjacent): initiate STK → poll/webhook result → on success insert `OrderPayment{method: MPESA}` → complete reservation → print.
 - Idempotency (duplicate callbacks), timeout handling, sandbox test suite, feature flag `payments.mpesa_stk` then `payments.mpesa_c2b`.
 - Reconcile against Safaricom statements weekly (until B2/finance exists).
-**Done when:** boutique sale paid by M-Pesa from till to receipt with zero manual steps, sandbox-tested, then piloted.
+**Done when:** a boutique sale is paid by M-Pesa in the employee app and the receipt prints with zero manual steps, sandbox-tested, then piloted.
 
 ### A7. Employee lifecycle (S9) — minimum for launch ❌/🟡
 Exists: create/onboard, branch assignments, kiosk PIN. No edit/suspend/terminate/password reset.
 Build: suspend (blocks login, keeps history), terminate (revokes sessions, archives), password/PIN reset, role edit, branch reassignment already works on refresh (fixed 2026-07-21). Flag `employees.lifecycle`.
-**Done when:** a boutique cashier can be hired, suspended for a shift offense, and reinstated/terminated without touching the DB.
+**Done when:** a boutique employee can be hired, suspended (e.g. after a payment dispute), and reinstated/terminated without touching the DB.
 
 ### A8. Cost price, COGS and adjustments (S8) ❌/🟡
 Exists: `BoutiqueColorCount` model; `DAMAGE`/`ADJUSTMENT` movement types; low-stock thresholds. No cost price anywhere.
@@ -112,7 +113,7 @@ Build:
 Not launch-blocking (owner decision: OFF at launch). Prep now: KRA onboarding (eTIMS sandbox credentials), review options (direct TIMS integration vs middleware, e.g. a Kenyan eTIMS provider), map receipt → eTIMS invoice (receipt numbering, KRA PIN, VAT breakdown already present). Enable only after sandbox tests pass + KRA signs off.
 
 ### A10. SMS notifications (S13) 🟡→❌
-Exists: inert `notification-service` (logger.warn stubs, zero callers). Build: wire Africa's Talking (or Twilio) behind `notifications.sms`; send receipt-on-sale SMS when customer opts in (needs SMS number capture at till — tie to Phase B3 customer record or anonymous per-sale number); fulfillment alerts later.
+Exists: inert `notification-service` (logger.warn stubs, zero callers). Build: wire Africa's Talking (or Twilio) behind `notifications.sms`; send receipt-on-sale SMS when customer opts in (needs SMS number capture at the point of sale — tie to Phase B3 customer record or anonymous per-sale number); fulfillment alerts later.
 
 ### A11. Boutique go-live sequence
 1. Phase 0 + A1–A8 done and tested on staging/local backend with a real APK.
@@ -121,7 +122,7 @@ Exists: inert `notification-service` (logger.warn stubs, zero callers). Build: w
 4. Boutique owner + staff sign-off; flags ON for boutique; Kisii unaffected.
 5. Daily reconciliation for 2 weeks (audit panel + M-Pesa statements); then declare boutique launch-ready.
 
-**POS launch exit checklist:** cash + M-Pesa + split work · receipts compliant and printed at till · returns/exchanges restock + refund · Z-report every close · discounts controlled · suspended-cashier flow works · Oyugis + Boutique data loaded · CI green with tests · flags documented in `config/features.json` with boutique-only branch overrides removed to `true` where shipped.
+**Launch exit checklist:** cash + M-Pesa + split work · receipts compliant, printed at the point of sale or from admin · returns/exchanges restock + refund · discounts controlled · suspended-employee flow works · Oyugis + Boutique data loaded · CI green with tests · flags documented in `config/features.json` with boutique-only branch overrides removed to `true` where shipped.
 
 ---
 
@@ -129,18 +130,18 @@ Exists: inert `notification-service` (logger.warn stubs, zero callers). Build: w
 
 ### B1. Procurement & supply (Phase 5) ❌
 Today: free-text `supplierRef`, receive into warehouse only, dead `Shipment`/`ShipmentLine` schema (no code), no PO/GRN/stocktake. This is the next biggest operational win after POS.
-Build: `Supplier` model; **purchase orders** (draft → send → partial/complete receive); **GRN** with 3-way match (PO ↔ GRN ↔ invoice); **direct-to-shelf** receiving (A3-style) as receiving-flow option; **auto-reorder suggestions** from low stock + sales velocity; **stocktake/cycle counts** (flag `supply.stocktake`) — freeze shelf, count, variance report; damage/loss flow finalized (A8); supplier price lists. Decommission or wire the dead `Shipment` models (they were designed for this — use them for GRN lines or drop them).
+Build: `Supplier` model; **purchase orders** (draft → send → partial/complete receive); **GRN** with 3-way match (PO ↔ GRN ↔ invoice); **direct-to-branch** receiving (as shipped in 0.3) as a receiving-flow option; **auto-reorder suggestions** from low stock + sales velocity; **stocktake/cycle counts** (flag `supply.stocktake`) — freeze shelf, count, variance report; damage/loss flow finalized (A8); supplier price lists. Decommission or wire the dead `Shipment` models (they were designed for this — use them for GRN lines or drop them).
 Flags: `supply.purchase_orders`, `supply.stocktake`.
 **Done when:** a reorder cycle runs without spreadsheets: suggestion → PO → delivery → GRN → stock on shelf, and a monthly cycle count produces a variance report.
 
 ### B2. Finance-lite (reports.finance) ❌
-Build (or integrate — see C1): expense capture (petty cash, utility bills, rent, salaries as journals), **cashbook** reconciliation vs till Z-reports + M-Pesa, VAT output summary (input VAT from supplier invoices later), **monthly P&L** per branch and consolidated, simple **inventory valuation** (cost-price from A8 × stock), exports (Excel/PDF). No double-entry GL yet — deliberate stepping stone.
-**Done when:** owner gets a monthly P&L + VAT position without calling an accountant, and cashbook ties to till closings with <1% unexplained variance.
+Build (or integrate — see C1): expense capture (petty cash, utility bills, rent, salaries as journals), **cashbook** reconciliation vs point-of-sale cash-tender records + M-Pesa statements, VAT output summary (input VAT from supplier invoices later), **monthly P&L** per branch and consolidated, simple **inventory valuation** (cost-price from A8 × stock), exports (Excel/PDF). No double-entry GL yet — deliberate stepping stone.
+**Done when:** owner gets a monthly P&L + VAT position without calling an accountant, and cashbook ties to daily takings records with <1% unexplained variance.
 
 ### B3. CRM & wholesale credit (Phase 4) ❌
 Build: `Customer` model (retail walk-in vs wholesale account); wholesale **credit accounts** — limit, terms, balance, statements, aging; block order creation over limit (or manager override); sales history per customer; optional loyalty (points per KES) deferred to C.
 Existing scaffolding: `customers.wholesale_credit` flag; order service is the natural balance holder; wholesale mode flag already boutique-scoped.
-**Done when:** a wholesale customer buys on credit, statement shows it, and the till blocks or flags over-limit orders.
+**Done when:** a wholesale customer buys on credit, statement shows it, and the point of sale blocks or flags over-limit orders.
 
 ### B4. Notifications for real 🟡→🔨
 Wire providers: Africa's Talking SMS (receipts on opt-in, supplier PO alerts, low-stock alerts to owner), email (statements, POs, reports — Resend/SES/SMTP), push (staff alerts via realtime gateway or Expo push). All behind flags `notifications.sms/email/push`. Kill the "nothing calls this service" state; add delivery-status tracking (PENDING→SENT/FAILED exists in schema).
@@ -149,7 +150,7 @@ Wire providers: Africa's Talking SMS (receipts on opt-in, supplier PO alerts, lo
 Start: full employee lifecycle (finish A7), document expiry (contracts, IDs), simple attendance (kiosk clock-in/out **is** the natural device — PIN + branch), commission calculation for wholesale sales (needs A8 cost price for margin-based commission, or flat % on sales), basic payroll **integration** (export hours/commissions to a payroll provider) rather than in-house payroll.
 
 ### B6. Reporting upgrade 🟡
-Today: client-side analytics in ReportsPanel. Build: inventory valuation & aging, margin by product/branch (needs A8), staff performance (sales per cashier, discount usage, voids), scheduled email reports (Monday sales summary to owner/s), proper server-side aggregation endpoints (stop computing over full order arrays client-side).
+Today: client-side analytics in ReportsPanel. Build: inventory valuation & aging, margin by product/branch (needs A8), staff performance (sales per employee, discount usage, voids), scheduled email reports (Monday sales summary to owner/s), proper server-side aggregation endpoints (stop computing over full order arrays client-side).
 
 ### B7. Audit & controls 🟡
 Extend the approval/audit pattern (orders, discounts, service control) to: product/price changes, threshold/flag changes, branch assignments, stock adjustments. One immutable audit table (or append-only log) with `actor, action, entity, before/after, at`. Admin audit viewer with filters + export.
@@ -180,15 +181,15 @@ If the business adds entities: consolidated P&L, inter-branch transfer pricing, 
 
 ## Tracking & governance
 
-- Each A/B/C item ships behind its existing flag in `config/features.json` (create flags where missing: e.g. `pos.shifts`, `pos.refunds` is `pos.returns`, `finance.cashbook`, `crm.customers`). Boutique-only until proven in Kisii.
+- Each A/B/C item ships behind its existing flag in `config/features.json` (create flags where missing: `pos.returns` and `finance.cashbook` already exist as `pos.returns` / `reports.finance`; add `crm.customers` when needed). Boutique-only until proven in Kisii.
 - Flag rollout order: Kisii pilot → boutique flip → other branches → retire flag to `true` default.
 - Every go-live: update `CONTEXT.md` "What's Working" + this file's status column + `config/features.json` descriptions.
 - Branch protection: PR + CI green (tests, admin build, typecheck) before merge to `main`; production deploy via `scripts/deploy.sh` only.
 - Monthly: security review (nonce OTA once expo-updates is fixed, Metro blockList fragility, kiosk PIN rotation), dependency audit, backup restore drill (oasis-postgres external volume).
 
 ## Suggested immediate next steps
-1. **A3 (returns/exchanges/refunds)** — the single biggest blocker to calling this a POS.
-2. **A4 (shift/till + Z-report)** — closes the daily control loop.
-3. **A6 (M-Pesa STK)** — Kenya's default payment rail; unlocks "cashless till".
-4. **0.2/0.3 (Oyugis + Boutique setup, direct-to-shelf receiving)** — data is the quiet killer of POS launches.
-5. **0.6 (tests in CI)** — so all of the above can't silently rot.
+1. **A3 (returns/exchanges/refunds)** — the single biggest blocker to a customer-ready boutique.
+2. **A5/A6 (M-Pesa STK)** — Kenya's default payment rail; unlocks a cashless point of sale.
+3. **0.2/0.8 (Oyugis + Boutique data, commit/push/deploy sync)** — data and deploys are the quiet killers of launches.
+4. **A1 (discounts pilot)** — boutique-only `reviewAfter=true`, flags on for boutique only.
+5. **A2 (receipt printing)** — compliant receipts with KRA PIN + VAT before first real sale.

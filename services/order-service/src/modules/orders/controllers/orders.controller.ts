@@ -36,7 +36,7 @@ export class OrdersController {
     });
   }
 
-  // Audit for a time window: sales, voids, holds, exceptions, and cash by till.
+  // Audit for a time window: sales, voids, holds, exceptions, and cash per employee.
   // Declared before ':orderId' so 'audit' is not read as an order id.
   @Get('audit')
   async getAudit(

@@ -71,7 +71,7 @@ describe('Cash payments and approval gate (real Postgres)', () => {
   const cash = (amountTendered: string, requestingUserBranchId = 'boutique') => ({
     method: 'CASH' as const,
     amountTendered,
-    recordedBy: 'cashier-1',
+    recordedBy: 'emp-1',
     requestingUserRole: 'EMPLOYEE',
     requestingUserBranchId,
   });
@@ -89,7 +89,7 @@ describe('Cash payments and approval gate (real Postgres)', () => {
     return rows.reduce((sum, r) => sum + Number(r.amountApplied), 0);
   }
 
-  // ─── The worked example from the till ───────────────────────────────────
+  // ─── The worked example from the cash-tender flow ───────────────────────
 
   it('takes a part payment, gives change on the balance, and blocks approval until paid', async () => {
     const order = await createOrder('2200.00');
@@ -113,7 +113,7 @@ describe('Cash payments and approval gate (real Postgres)', () => {
     expect(second.change).toBe('1300.00');
     expect(second.order.balanceDue).toBe('0.00');
 
-    // Clearing the balance completes the sale at the till, once stock has moved. No admin step.
+    // Clearing the balance completes the sale automatically, once stock has moved. No admin step.
     expect(second.order.status).toBe(OrderStatus.COMPLETED);
     expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
       OrderStatus.COMPLETED,
@@ -163,9 +163,9 @@ describe('Cash payments and approval gate (real Postgres)', () => {
     }
   });
 
-  // ─── Two tills paying the same balance ──────────────────────────────────
+  // ─── Two employees tendering the same balance ───────────────────────────
 
-  it(`two tills tendering the full amount cannot overpay the order (${ITERATIONS}x)`, async () => {
+  it(`two employees tendering the full amount cannot overpay the order (${ITERATIONS}x)`, async () => {
     for (let i = 0; i < ITERATIONS; i++) {
       await prisma.$executeRawUnsafe(
         'TRUNCATE "order_payments", "order_approvals", "order_items", "orders" RESTART IDENTITY CASCADE',
@@ -187,7 +187,7 @@ describe('Cash payments and approval gate (real Postgres)', () => {
   });
   // ─── Audit ──────────────────────────────────────────────────────────────
 
-  it('audit shows the day: a till sale with change, a void, a hold, cash by till, and branch scope', async () => {
+  it('audit shows the day: a cash-tender sale with change, a void, a hold, cash per employee, and branch scope', async () => {
     const sale = await createOrder('2200.00');
     await orders.recordCashPayment(sale.id, cash('2500'));
 
@@ -220,7 +220,7 @@ describe('Cash payments and approval gate (real Postgres)', () => {
     expect(report.summary.cashApplied).toBe('2200.00');
     expect(report.summary.changeGiven).toBe('300.00');
     expect(report.summary.byCashier).toEqual([
-      { employeeId: 'cashier-1', paymentCount: 1, amountApplied: '2200.00' },
+      { employeeId: 'emp-1', paymentCount: 1, amountApplied: '2200.00' },
     ]);
 
     // Another branch's admin sees none of it.

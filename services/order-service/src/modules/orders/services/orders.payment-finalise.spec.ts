@@ -1,7 +1,7 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 
-// Supermarket model (S4 follow-up): when cash clears the balance, the till
+// Supermarket model (S4 follow-up): when cash clears the balance, the sale
 // that took it completes the sale. Stock moves after the money is committed.
 
 function build(opts: { total: string; alreadyPaid?: string; reservationIds?: string[]; completeFails?: boolean; completeWriteFails?: boolean }) {
@@ -88,7 +88,7 @@ describe('OrdersService.recordCashPayment — auto-finalise', () => {
     expect(realtime.emitOrderStatusUpdate).toHaveBeenCalledWith('boutique', 'COMPLETED', expect.anything());
   });
 
-  it('keeps the payment and tells the till not to take it again if stock cannot move', async () => {
+  it('keeps the payment and tells the employee app not to take it again if stock cannot move', async () => {
     const { svc, tx, inventory } = build({ total: '2200.00', alreadyPaid: '1000.00', completeFails: true });
 
     await expect(svc.recordCashPayment('order-1', dto('1200'))).rejects.toBeInstanceOf(

@@ -42,9 +42,10 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 // Read-only review of a day's trading. Admins look here for exceptions instead
-// of approving each sale: sales complete at the till, so this is the audit.
+// of approving each sale: sales complete at the point of sale, so this is the audit.
 export function AuditPanel() {
   const [day, setDay] = useState<string>(kenyaToday());
+  // NOTE: AuditReport.byCashier is the JSON key from the audit API — kept for compatibility.
   const [report, setReport] = useState<AuditReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +77,7 @@ export function AuditPanel() {
         <div>
           <h2 className={styles.title}>Audit</h2>
           <p className={styles.subtitle}>
-            Sales complete at the till. This page is for review, not for approving each sale.
+            Sales complete at the point of sale. This page is for review, not for approving each sale.
           </p>
         </div>
         <div className={styles.controls}>
@@ -121,7 +122,7 @@ export function AuditPanel() {
       </section>
 
       <section className={styles.section}>
-        <h3 className={styles.sectionTitle}>Cash by till employee</h3>
+        <h3 className={styles.sectionTitle}>Cash by employee</h3>
         {s && s.byCashier.length === 0 ? (
           <div className={styles.empty}>No cash taken on this day.</div>
         ) : (

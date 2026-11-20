@@ -11,7 +11,7 @@ import { centsToDecimal } from './order-totals';
 const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 /**
- * Parses a KES amount typed at the till ("1000", "1000.5", "1000.50") into
+ * Parses a KES amount typed in the employee app at the point of sale ("1000", "1000.5", "1000.50") into
  * integer cents. Anything else is rejected rather than guessed at.
  */
 export function parseKesToCents(input: string): number {
@@ -57,7 +57,7 @@ export function applyCashTender(params: {
   };
 }
 
-/** Amount shown on the till and in receipts, as a 2-decimal KES string. */
+/** Amount shown in the employee app and on receipts, as a 2-decimal KES string. */
 export function balanceDueDecimal(totalCents: number, paidCents: number): string {
   return centsToDecimal(Math.max(totalCents - paidCents, 0));
 }

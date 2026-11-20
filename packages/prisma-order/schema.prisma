@@ -91,7 +91,7 @@ model OrderItem {
 }
 
 // One tender entry on an order. Stored as the amount applied to the order
-// plus any change handed back, so the till can show exactly what was taken.
+// plus any change handed back, so the point of sale can show exactly what was taken.
 // amountTendered = amountApplied + changeGiven. Balance is derived from the
 // sum of amountApplied; it is never stored separately.
 model OrderPayment {
@@ -144,7 +144,7 @@ enum DiscountStatus {
 }
 
 // A discount on a sale. Within the branch threshold it is APPROVED at once;
-// above it the till waits until a manager or branch admin decides.
+// above it payment waits until a manager or branch admin decides.
 model OrderDiscount {
   id          String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   orderId     String         @db.Uuid

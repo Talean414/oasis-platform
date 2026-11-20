@@ -15,14 +15,13 @@ keep stale JS otherwise.
 Candidate APKs are `apps/employee/build-*.apk` (the newest is
 `build-1783070735711.apk`, built 2026-07; all predate the 2026-11-19
 fail-closed kiosk-PIN change, so expect to build a fresh one as part of 0.7).
-You need: one Android till/phone, a shop-floor account (and one manager
-account), and network access to `api.shopoasis.ke`.
+You need: one Android phone/tablet staff carry to serve customers (this device *is* the point of sale — there is no till hardware), a shop-floor employee account (and one admin account to approve orders), and network access to `api.shopoasis.ke`.
 
 Checklist — every box is a real sale-making capability, do not skim:
 
 **Boot & login**
 - [ ] Fresh install opens without hanging on the splash/spinner frame; app becomes usable < 10s on 3G-ish Wi-Fi.
-- [ ] Login as a branch employee; wrong password fails gracefully; correct password lands on the till screen.
+- [ ] Login as a branch employee; wrong password fails gracefully; correct password lands on the ordering screen.
 - [ ] Force-close the app, reopen (airplane mode ON): cached session resumes; orders can be queued offline.
 - [ ] Kill the network, enqueue 2–3 orders, restore network: queued orders flush and reach "approved" (or a server rejection message — NOT a spinner forever).
 
@@ -60,7 +59,7 @@ Per branch, in the admin panel (login as SUPER_ADMIN or that branch's admin):
 **Products & pricing** (Admin → Products & prices)
 - [ ] Create/verify each product intended for the branch (name, category SHOES/ACCESSORIES/CLOTHING, status ACTIVE).
 - [ ] For each product, create size group(s) — name e.g. "36-41", run min/max, pairing rule flags (wholesale pairing rule applies? default false).
-- [ ] Set **wholesale AND retail** price per size group (they are separate; retail is what the till charges in RETAIL mode).
+- [ ] Set **wholesale AND retail** price per size group (they are separate; retail is what the app charges in RETAIL mode).
 - [ ] Packaging units per group (sack/dozen/box → child units, e.g. sack = 5 dozens, dozen = 12 pairs) needed for receiving.
 - [ ] Verify variants were generated (one SKU per size, e.g. TN-190-36-41-36 … ).
 
@@ -69,12 +68,12 @@ Per branch, in the admin panel (login as SUPER_ADMIN or that branch's admin):
 - [ ] For lopsided supplier sacks, use the new **"Custom size split"** toggle in the crack-open panel (exact per-size pairs; must total qty × pairs-per-unit).
 - [ ] Spot-check shelf counts on the branch inventory list (and that sizes show zero rows even before stock arrives).
 
-**Cash-up configuration**
-- [ ] Confirm branch user accounts exist for oyugis/boutique employees (Admin → Employees), with correct role and branch binding.
+**Branch access**
+- [ ] Confirm branch staff accounts exist for oyugis/boutique employees (Admin → Employees), with correct role and branch binding.
 - [ ] Confirm `branches.boutique` wholesale flag stays as-is (boutique: wholesale toggle ON); every other `pos.*` / `inventory.*` / `customers.*` / `reports.*` flag stays **OFF** until its boutique step is done and tested.
 
 **End-to-end acceptance test (per branch)**
-- [ ] Employee till: search product → batch two sizes → submit order.
+- [ ] Employee app: search product → batch two sizes → submit order.
 - [ ] Manager device/admin: order appears, approve it.
 - [ ] Admin inventory for that branch: shelf counts for those sizes decremented; a sale movement is recorded with `performedBy` = the employee.
 - [ ] Reject path: submit another order, reject it — stock unchanged, order marked REJECTED.
@@ -109,7 +108,7 @@ To rotate:
    - Or a local build with `EXPO_PUBLIC_KIOSK_PIN=<PIN> expo run:android --variant release`
      (Expo CLI loads the untracked `.env.production`; needs local Android SDK).
 3. Rebuild the production APK: `pnpm --filter @oasis/employee build`.
-4. Install on every till; confirm:
+4. Install on every staff device; confirm:
    - [ ] "Kiosk mode active · tap to unlock" opens the modal; **1234 no longer works**; the new PIN unlocks.
    - [ ] If you ever build WITHOUT the variable, the modal shows "Kiosk override is not configured in this build" and offers no PIN field.
 5. Delete any local `.env.production` copies when done; never paste the PIN into chat/git.

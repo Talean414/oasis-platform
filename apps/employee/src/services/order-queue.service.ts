@@ -119,7 +119,7 @@ export async function flushOrderQueue(): Promise<{
       // Only a true connectivity failure (no response) belongs back in the
       // queue for a later retry. A response means the server actually
       // looked at the order and rejected it — retrying the same payload
-      // will just fail the same way, so drop it and tell the cashier why
+      // will just fail the same way, so drop it and tell the employee why
       // instead of silently discarding it after N attempts.
       const axiosErr = err as AxiosError<{ message?: string | string[] }>;
       if (!axiosErr.response) {

@@ -20,7 +20,7 @@
     },
     "pos.z_report": {
       "default": false,
-      "description": "S11: end-of-shift cash-up report"
+      "description": "NOT APPLICABLE — this business has no physical till, cash drawer or float; there is nothing to cash-count at close. Do NOT enable. Candidate for removal on the next flags cleanup. (S11 design dropped from the roadmap 2026-11-19.)"
     },
     "inventory.colors": {
       "default": false,

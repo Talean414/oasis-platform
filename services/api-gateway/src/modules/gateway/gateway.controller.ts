@@ -34,7 +34,7 @@ interface AuthUser {
 }
 
 /**
- * Employees (cashiers) never see that a discount was reviewed, who reviewed it
+ * Employees never see that a discount was reviewed, who reviewed it
  * or what they said. Strips those fields from any discount in a payload.
  */
 const REVIEW_FIELDS = ['reviewedBy', 'reviewedAt', 'reviewNote'] as const;
@@ -301,7 +301,7 @@ export class GatewayController {
     );
   }
 
-  // Takes a cash tender on an order. The cashier is taken from the JWT, not the
+  // Takes a cash tender on an order. The employee is taken from the JWT, not the
   // body, so a payment can't be attributed to someone else.
   @Post('orders/:orderId/payments')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')

@@ -353,7 +353,7 @@ export async function fetchReceipt(orderId: string) {
   return data as import('../components/ReceiptPrint').ReceiptData;
 }
 
-// Audit for a time window: sales, voids, holds, exceptions and cash by till.
+// Audit for a time window: sales, voids, holds, exceptions and cash per employee.
 export async function fetchAudit(params: { from: string; to: string; branchId?: string }) {
   const { data } = await api.get('/orders/audit', { params });
   return data as AuditReport;

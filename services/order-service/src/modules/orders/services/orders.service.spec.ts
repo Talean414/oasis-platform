@@ -50,7 +50,7 @@ describe('OrdersService.createOrder — totals', () => {
     expect(created[0].vatRate).toBe(16);
     expect(created[0].vatAmount).toBe('510.89');
   });
-  it('refuses the sale when a price has changed since the till showed it, and creates nothing', async () => {
+  it('refuses the sale when a price has changed since it was shown in the employee app, and creates nothing', async () => {
     const prisma = { order: { create: jest.fn() } };
     const inventory = {
       getVariant: jest.fn(async () => ({ wholesalePrice: '1200.00', retailPrice: '1200.00' })),

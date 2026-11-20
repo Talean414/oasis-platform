@@ -467,7 +467,7 @@ export function OrderQueue({
 
                     {isPending && awaitingPayment && (
                       <p className={styles.hint}>
-                        Completes automatically when the till takes the balance.
+                        Completes automatically when the cash tender clears the balance.
                       </p>
                     )}
 

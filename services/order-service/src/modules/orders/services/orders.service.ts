@@ -54,7 +54,7 @@ export class OrdersService {
             ? Number(variant.wholesalePrice)
             : Number(variant.retailPrice);
 
-        // A price the till is showing must be the price charged. If it has
+        // A price the point of sale is showing must be the price charged. If it has
         // changed, refuse the sale (below) rather than charge something silently.
         if (Math.abs(serverPrice - item.selectedPrice) > 0.01) {
           priceChanges.push({
@@ -76,7 +76,7 @@ export class OrdersService {
     );
 
     if (priceChanges.length > 0) {
-      this.logger.warn({ event: 'order.price_changed', priceChanges }, 'Sale refused: prices changed since the till showed them');
+      this.logger.warn({ event: 'order.price_changed', priceChanges }, 'Sale refused: prices changed since they were shown in the employee app');
       const list = priceChanges
         .map((c) => `${c.productName}${c.size ? ` (${c.size})` : ''} now ${centsToDecimal(Math.round(c.currentPrice * 100))} KES, was ${centsToDecimal(Math.round(c.shownPrice * 100))} KES`)
         .join('; ');
@@ -292,9 +292,9 @@ export class OrdersService {
   // ─── Payments (cash, S4) ───────────────────────────────────────────────────
 
   /**
-   * Records a cash tender against an order, like a till: applies only what is
+   * Records a cash tender against an order, like a register: applies only what is
    * still owed, and returns any excess as change. The whole read-check-write
-   * runs serializable, so two tills paying the same order can't overpay it.
+   * runs serializable, so two employees tendering against the same order can't overpay it.
    */
   async recordCashPayment(orderId: string, dto: RecordPaymentDto) {
     let tenderedCents: number;
@@ -324,7 +324,7 @@ export class OrdersService {
         throw new ConflictException('This order is already fully paid.');
       }
 
-      // A discount waiting for approval would change the total, so the till
+      // A discount waiting for approval would change the total, so payment
       // waits for the decision before taking money.
       const waiting = await tx.orderDiscount.findFirst({ where: { orderId: order.id, status: 'PENDING' } });
       if (waiting) {
@@ -361,7 +361,7 @@ export class OrdersService {
       });
 
       // Supermarket model: once the balance is cleared the sale is complete.
-      // The till that took the money finalises it in the same transaction, so
+      // The employee who took the money finalises it in the same transaction, so
       // no admin click is needed. Admin reviews by exception, not per sale.
       let status: OrderStatus = order.status;
       let finalised = false;
@@ -409,7 +409,7 @@ export class OrdersService {
     // Stock moves after the money is safely committed. Each reservation call is
     // idempotent, so a retry after a failure is safe. If stock cannot move, the
     // sale stays APPROVED and the reservation IDs are logged for review. The
-    // till is told so it doesn't re-take the payment.
+    // the app is told so it doesn't re-take the payment.
     if (outcome.finalised) {
       try {
         for (const reservationId of outcome.reservationIds) {
@@ -499,7 +499,7 @@ export class OrdersService {
 
   /**
    * What happened in a window, for an admin: completed sales, voids, holds,
-   * manual approvals (the exceptions), and cash taken by each till employee.
+   * manual approvals (the exceptions), and cash taken per employee.
    * Admins see their own branch; SUPER_ADMIN may pass a branchId or see all.
    */
   async getAudit(params: {
@@ -537,7 +537,9 @@ export class OrdersService {
       }),
     ]);
 
-    // Cash taken in the window, per till employee. This is the cash-up source.
+    // Cash taken in the window, per employee. This is the daily cash record.
+    // NOTE: the JSON key in the response stays `byCashier` for API compatibility
+    // (the admin panel reads it). Do NOT rename without migrating the admin app.
     let tenderedCents = 0;
     let appliedCents = 0;
     let changeCents = 0;
