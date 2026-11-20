@@ -1,37 +1,17 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-
     "module": "CommonJS",
     "moduleResolution": "Node",
-
     "strict": true,
-
     "esModuleInterop": true,
-
     "skipLibCheck": true,
-
     "resolveJsonModule": true,
-
     "baseUrl": ".",
-
     "paths": {
-      "@contracts/*": [
-        "./packages/contracts/src/*"
-      ],
-
-      "@events/*": [
-        "./packages/events/src/*"
-      ],
-
-      "@types/*": [
-        "./packages/types/src/*"
-      ],
-
       "@security/*": [
         "./packages/security/src/*"
       ],
-
       "@utils/*": [
         "./packages/utils/src/*"
       ]

@@ -16,12 +16,8 @@ COPY packages/prisma-auth/package.json         ./packages/prisma-auth/
 COPY packages/prisma-employee/package.json     ./packages/prisma-employee/
 COPY packages/prisma-inventory/package.json    ./packages/prisma-inventory/
 COPY packages/prisma-order/package.json        ./packages/prisma-order/
-COPY packages/prisma-pricing/package.json      ./packages/prisma-pricing/
 COPY packages/prisma-notification/package.json ./packages/prisma-notification/
 
-COPY packages/contracts/package.json           ./packages/contracts/
-COPY packages/events/package.json              ./packages/events/
-COPY packages/types/package.json               ./packages/types/
 COPY packages/security/package.json            ./packages/security/
 COPY packages/utils/package.json               ./packages/utils/
 

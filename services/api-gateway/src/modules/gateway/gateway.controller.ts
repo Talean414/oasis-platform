@@ -19,7 +19,6 @@ import { AuthProxyService } from '../../proxies/auth-proxy.service';
 import { EmployeeProxyService } from '../../proxies/employee-proxy.service';
 import { InventoryProxyService } from '../../proxies/inventory-proxy.service';
 import { OrdersProxyService } from '../../proxies/orders-proxy.service';
-import { PricingProxyService } from '../../proxies/pricing-proxy.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -64,7 +63,6 @@ export class GatewayController {
     private readonly authProxy: AuthProxyService,
     private readonly ordersProxy: OrdersProxyService,
     private readonly inventoryProxy: InventoryProxyService,
-    private readonly pricingProxy: PricingProxyService,
     private readonly employeeProxy: EmployeeProxyService,
   ) {}
 
@@ -728,8 +726,14 @@ export class GatewayController {
   // ── Warehouse receiving ────────────────────────────────────────────────────────────
   @Post('global-inventory/receive')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
-  async receiveWarehouseStock(@Body() body: any) {
-    return this.inventoryProxy.receiveWarehouseStock(body);
+  async receiveWarehouseStock(@Body() body: any, @CurrentUser() user: AuthUser) {
+    // Direct-to-branch deliveries: a non-SUPER_ADMIN may only receive into
+    // their own branch. Warehouse receives (no destinationBranchId) are
+    // unchanged.
+    if (user.role !== 'SUPER_ADMIN' && body.destinationBranchId) {
+      body = { ...body, destinationBranchId: user.branchId };
+    }
+    return this.inventoryProxy.receiveWarehouseStock({ ...body, performedBy: user.userId });
   }
 
   @Get('global-inventory/packaged')
@@ -783,7 +787,7 @@ export class GatewayController {
     // back store — this mutates stock, so the param is never trusted.
     const effectiveBranchId =
       user.role === 'SUPER_ADMIN' ? branchId : user.branchId;
-    return this.inventoryProxy.crackOpenUnits(effectiveBranchId, body);
+    return this.inventoryProxy.crackOpenUnits(effectiveBranchId, { ...body, performedBy: user.userId });
   }
 
   // ── Transfers ───────────────────────────────────────────────────────────────────────────
@@ -817,74 +821,6 @@ export class GatewayController {
     });
   }
 
-  // ── Pricing ───────────────────────────────────────────────────────────────
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Get('pricing/config/primary-branch')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async getPrimaryBranch() {
-    return this.pricingProxy.getPrimaryBranch();
-  }
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Get('pricing/:branchId/:productId/effective')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
-  async getEffectivePrice(
-    @Param('branchId') branchId: string,
-    @Param('productId') productId: string,
-  ) {
-    return this.pricingProxy.getEffectivePrice(branchId, productId);
-  }
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Get('pricing/:branchId/:productId')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
-  async getPrices(
-    @Param('branchId') branchId: string,
-    @Param('productId') productId: string,
-  ) {
-    return this.pricingProxy.getProductPrices(branchId, productId);
-  }
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Post('pricing')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async createPrice(@Body() body: any, @CurrentUser() user: AuthUser) {
-    return this.pricingProxy.createPrice({
-      ...body,
-      createdBy: user.userId,
-      branchId: user.role === 'SUPER_ADMIN' ? body.branchId : user.branchId,
-    });
-  }
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Patch('pricing/:priceId')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async updatePrice(
-    @Param('priceId') priceId: string,
-    @Body() body: any,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.pricingProxy.updatePrice(priceId, { ...body, changedBy: user.userId });
-  }
-
-  // ── Recommendations ───────────────────────────────────────────────────────
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Get('recommendations/:branchId/:productId')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
-  async getRecommendations(
-    @Param('branchId') branchId: string,
-    @Param('productId') productId: string,
-  ) {
-    return this.pricingProxy.getRecommendation(branchId, productId);
-  }
   // ── Size groups ─────────────────────────────────────────────────────────
 
   @Post('products/:id/size-groups')

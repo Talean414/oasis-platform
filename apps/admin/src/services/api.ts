@@ -548,6 +548,9 @@ export async function fetchBackStoreStock(branchId: string) {
 export async function crackOpenUnits(branchId: string, payload: {
   stockId: string;
   unitsToCrack: number;
+  // Optional exact per-size distribution — replaces the default even split.
+  // Must sum to unitsToCrack × pairsPerUnit (validated server-side too).
+  sizeBreakdown?: { variantId: string; pairs: number }[];
 }) {
   const { data } = await api.post(`/inventory/back-store/${branchId}/crack-open`, payload);
   return data;
@@ -673,6 +676,9 @@ export async function receiveWarehouseStock(payload: {
   unitCount: number;
   supplierRef?: string;
   notes?: string;
+  // Omit for the global warehouse (default). Set to a branch id to record a
+  // direct-to-branch delivery — lands in that branch's back store.
+  destinationBranchId?: string;
 }) {
   const { data } = await api.post('/global-inventory/receive', payload);
   return data;

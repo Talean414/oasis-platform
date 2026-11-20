@@ -90,10 +90,6 @@
       "default": false,
       "description": "Phase 7: online storefront shopoasis.ke. Hidden for boutique launch."
     },
-    "pricing.legacy_service": {
-      "default": false,
-      "description": "Legacy pricing-service endpoints. Superseded by variant prices."
-    },
     "sales.wholesale_mode": {
       "default": false,
       "branches": {

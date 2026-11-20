@@ -27,7 +27,6 @@ const CONTAINERS: Record<string, string> = {
   employees: 'oasis-employee',
   inventory: 'oasis-inventory',
   orders: 'oasis-order',
-  pricing: 'oasis-pricing',
   realtime: 'oasis-realtime',
   notifications: 'oasis-notification',
 };

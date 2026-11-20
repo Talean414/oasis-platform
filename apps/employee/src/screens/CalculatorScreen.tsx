@@ -54,7 +54,12 @@ import type { RootStackParamList } from '../app';
 // Set per-build via EXPO_PUBLIC_KIOSK_PIN so the PIN can be rotated without a
 // code change. Any value still ships inside the JS bundle — treat it as a
 // deterrent for shop-floor staff, not a cryptographic secret.
-const KIOSK_ADMIN_PIN = process.env.EXPO_PUBLIC_KIOSK_PIN ?? '1234';
+//
+// FAIL CLOSED: a release build made without EXPO_PUBLIC_KIOSK_PIN ships with
+// NO override PIN at all (the unlock is disabled) instead of silently falling
+// back to a well-known default baked into old builds. The 1234 fallback is
+// dev-only so a local dev-client session is not locked out.
+const KIOSK_ADMIN_PIN = process.env.EXPO_PUBLIC_KIOSK_PIN ?? (__DEV__ ? '1234' : undefined);
 
 function uid() {
   return Math.random().toString(36).slice(2, 9);
@@ -511,6 +516,12 @@ export function CalculatorScreen({ navigation }: Props) {
 
   // ── Kiosk PIN ──────────────────────────────────────────────────────────────
   function handleKioskPinSubmit() {
+    if (KIOSK_ADMIN_PIN === undefined) {
+      // No PIN baked into this build — override disabled by design.
+      setPinError(true);
+      Vibration.vibrate([0, 80, 80, 80]);
+      return;
+    }
     if (kioskPin === KIOSK_ADMIN_PIN) {
       useAuthStore.getState().setKioskMode('NORMAL');
       setShowKioskPin(false); setKioskPin(''); setPinError(false);
@@ -736,18 +747,24 @@ export function CalculatorScreen({ navigation }: Props) {
         <View style={styles.pinOverlay}>
           <Card>
             <Text style={styles.pinTitle}>Admin unlock</Text>
-            <Text style={styles.pinSubtitle}>Enter admin PIN to exit kiosk mode</Text>
-            <Input
-              style={StyleSheet.flatten([styles.pinInput, pinError && styles.pinInputError])}
-              placeholder="PIN"
-              secureTextEntry
-              keyboardType="number-pad"
-              value={kioskPin}
-              onChangeText={(t) => { setKioskPin(t); setPinError(false); }}
-              maxLength={8}
-              autoFocus
-            />
-            {pinError && <Text style={styles.pinError}>Incorrect PIN. Try again.</Text>}
+            <Text style={styles.pinSubtitle}>
+              {KIOSK_ADMIN_PIN === undefined
+                ? 'Kiosk override is not configured in this build. Rebuild with EXPO_PUBLIC_KIOSK_PIN set to enable it.'
+                : 'Enter admin PIN to exit kiosk mode'}
+            </Text>
+            {KIOSK_ADMIN_PIN !== undefined && (
+              <Input
+                style={StyleSheet.flatten([styles.pinInput, pinError && styles.pinInputError])}
+                placeholder="PIN"
+                secureTextEntry
+                keyboardType="number-pad"
+                value={kioskPin}
+                onChangeText={(t) => { setKioskPin(t); setPinError(false); }}
+                maxLength={8}
+                autoFocus
+              />
+            )}
+            {KIOSK_ADMIN_PIN !== undefined && pinError && <Text style={styles.pinError}>Incorrect PIN. Try again.</Text>}
             <View style={styles.pinActions}>
               <Button
                 title="Cancel"
@@ -755,11 +772,13 @@ export function CalculatorScreen({ navigation }: Props) {
                 onPress={() => { setShowKioskPin(false); setKioskPin(''); setPinError(false); }}
                 style={{ flex: 1 }}
               />
-              <Button
-                title="Unlock"
-                onPress={handleKioskPinSubmit}
-                style={{ flex: 1 }}
-              />
+              {KIOSK_ADMIN_PIN !== undefined && (
+                <Button
+                  title="Unlock"
+                  onPress={handleKioskPinSubmit}
+                  style={{ flex: 1 }}
+                />
+              )}
             </View>
           </Card>
         </View>

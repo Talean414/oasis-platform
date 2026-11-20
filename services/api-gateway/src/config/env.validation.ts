@@ -14,7 +14,6 @@ export const envSchema = z.object({
   EMPLOYEE_INTERNAL_API_KEY: z.string().min(16),
   INVENTORY_SERVICE_URL: z.string().url(),
   ORDER_SERVICE_URL: z.string().url(),
-  PRICING_SERVICE_URL: z.string().url(),
   REALTIME_SERVICE_URL: z.string().url(),
   NOTIFICATION_SERVICE_URL: z.string().url(),
 
