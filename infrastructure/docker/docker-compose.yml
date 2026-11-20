@@ -130,6 +130,10 @@ services:
       REALTIME_SERVICE_URL: http://realtime-service:3006
       REALTIME_INTERNAL_API_KEY: ${REALTIME_INTERNAL_API_KEY}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+    # Feature flags: read-only, so edits to config/features.json reach the
+    # running inventory-service within ~30s without an image rebuild.
+    volumes:
+      - ../../config:/app/config:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3003/api/health || exit 1"]
       interval: 15s

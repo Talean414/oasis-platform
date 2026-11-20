@@ -36,6 +36,7 @@ FROM base AS builder
 COPY --from=deps /app ./
 COPY packages/ ./packages/
 COPY tsconfig.base.json ./
+COPY config/ ./config/
 COPY services/inventory-service/ ./services/inventory-service/
 
 # Generate ALL Prisma clients (each package needs its own generate)
@@ -74,6 +75,9 @@ COPY --from=builder --chown=nestjs:nodejs /app/pnpm-workspace.yaml ./pnpm-worksp
 
 # Shared workspace packages
 COPY --from=builder --chown=nestjs:nodejs /app/packages ./packages
+
+# Feature flags (config/features.json), read at runtime
+COPY --from=builder --chown=nestjs:nodejs /app/config ./config
 
 # Full service directory (preserves pnpm workspace topology)
 COPY --from=builder --chown=nestjs:nodejs /app/services/inventory-service ./services/inventory-service

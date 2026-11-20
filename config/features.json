@@ -90,6 +90,13 @@
       "default": false,
       "description": "Phase 7: online storefront shopoasis.ke. Hidden for boutique launch."
     },
+    "sales.boutique_wholesale_free_pairing": {
+      "default": false,
+      "branches": {
+        "boutique": true
+      },
+      "description": "Owner decision 2026-11-19: boutique WHOLESALE orders take any size combination — the mirror pairing rule is fully disabled at boutique. Kisii/Oyugis unchanged. Enforced server-side in inventory-service; takes effect within ~30s (flag file is re-read)."
+    },
     "sales.wholesale_mode": {
       "default": false,
       "branches": {
