@@ -89,6 +89,17 @@ model Product {
   pairingLeniencyEnabled  Boolean      @default(false)
   leniencyScope           LeniencyScope @default(PER_MIRROR_PAIR)
 
+  // Company-issued model number (e.g. "TN 190") — product-level.
+  // SKU remains the internal per-variant fcode used for inventory tracking.
+  artNumber String? @unique
+  // Silhouette/design description (e.g. "Air Max", "Derby").
+  design    String?
+  // Comma-separated colourways (e.g. "Black/White, Red/White") — promoted to
+  // a proper model when the storefront lands.
+  colours   String?
+  // Comma-separated image URLs (first = primary). Promoted later too.
+  images    String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

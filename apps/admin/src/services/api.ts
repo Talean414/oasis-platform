@@ -163,13 +163,17 @@ export interface ProductSizeGroup {
 export interface Product {
   id: string;
   name: string;
-  description?: string;
+  description?: string | null;
   status: 'ACTIVE' | 'DISCONTINUED';
   category: string;
   sizeRunMin: number | null;
   sizeRunMax: number | null;
   pairingRuleApplies: boolean;
   pairingLeniencyEnabled: boolean;
+  artNumber?: string | null;
+  design?: string | null;
+  colours?: string | null;
+  images?: string | null;
   variants: ProductVariant[];
   sizeGroups: ProductSizeGroup[];
 }
@@ -424,6 +428,10 @@ export async function createProduct(payload: {
   retailPrice: number;
   sizeRunMin?: number;
   sizeRunMax?: number;
+  artNumber?: string;
+  design?: string;
+  colours?: string;
+  images?: string;
 }) {
   const { data } = await api.post('/products', payload);
   return data as Product;
@@ -433,11 +441,15 @@ export async function updateProduct(
   id: string,
   payload: {
     name?: string;
-    description?: string;
+    description?: string | null;
     sizeRunMin?: number;
     sizeRunMax?: number;
     pairingRuleApplies?: boolean;
     pairingLeniencyEnabled?: boolean;
+    artNumber?: string | null;
+    design?: string | null;
+    colours?: string | null;
+    images?: string | null;
   },
 ) {
   const { data } = await api.patch(`/products/${id}`, payload);

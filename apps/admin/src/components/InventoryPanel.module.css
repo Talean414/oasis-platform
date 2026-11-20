@@ -436,3 +436,4 @@
   .section { padding: 16px; }
   .rowActions { justify-content: flex-start; }
 }
+.artNumBadge { font-family: var(--font-mono); font-size: 10px; color: var(--accent-text); border: 1px solid var(--accent-border, rgba(255,255,255,0.2)); border-radius: 4px; padding: 1px 5px; margin-left: 6px; white-space: nowrap; }

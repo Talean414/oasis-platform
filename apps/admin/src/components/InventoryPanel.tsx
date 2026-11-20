@@ -74,6 +74,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [newProduct, setNewProduct] = useState({
     sku: '', name: '', description: '',
     wholesalePrice: '', retailPrice: '', sizeRunMin: '', sizeRunMax: '',
+    artNumber: '', design: '', colours: '', images: '',
   });
   const [editingProduct, setEditingProduct] = useState<ProductWithPrice | null>(null);
   // Price editing — per size group
@@ -282,9 +283,13 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
         retailPrice: parseFloat(newProduct.retailPrice),
         sizeRunMin: newProduct.sizeRunMin ? parseInt(newProduct.sizeRunMin, 10) : undefined,
         sizeRunMax: newProduct.sizeRunMax ? parseInt(newProduct.sizeRunMax, 10) : undefined,
+        artNumber: newProduct.artNumber.trim() || undefined,
+        design: newProduct.design.trim() || undefined,
+        colours: newProduct.colours.trim() || undefined,
+        images: newProduct.images.trim() || undefined,
       });
       setShowAddProduct(false);
-      setNewProduct({ sku: '', name: '', description: '', wholesalePrice: '', retailPrice: '', sizeRunMin: '', sizeRunMax: '' });
+      setNewProduct({ sku: '', name: '', description: '', wholesalePrice: '', retailPrice: '', sizeRunMin: '', sizeRunMax: '', artNumber: '', design: '', colours: '', images: '' });
       flash('Product created');
       loadProducts();
       loadGlobal();
@@ -301,7 +306,11 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     try {
       await updateProduct(editingProduct.id, {
         name: editingProduct.name,
-        description: editingProduct.description,
+        description: editingProduct.description ?? null,
+        artNumber: editingProduct.artNumber ?? null,
+        design: editingProduct.design ?? null,
+        colours: editingProduct.colours ?? null,
+        images: editingProduct.images ?? null,
       });
       setEditingProduct(null);
       flash('Product updated');
@@ -1409,9 +1418,36 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                   Cancel
                 </button>
               </div>
+              <div className={styles.inlineRow2} style={{ marginTop: 8 }}>
+                <input
+                  className={styles.inlineInput}
+                  placeholder="Art number e.g. TN 190 (optional)"
+                  value={newProduct.artNumber}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, artNumber: e.target.value }))}
+                />
+                <input
+                  className={styles.inlineInput}
+                  placeholder="Design e.g. TN Requin (optional)"
+                  value={newProduct.design}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, design: e.target.value }))}
+                />
+                <input
+                  className={styles.inlineInput}
+                  placeholder="Colours, comma-separated e.g. Black/White, Red"
+                  value={newProduct.colours}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, colours: e.target.value }))}
+                />
+                <input
+                  className={styles.inlineInput}
+                  placeholder="Image URLs, comma-separated (optional)"
+                  value={newProduct.images}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, images: e.target.value }))}
+                />
+              </div>
               <p className={styles.inlineHint}>
                 Providing a size run generates variants automatically (e.g. 36–45 → 10 sizes).
                 Leave blank to create the product with no sizes — add a size group afterwards to make it sellable.
+                Art number is the company-issued product-level number; SKU stays the internal per-variant fcode.
               </p>
             </div>
           )}
@@ -1446,12 +1482,15 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                               autoFocus
                             />
                           ) : (
-                            <button
-                              className={styles.expandBtn}
-                              onClick={() => setExpandedProduct(expandedProduct === product.id ? null : product.id)}
-                            >
-                              {expandedProduct === product.id ? '▾' : '▸'} {product.name}
-                            </button>
+                            <>
+                              <button
+                                className={styles.expandBtn}
+                                onClick={() => setExpandedProduct(expandedProduct === product.id ? null : product.id)}
+                              >
+                                {expandedProduct === product.id ? '▾' : '▸'} {product.name}
+                              </button>
+                              {product.artNumber && <span className={styles.artNumBadge}>{product.artNumber}</span>}
+                            </>
                           )}
                         </td>
 
@@ -1513,6 +1552,56 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                           </div>
                         </td>
                       </tr>
+
+                      {/* Edit product details — art number / design / colours / images */}
+                      {editingProduct?.id === product.id && (
+                        <tr className={styles.inlineRow}>
+                          <td colSpan={5}>
+                            <div className={styles.inlinePanel}>
+                              <p className={styles.inlinePanelTitle}>Product details — {editingProduct.name}</p>
+                              <div className={styles.inlineRow2}>
+                                <input
+                                  className={styles.inlineInput}
+                                  placeholder="Art number e.g. TN 190"
+                                  value={editingProduct.artNumber ?? ''}
+                                  onChange={(e) => setEditingProduct((p) => p ? { ...p, artNumber: e.target.value } : p)}
+                                />
+                                <input
+                                  className={styles.inlineInput}
+                                  placeholder="Design e.g. TN Requin"
+                                  value={editingProduct.design ?? ''}
+                                  onChange={(e) => setEditingProduct((p) => p ? { ...p, design: e.target.value } : p)}
+                                />
+                                <input
+                                  className={styles.inlineInput}
+                                  placeholder="Colours, comma-separated"
+                                  value={editingProduct.colours ?? ''}
+                                  onChange={(e) => setEditingProduct((p) => p ? { ...p, colours: e.target.value } : p)}
+                                />
+                                <input
+                                  className={styles.inlineInput}
+                                  placeholder="Image URLs, comma-separated (first = primary)"
+                                  value={editingProduct.images ?? ''}
+                                  onChange={(e) => setEditingProduct((p) => p ? { ...p, images: e.target.value } : p)}
+                                />
+                                <textarea
+                                  className={styles.inlineInput}
+                                  placeholder="Description"
+                                  value={editingProduct.description ?? ''}
+                                  onChange={(e) => setEditingProduct((p) => p ? { ...p, description: e.target.value } : p)}
+                                  rows={2}
+                                  style={{ flexBasis: '100%' }}
+                                />
+                              </div>
+                              <p className={styles.inlineHint}>
+                                Art number is company-issued and product-level (unique). SKU stays the internal per-variant fcode.
+                                Colours/images are comma-separated for now — they promote to their own tables with the storefront.
+                                Save with the Save button above.
+                              </p>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
 
                       {/* Expanded variant list */}
                       {expandedProduct === product.id && (

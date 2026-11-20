@@ -57,6 +57,10 @@ export class ProductsController {
       sizeRunMax?: number;
       pairingRuleApplies?: boolean;
       pairingLeniencyEnabled?: boolean;
+      artNumber?: string | null;
+      design?: string | null;
+      colours?: string | null;
+      images?: string | null;
     },
   ) {
     return this.productsService.updateProduct(id, dto);
