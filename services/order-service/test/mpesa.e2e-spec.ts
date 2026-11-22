@@ -1,7 +1,7 @@
-// Real-Postgres tests for the M-Pesa STK push flow (Step 4, D9).
+// Real-Postgres tests for the M-Pesa STK push flow via KCB Buni (Step 4, D9).
 //
 // Requires ORDER_TEST_DATABASE_URL pointing at a database whose name contains
-// "test". Daraja itself is never called — MpesaClientService is mocked, the
+// "test". Buni itself is never called — KcbMpesaClientService is mocked, the
 // HTTP boundary is the client's job.
 
 import { ConfigService } from '@nestjs/config';
@@ -46,8 +46,8 @@ describe('M-Pesa STK push (real Postgres)', () => {
   let mpesa: MpesaPaymentsService;
   let mpesaClient: {
     isConfigured: jest.Mock;
+    callbackMode: jest.Mock;
     stkPush: jest.Mock;
-    queryStkPush: jest.Mock;
   };
 
   beforeAll(async () => {
@@ -69,16 +69,12 @@ describe('M-Pesa STK push (real Postgres)', () => {
 
     mpesaClient = {
       isConfigured: jest.fn().mockReturnValue({ configured: true, missing: [] }),
+      callbackMode: jest.fn().mockReturnValue('tolerant'),
       stkPush: jest.fn().mockResolvedValue({
         merchantRequestId: 'merchant-1',
         checkoutRequestId: 'ws_CO_TEST_1',
-        responseCode: '0',
+        invoiceNumber: '1234567-OAS-1A2B3C4D',
         customerMessage: 'Success. Request accepted for processing',
-      }),
-      queryStkPush: jest.fn().mockResolvedValue({
-        responseCode: '0',
-        resultCode: '0',
-        resultDesc: 'The service request is processed successfully.',
       }),
     };
     mpesa = new MpesaPaymentsService(logger as any, prisma, mpesaClient as any, orders);
@@ -94,16 +90,12 @@ describe('M-Pesa STK push (real Postgres)', () => {
     );
     jest.clearAllMocks();
     mpesaClient.isConfigured.mockReturnValue({ configured: true, missing: [] });
+    mpesaClient.callbackMode.mockReturnValue('tolerant');
     mpesaClient.stkPush.mockResolvedValue({
       merchantRequestId: 'merchant-1',
       checkoutRequestId: 'ws_CO_TEST_1',
-      responseCode: '0',
+      invoiceNumber: '1234567-OAS-1A2B3C4D',
       customerMessage: 'Success. Request accepted for processing',
-    });
-    mpesaClient.queryStkPush.mockResolvedValue({
-      responseCode: '0',
-      resultCode: '0',
-      resultDesc: 'The service request is processed successfully.',
     });
   });
 
@@ -140,7 +132,11 @@ describe('M-Pesa STK push (real Postgres)', () => {
       expect(res.amountKes).toBe(1500);
       expect(res.checkoutRequestId).toBe('ws_CO_TEST_1');
       expect(mpesaClient.stkPush).toHaveBeenCalledWith(
-        expect.objectContaining({ phone: '254712345678', amountKes: 1500 }),
+        expect.objectContaining({
+          phoneNumber: '254712345678',
+          amountKes: 1500,
+          orderReference: expect.stringMatching(/^OAS-[0-9A-F]{8}$/),
+        }),
       );
       const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
       expect(after.mpesaStkStatus).toBe('PENDING');
@@ -267,13 +263,8 @@ describe('M-Pesa STK push (real Postgres)', () => {
       expect(Number(payment.changeGiven.toString())).toBe(0);
     });
 
-    it('marks the prompt CANCELLED on a verified 1032 and records no payment', async () => {
+    it('marks the prompt CANCELLED on a 1032 and records no payment', async () => {
       const order = await pendingOrder('1500.00');
-      mpesaClient.queryStkPush.mockResolvedValue({
-        responseCode: '0',
-        resultCode: '1032',
-        resultDesc: 'Request cancelled by user',
-      });
       const body = JSON.parse(JSON.stringify(CALLBACK_SUCCESS));
       body.Body.stkCallback.ResultCode = 1032;
       body.Body.stkCallback.ResultDesc = 'Request cancelled by user';
@@ -287,28 +278,52 @@ describe('M-Pesa STK push (real Postgres)', () => {
       expect(await prisma.orderPayment.count({ where: { orderId: order.id } })).toBe(0);
     });
 
-    it('changes nothing when Daraja cannot be queried to verify', async () => {
+    it('STRICT mode never records from an unverified callback — sale stays PENDING', async () => {
       const order = await pendingOrder('1500.00');
-      mpesaClient.queryStkPush.mockRejectedValue(new Error('Daraja unreachable'));
+      mpesaClient.callbackMode.mockReturnValue('strict');
       const res = await mpesa.handleStkCallback(CALLBACK_SUCCESS);
-      expect(res).toEqual({ acknowledged: true, recorded: false, reason: 'verification_unavailable' });
+      expect(res).toEqual({ acknowledged: true, recorded: false, reason: 'verification_required' });
       const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
       expect(after.mpesaStkStatus).toBe('PENDING');
+      expect(after.mpesaStkResultDesc).toMatch(/^UNVERIFIED:/);
       expect(await prisma.orderPayment.count({ where: { orderId: order.id } })).toBe(0);
     });
 
-    it('ignores a forged callback when Daraja says the request never succeeded', async () => {
+    it('STRICT mode still records nothing for a forged callback that claims success', async () => {
       const order = await pendingOrder('1500.00');
-      mpesaClient.queryStkPush.mockResolvedValue({
-        responseCode: '0',
-        resultCode: '1037',
-        resultDesc: 'DS timeout user unable to respond',
-      });
-      const res = await mpesa.handleStkCallback(CALLBACK_SUCCESS);
+      mpesaClient.callbackMode.mockReturnValue('strict');
+      const body = JSON.parse(JSON.stringify(CALLBACK_SUCCESS));
+      body.Body.stkCallback.CheckoutRequestID = 'ws_CO_TEST_1'; // same checkout id
+      const res = await mpesa.handleStkCallback(body);
       expect(res.recorded).toBe(false);
+      expect(await prisma.orderPayment.count({ where: { orderId: order.id, method: 'MPESA' } })).toBe(0);
+    });
+
+    it('tolerant mode records a 1037 failure as FAILED with no payment', async () => {
+      const order = await pendingOrder('1500.00');
+      const body = JSON.parse(JSON.stringify(CALLBACK_SUCCESS));
+      body.Body.stkCallback.ResultCode = 1037;
+      body.Body.stkCallback.ResultDesc = 'DS timeout user unable to respond';
+      delete body.Body.stkCallback.CallbackMetadata;
+      const res = await mpesa.handleStkCallback(body);
+      expect(res.recorded).toBe(false);
+      expect(res.reason).toBe('not_completed');
       const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
       expect(after.mpesaStkStatus).toBe('FAILED');
       expect(await prisma.orderPayment.count({ where: { orderId: order.id } })).toBe(0);
+    });
+
+    it('acks the IPN without moving money', async () => {
+      const res = await mpesa.handleIpn({
+        transactionReference: 'ABC123XYZ',
+        transactionAmount: '1500.00',
+        customerReference: '1234567-OAS-1A2B3C4D',
+        customerName: 'Jane Doe',
+        customerMobileNumber: '254712345678',
+        timestamp: '20261122090530',
+      });
+      expect(res).toEqual({ transactionID: 'ABC123XYZ', statusCode: 0, statusMessage: 'Notification received' });
+      expect(await prisma.orderPayment.count()).toBe(0);
     });
 
     it('acks malformed callbacks without touching the order', async () => {

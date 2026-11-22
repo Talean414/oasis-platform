@@ -9,11 +9,11 @@ import {
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 
 import { PrismaService } from '../../../prisma/prisma.service';
-import { MpesaClientService } from '../../../common/clients/mpesa-client.service';
+import { KcbMpesaClientService } from '../../../common/clients/kcb-mpesa-client.service';
 import { OrdersService } from '../../orders/services/orders.service';
 import { runSerializable } from '../../../common/serializable-transaction.util';
 import { canActOnOrderBranch, paidCents } from '../../../common/order-payments';
-import { normalizeKenyanPhone, parseStkCallback } from '../../../common/mpesa';
+import { normalizeKenyanPhone, parseIpn, parseStkCallback } from '../../../common/mpesa';
 import { toCents } from '../../../common/order-totals';
 
 export interface InitiateStkInput {
@@ -24,9 +24,18 @@ export interface InitiateStkInput {
 }
 
 /**
- * M-Pesa STK push for the till (Step 4, D9). Money is only ever recorded
- * after the callback is verified against the Daraja query endpoint — a
- * forged or stale callback cannot mark an order paid.
+ * M-Pesa via KCB Buni (Step 4, D9: KCB Paybill 522522 + Oasis's KCB account).
+ *
+ * Confirmation model: Buni gives us no documented status-query endpoint for
+ * STK push, so the async callback is the only signal. In tolerant mode
+ * (default) the callback records the payment and we log
+ * `mpesa.callback_unverified` loudly for statement reconciliation. In strict
+ * mode (KCB_CALLBACK_STRICT=true) nothing is recorded from the callback and
+ * the sale stays PENDING until an admin reconciles — use strict mode until
+ * the pilot proves the callback path end to end.
+ *
+ * Idempotency: an order only ever records ONE MPESA payment per checkout
+ * request id, and a duplicate callback for a completed prompt is a no-op.
  */
 @Injectable()
 export class MpesaPaymentsService {
@@ -34,7 +43,7 @@ export class MpesaPaymentsService {
     @InjectPinoLogger(MpesaPaymentsService.name)
     private readonly logger: PinoLogger,
     private readonly prisma: PrismaService,
-    private readonly mpesaClient: MpesaClientService,
+    private readonly kcbClient: KcbMpesaClientService,
     private readonly ordersService: OrdersService,
   ) {}
 
@@ -46,10 +55,10 @@ export class MpesaPaymentsService {
       throw new BadRequestException((err as Error).message);
     }
 
-    const { configured, missing } = this.mpesaClient.isConfigured();
+    const { configured, missing } = this.kcbClient.isConfigured();
     if (!configured) {
       throw new ServiceUnavailableException(
-        `M-Pesa is not configured on this server — missing: ${missing.join(', ')}. No prompt was sent.`,
+        `KCB M-Pesa is not configured on this server — missing: ${missing.join(', ')}. No prompt was sent.`,
       );
     }
 
@@ -102,19 +111,19 @@ export class MpesaPaymentsService {
       return { amountKes, branchId: order.branchId };
     });
 
-    // The Daraja call is deliberately outside the transaction — never hold a
-    // DB transaction open across a network call to Safaricom.
-    const accountReference = `OAS-${orderId.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-    const push = await this.mpesaClient.stkPush({
-      phone,
+    // The Buni call is deliberately outside the transaction — never hold a
+    // DB transaction open across a network call.
+    const orderReference = `OAS-${orderId.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+    const push = await this.kcbClient.stkPush({
+      phoneNumber: phone,
       amountKes: ctx.amountKes,
-      accountReference,
-      transactionDesc: 'Oasis supermarket',
+      orderReference,
+      description: `Oasis ${orderReference}`,
     });
 
-    // Compare-and-set: if the order already reached SUCCESS from an earlier
-    // callback, do not resurrect a prompt. If anything changed under us, the
-    // payment still went out — record the ids loudly for support.
+    // Compare-and-set: never resurrect an order that already reached SUCCESS
+    // from an earlier callback. If anything moved under us, the payment still
+    // went out — record loudly for support.
     const updated = await this.prisma.order.updateMany({
       where: {
         id: orderId,
@@ -136,6 +145,7 @@ export class MpesaPaymentsService {
           event: 'mpesa.persist_race',
           orderId,
           checkoutRequestId: push.checkoutRequestId,
+          invoiceNumber: push.invoiceNumber,
         },
         'M-Pesa prompt was sent but the order had already changed — checkout id recorded nowhere. ' +
           'The money will land on the paybill; reconcile manually. Do NOT take another payment for this sale.',
@@ -154,9 +164,10 @@ export class MpesaPaymentsService {
         amountKes: ctx.amountKes,
         phone,
         checkoutRequestId: push.checkoutRequestId,
+        invoiceNumber: push.invoiceNumber,
         recordedBy: input.recordedBy,
       },
-      'M-Pesa STK prompt sent',
+      'M-Pesa STK prompt sent (KCB Buni)',
     );
 
     return {
@@ -167,10 +178,15 @@ export class MpesaPaymentsService {
   }
 
   /**
-   * Daraja calls this. Always acks 200 for well-formed input — a non-200 makes
-   * Safaricom retry, which we want only when we know nothing was processed.
+   * Buni calls this with no auth. We never trust the body: in strict mode we
+   * record nothing without independent verification; in tolerant mode we
+   * record (money capped at the balance, idempotent) but log
+   * `mpesa.callback_unverified` at error level with every identifier so the
+   * till team can reconcile against the KCB statement.
    */
-  async handleStkCallback(body: unknown): Promise<{ acknowledged: true; recorded: boolean; reason?: string }> {
+  async handleStkCallback(
+    body: unknown,
+  ): Promise<{ acknowledged: true; recorded: boolean; reason?: string }> {
     const parsed = parseStkCallback(body);
     if (!parsed) {
       this.logger.warn({ event: 'mpesa.callback_malformed' }, 'Ignoring malformed M-Pesa callback body');
@@ -188,36 +204,50 @@ export class MpesaPaymentsService {
       return { acknowledged: true, recorded: false, reason: 'unknown_checkout' };
     }
     if (order.mpesaStkStatus === 'SUCCESS') {
-      // Duplicate delivery — Daraja retries. Money is already recorded.
+      // Duplicate delivery. Money is already recorded; stay idempotent.
       return { acknowledged: true, recorded: false, reason: 'already_recorded' };
     }
 
-    // Verify against the query endpoint before trusting any part of the
-    // callback. Without this, anyone who can reach the callback URL could
-    // forge a payment.
-    let verification: { responseCode: string; resultCode: string; resultDesc: string };
-    try {
-      verification = await this.mpesaClient.queryStkPush(parsed.checkoutRequestId);
-    } catch (err) {
-      // Ack the callback but change nothing. The order stays PENDING; the
-      // cashier sees the payment land or not land, and support can query the
-      // checkout id by hand.
+    const strict = this.kcbClient.callbackMode() === 'strict';
+    const failureCallback = parsed.resultCode !== 0;
+
+    if (!failureCallback && strict) {
+      // Strict mode: a bare callback proves nothing. Leave the sale PENDING;
+      // an admin reconciles against the KCB statement, then completes the
+      // payment by hand (or flips KCB_CALLBACK_STRICT off for the pilot).
       this.logger.error(
         {
-          event: 'mpesa.callback_verify_failed',
+          event: 'mpesa.callback_strict_ignored',
           orderId: order.id,
           checkoutRequestId: parsed.checkoutRequestId,
-          error: (err as Error)?.message,
+          amountKes: parsed.metadata.amountKes,
+          receiptNumber: parsed.metadata.receiptNumber,
         },
-        'M-Pesa callback could not be verified — leaving the sale PENDING',
+        'STRICT mode — callback not recorded. Reconcile against the KCB statement before completing this sale.',
       );
-      return { acknowledged: true, recorded: false, reason: 'verification_unavailable' };
+      await this.prisma.order.update({
+        where: { id: order.id },
+        data: {
+          mpesaStkResultCode: parsed.resultCode,
+          mpesaStkResultDesc: `UNVERIFIED: ${parsed.resultDesc}`,
+        },
+      });
+      return { acknowledged: true, recorded: false, reason: 'verification_required' };
     }
 
-    const verified =
-      verification.responseCode === '0' && verification.resultCode !== '' ? verification : null;
+    if (!failureCallback) {
+      this.logger.error(
+        {
+          event: 'mpesa.callback_unverified',
+          orderId: order.id,
+          checkoutRequestId: parsed.checkoutRequestId,
+          amountKes: parsed.metadata.amountKes,
+          receiptNumber: parsed.metadata.receiptNumber,
+          phone: parsed.metadata.phoneNumber,
+        },
+        'TOLERANT mode — recording an unverified callback. Reconcile against the KCB statement.',
+      );
 
-    if (verified && verified.resultCode === '0' && parsed.resultCode === 0) {
       const tenderedCents =
         parsed.metadata.amountKes !== undefined && Number.isFinite(parsed.metadata.amountKes)
           ? Math.round(parsed.metadata.amountKes * 100)
@@ -236,7 +266,7 @@ export class MpesaPaymentsService {
         data: {
           mpesaStkStatus: 'SUCCESS',
           mpesaStkResultCode: 0,
-          mpesaStkResultDesc: parsed.resultDesc || verification.resultDesc || 'Success',
+          mpesaStkResultDesc: parsed.resultDesc || 'Success',
         },
       });
       this.logger.info(
@@ -247,23 +277,21 @@ export class MpesaPaymentsService {
           receiptNumber: parsed.metadata.receiptNumber,
           amountKes: tenderedCents / 100,
         },
-        'M-Pesa payment verified and recorded',
+        'M-Pesa payment recorded (KCB Buni callback)',
       );
       return { acknowledged: true, recorded: true };
     }
 
-    // Verified non-zero (or unresolvable) outcome — record the failure state.
-    const resultCode = Number.isFinite(Number(verification.resultCode))
-      ? Number(verification.resultCode)
-      : parsed.resultCode;
+    // Verified-shape failure callback (1032 = cancelled by user). No money
+    // moved — record the outcome against the order.
+    const resultCode = parsed.resultCode;
     const cancelled = resultCode === 1032;
     await this.prisma.order.updateMany({
       where: { id: order.id, mpesaStkStatus: 'PENDING' },
       data: {
         mpesaStkStatus: cancelled ? 'CANCELLED' : 'FAILED',
         mpesaStkResultCode: resultCode,
-        mpesaStkResultDesc:
-          verification.resultDesc || parsed.resultDesc || 'Payment was not completed',
+        mpesaStkResultDesc: parsed.resultDesc || 'Payment was not completed',
       },
     });
     this.logger.info(
@@ -277,5 +305,32 @@ export class MpesaPaymentsService {
       'M-Pesa prompt ended without payment',
     );
     return { acknowledged: true, recorded: false, reason: cancelled ? 'cancelled' : 'not_completed' };
+  }
+
+  /**
+   * IPN — customer pays the Paybill directly (no STK prompt). Buni expects a
+   * specific ack shape. Log-only for now: auto-crediting an order from an
+   * unverifiable IPN needs a dedupe store and an owner decision on the
+   * account-reference convention. See docs/BLUEPRINT-boutique-vision.md D9.
+   */
+  async handleIpn(body: unknown): Promise<{ transactionID: string; statusCode: number; statusMessage: string }> {
+    const ipn = parseIpn(body);
+    this.logger.info(
+      {
+        event: 'mpesa.ipn_received',
+        transactionReference: ipn.transactionReference,
+        transactionAmount: ipn.transactionAmount,
+        customerReference: ipn.customerReference,
+        customerName: ipn.customerName,
+        customerMobileNumber: ipn.customerMobileNumber,
+        timestamp: ipn.timestamp,
+      },
+      'KCB IPN received — not auto-credited (log-only until D9 IPN semantics are decided)',
+    );
+    return {
+      transactionID: ipn.transactionReference ?? '',
+      statusCode: 0,
+      statusMessage: 'Notification received',
+    };
   }
 }

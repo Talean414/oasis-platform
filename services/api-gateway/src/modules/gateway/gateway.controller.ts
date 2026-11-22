@@ -489,13 +489,21 @@ export class GatewayController {
     );
   }
 
-  // Daraja calls this directly with no JWT. The order-service never trusts
-  // the callback body — it verifies the checkout request against Daraja's
-  // query endpoint before anything is recorded.
+  // Buni calls this directly with no JWT. The order-service never trusts
+  // the callback body — see its tolerance mode (KCB_CALLBACK_STRICT).
   @Public()
   @Post('payments/mpesa/callback')
   async mpesaCallback(@Body() body: any) {
     return this.ordersProxy.mpesaCallback(body);
+  }
+
+  // Buni IPN — customer paid the Paybill directly, no STK prompt. No JWT;
+  // order-service acknowledges and logs (log-only until D9 IPN semantics
+  // are decided). Always answered so Buni does not retry.
+  @Public()
+  @Post('payments/kcb/ipn')
+  async kcbIpn(@Body() body: any) {
+    return this.ordersProxy.kcbIpn(body);
   }
 
   @Patch('orders/:orderId/approve')

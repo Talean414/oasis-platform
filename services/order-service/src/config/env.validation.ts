@@ -12,15 +12,21 @@ export const envSchema = z.object({
 
   REALTIME_INTERNAL_API_KEY: z.string().min(16),
 
-  // M-Pesa Daraja (Step 4, D9). ALL optional — the service starts fine
-  // without them; the STK route refuses with a clear error until they are
-  // set. MpesaClientService reads these directly, never trusts defaults.
-  MPESA_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
-  MPESA_CONSUMER_KEY: z.string().optional(),
-  MPESA_CONSUMER_SECRET: z.string().optional(),
-  MPESA_SHORTCODE: z.string().optional(),
-  MPESA_PASSKEY: z.string().optional(),
-  MPESA_CALLBACK_URL: z.string().optional(),
+  // KCB Buni (Step 4, D9). ALL optional — the service starts fine without
+  // them; the STK route refuses with a clear error until they are set.
+  // KCB M-Pesa: shared Paybill 522522 + the Oasis KCB account as the routing
+  // reference. Sandbox default is the UAT base URL.
+  KCB_BASE_URL: z.string().url().default('https://uat.buni.kcbgroup.com'),
+  KCB_CONSUMER_KEY: z.string().optional(),
+  KCB_CONSUMER_SECRET: z.string().optional(),
+  KCB_SHARED_SHORTCODE: z.enum(['true', 'false']).default('true'),
+  KCB_PAYBILL_SHORTCODE: z.string().default('522522'),
+  KCB_ACCOUNT_NUMBER: z.string().optional(),
+  KCB_ORG_PASSKEY: z.string().optional(),
+  APP_BASE_URL: z.string().optional(),
+  // 'true': never record from an unverified callback (sale stays PENDING
+  // until an admin reconciles). Default tolerant — see BLUEPRINT D9.
+  KCB_CALLBACK_STRICT: z.enum(['true', 'false']).default('false'),
 
   // Observability
   LOG_LEVEL: z

@@ -1,10 +1,8 @@
 import {
-  buildStkPushPayload,
-  buildStkQueryPayload,
-  darajaTimestamp,
+  buildKcbStkPushPayload,
   normalizeKenyanPhone,
+  parseIpn,
   parseStkCallback,
-  stkPassword,
 } from './mpesa';
 
 describe('normalizeKenyanPhone', () => {
@@ -29,54 +27,51 @@ describe('normalizeKenyanPhone', () => {
   );
 });
 
-describe('darajaTimestamp', () => {
-  it('formats as yyyyMMddHHmmss', () => {
-    expect(darajaTimestamp(new Date(2026, 10, 22, 9, 5, 3))).toBe('20261122090503');
-  });
-});
+describe('buildKcbStkPushPayload', () => {
+  const base = {
+    phoneNumber: '0712 345 678',
+    amountKes: 1500,
+    accountReference: 'OAS-1A2B3C4D',
+    description: 'Oasis OAS-1A2B3C4D',
+    accountNumber: '1234567',
+    paybillShortcode: '522522',
+    appBaseUrl: 'https://api.shopoasis.ke',
+  };
 
-describe('stkPassword', () => {
-  it('is base64(shortcode + passkey + timestamp)', () => {
-    expect(stkPassword('174379', 'passkey', '20261122090503')).toBe(
-      Buffer.from('174379passkey20261122090503').toString('base64'),
-    );
+  it('routes a shared Paybill by the KCB account number (≤20 chars)', () => {
+    const payload = buildKcbStkPushPayload({ ...base, sharedShortCode: true });
+    expect(payload.invoiceNumber).toBe('1234567-OAS-1A2B3C4D');
+    expect(payload.invoiceNumber.length).toBeLessThanOrEqual(20);
+    expect(payload.sharedShortCode).toBe(true);
+    expect(payload.orgShortCode).toBe('522522');
+    expect(payload.orgPassKey).toBe('');
+    expect(payload.phoneNumber).toBe('254712345678');
+    expect(payload.amount).toBe('1500');
+    expect(payload.callbackUrl).toBe('https://api.shopoasis.ke/api/payments/mpesa/callback');
   });
-});
 
-describe('buildStkPushPayload', () => {
-  it('targets the Paybill with CustomerPayBillOnline and whole KES', () => {
-    const payload = buildStkPushPayload({
-      shortcode: '174379',
-      passkey: 'passkey',
-      phone: '254712345678',
-      amountKes: 1500,
-      callbackUrl: 'https://shop.example.com/api/payments/mpesa/callback',
-      accountReference: 'OAS-1234ABCD',
-      transactionDesc: 'Oasis supermarket',
-      now: new Date(2026, 10, 22, 9, 5, 3),
+  it('uses the bare order reference when the shortcode is not shared', () => {
+    const payload = buildKcbStkPushPayload({
+      ...base,
+      sharedShortCode: false,
+      orgPassKey: 'passkey123',
     });
-    expect(payload.TransactionType).toBe('CustomerPayBillOnline');
-    expect(payload.Amount).toBe(1500);
-    expect(payload.PartyA).toBe('254712345678');
-    expect(payload.PartyB).toBe('174379');
-    expect(payload.PhoneNumber).toBe('254712345678');
-    expect(payload.BusinessShortCode).toBe('174379');
-    expect(payload.Timestamp).toBe('20261122090503');
-    expect(payload.Password).toBe(Buffer.from('174379passkey20261122090503').toString('base64'));
-    expect(payload.AccountReference).toBe('OAS-1234ABCD');
+    expect(payload.invoiceNumber).toBe('OAS-1A2B3C4D');
+    expect(payload.orgPassKey).toBe('passkey123');
   });
-});
 
-describe('buildStkQueryPayload', () => {
-  it('queries by checkout request id', () => {
-    const payload = buildStkQueryPayload({
-      shortcode: '174379',
-      passkey: 'passkey',
-      checkoutRequestId: 'ws_CO_123',
-      now: new Date(2026, 10, 22, 9, 5, 3),
+  it('rounds up fractional amounts to whole KES', () => {
+    const payload = buildKcbStkPushPayload({ ...base, amountKes: 1500.3, sharedShortCode: true });
+    expect(payload.amount).toBe('1501');
+  });
+
+  it('strips a trailing slash from APP_BASE_URL', () => {
+    const payload = buildKcbStkPushPayload({
+      ...base,
+      sharedShortCode: true,
+      appBaseUrl: 'https://api.shopoasis.ke/',
     });
-    expect(payload.CheckoutRequestID).toBe('ws_CO_123');
-    expect(payload.BusinessShortCode).toBe('174379');
+    expect(payload.callbackUrl).toBe('https://api.shopoasis.ke/api/payments/mpesa/callback');
   });
 });
 
@@ -134,4 +129,28 @@ describe('parseStkCallback', () => {
       expect(parseStkCallback(body)).toBeNull();
     },
   );
+});
+
+describe('parseIpn', () => {
+  it('parses a Buni IPN body', () => {
+    const ipn = parseIpn({
+      transactionReference: 'ABC123XYZ',
+      requestId: 'req-1',
+      transactionAmount: '1500.00',
+      customerReference: '1234567-OAS-1A2B3C4D',
+      customerName: 'Jane Doe',
+      customerMobileNumber: 254712345678,
+      timestamp: '20261122090530',
+    });
+    expect(ipn.transactionReference).toBe('ABC123XYZ');
+    expect(ipn.transactionAmount).toBe(1500);
+    expect(ipn.customerReference).toBe('1234567-OAS-1A2B3C4D');
+    expect(ipn.customerMobileNumber).toBe('254712345678');
+  });
+
+  it('tolerates garbage without throwing', () => {
+    const ipn = parseIpn(undefined);
+    expect(ipn.transactionReference).toBeNull();
+    expect(ipn.transactionAmount).toBeNull();
+  });
 });

@@ -1,6 +1,7 @@
-// M-Pesa Daraja STK push — pure helpers (Step 4, D9 2026-11-20: Paybill).
-// Everything network-free lives here so it can be unit-tested without
-// Safaricom in the loop.
+// M-Pesa via KCB Buni — pure helpers (Step 4, D9 2026-11-22: KCB Paybill,
+// shared shortcode 522522 + Oasis's KCB account as the routing reference).
+// Everything network-free lives here so it can be unit-tested without KCB in
+// the loop.
 
 /** Normalise a Kenyan MSISDN to the 2547XXXXXXXX / 2541XXXXXXXX form. */
 export function normalizeKenyanPhone(raw: string): string {
@@ -15,81 +16,55 @@ export function normalizeKenyanPhone(raw: string): string {
   return s;
 }
 
-/** Daraja timestamp format: yyyyMMddHHmmss. */
-export function darajaTimestamp(now: Date = new Date()): string {
-  const pad = (n: number, width = 2) => String(n).padStart(width, '0');
-  return (
-    String(now.getFullYear()) +
-    pad(now.getMonth() + 1) +
-    pad(now.getDate()) +
-    pad(now.getHours()) +
-    pad(now.getMinutes()) +
-    pad(now.getSeconds())
-  );
-}
-
-/** base64(shortcode + passkey + timestamp) — required by STK push and the query endpoint. */
-export function stkPassword(shortcode: string, passkey: string, timestamp: string): string {
-  return Buffer.from(`${shortcode}${passkey}${timestamp}`).toString('base64');
-}
-
-export interface StkPushRequest {
-  BusinessShortCode: string;
-  Password: string;
-  Timestamp: string;
-  TransactionType: 'CustomerPayBillOnline';
-  /** Whole KES. */
-  Amount: number;
-  PartyA: string;
-  PartyB: string;
-  PhoneNumber: string;
-  CallBackURL: string;
-  AccountReference: string;
-  TransactionDesc: string;
-}
-
-export function buildStkPushPayload(input: {
-  shortcode: string;
-  passkey: string;
-  phone: string;
-  amountKes: number;
+export interface KcbStkPushRequest {
+  /** 2547XXXXXXXX / 2541XXXXXXXX. */
+  phoneNumber: string;
+  /** Whole KES, as a string. */
+  amount: string;
+  /** Shared Paybill: "<KCB account>-<orderReference>" (≤20 chars). Own shortcode: the order reference. */
+  invoiceNumber: string;
+  sharedShortCode: boolean;
+  orgShortCode: string;
+  orgPassKey: string;
   callbackUrl: string;
+  transactionDescription: string;
+}
+
+/**
+ * Builds the Buni STK push body. With the shared Paybill (522522), funds are
+ * routed by the KCB account number, so the invoiceNumber is
+ * "<account>-<reference>" — M-Pesa caps it at 20 chars, which is why the
+ * order reference is OAS-<8 hex>.
+ */
+export function buildKcbStkPushPayload(input: {
+  phoneNumber: string;
+  amountKes: number;
   accountReference: string;
-  transactionDesc: string;
-  now?: Date;
-}): StkPushRequest {
-  const timestamp = darajaTimestamp(input.now ?? new Date());
+  description: string;
+  accountNumber: string;
+  sharedShortCode: boolean;
+  paybillShortcode: string;
+  orgPassKey?: string;
+  appBaseUrl: string;
+}): KcbStkPushRequest {
+  const reference = input.accountReference; // OAS-XXXXXXXX (12 chars)
+  const invoiceNumber = input.sharedShortCode
+    ? `${input.accountNumber}-${reference}`.slice(0, 20)
+    : reference.slice(0, 20);
   return {
-    BusinessShortCode: input.shortcode,
-    Password: stkPassword(input.shortcode, input.passkey, timestamp),
-    Timestamp: timestamp,
-    TransactionType: 'CustomerPayBillOnline',
-    Amount: input.amountKes,
-    PartyA: input.phone,
-    PartyB: input.shortcode,
-    PhoneNumber: input.phone,
-    CallBackURL: input.callbackUrl,
-    AccountReference: input.accountReference,
-    TransactionDesc: input.transactionDesc,
+    phoneNumber: normalizeKenyanPhone(input.phoneNumber),
+    amount: String(Math.ceil(input.amountKes)),
+    invoiceNumber,
+    sharedShortCode: input.sharedShortCode,
+    orgShortCode: input.paybillShortcode,
+    // Shared shortcode: no org passkey — funds route by account number.
+    orgPassKey: input.sharedShortCode ? '' : input.orgPassKey ?? '',
+    callbackUrl: `${input.appBaseUrl.replace(/\/+$/, '')}/api/payments/mpesa/callback`,
+    transactionDescription: input.description,
   };
 }
 
-export function buildStkQueryPayload(input: {
-  shortcode: string;
-  passkey: string;
-  checkoutRequestId: string;
-  now?: Date;
-}) {
-  const timestamp = darajaTimestamp(input.now ?? new Date());
-  return {
-    BusinessShortCode: input.shortcode,
-    Password: stkPassword(input.shortcode, input.passkey, timestamp),
-    Timestamp: timestamp,
-    CheckoutRequestID: input.checkoutRequestId,
-  };
-}
-
-// ─── Callback parsing ─────────────────────────────────────────────────────
+// ─── Callback parsing (Buni uses the Daraja stkCallback envelope) ──────────
 
 export interface StkCallbackMetadata {
   amountKes?: number;
@@ -107,7 +82,7 @@ export interface ParsedStkCallback {
   metadata: StkCallbackMetadata;
 }
 
-/** Parses the Daraja STK callback envelope. Returns null when malformed. */
+/** Parses the STK callback envelope. Returns null when malformed. */
 export function parseStkCallback(body: any): ParsedStkCallback | null {
   const cb = body?.Body?.stkCallback;
   if (!cb || typeof cb !== 'object') return null;
@@ -145,5 +120,30 @@ export function parseStkCallback(body: any): ParsedStkCallback | null {
     resultCode,
     resultDesc: typeof cb.ResultDesc === 'string' ? cb.ResultDesc : '',
     metadata,
+  };
+}
+
+// ─── IPN (direct Paybill payments, no STK) ─────────────────────────────────
+
+export interface ParsedIpn {
+  transactionReference: string | null;
+  transactionAmount: number | null;
+  customerReference: string | null;
+  customerName: string | null;
+  customerMobileNumber: string | null;
+  timestamp: string | null;
+}
+
+/** IPN body is parsed leniently — everything is logged, nothing is trusted. */
+export function parseIpn(body: any): ParsedIpn {
+  const b = body ?? {};
+  const amount = Number(b.transactionAmount);
+  return {
+    transactionReference: typeof b.transactionReference === 'string' ? b.transactionReference : null,
+    transactionAmount: Number.isFinite(amount) ? amount : null,
+    customerReference: typeof b.customerReference === 'string' ? b.customerReference : null,
+    customerName: typeof b.customerName === 'string' ? b.customerName : null,
+    customerMobileNumber: b.customerMobileNumber != null ? String(b.customerMobileNumber) : null,
+    timestamp: typeof b.timestamp === 'string' ? b.timestamp : null,
   };
 }
