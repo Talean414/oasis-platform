@@ -11,6 +11,7 @@ const LOCK_MS = 15 * 60 * 1000;
 function build() {
   const users = {
     findByEmail: jest.fn(),
+    findById: jest.fn().mockResolvedValue({ id: 'user-1', status: 'ACTIVE' }),
     incrementFailedLoginAttempts: jest.fn(),
     lockUser: jest.fn().mockResolvedValue({}),
     resetFailedAttempts: jest.fn().mockResolvedValue({}),
@@ -74,6 +75,7 @@ const activeUser = (over: Record<string, unknown> = {}) => ({
   passwordHash: 'stored-hash',
   failedLoginAttempts: 0,
   lockedUntil: null,
+  status: 'ACTIVE',
   ...over,
 });
 
@@ -374,6 +376,48 @@ describe('AuthService.refreshToken — replay detection', () => {
     await expect(svc.refreshToken('token')).rejects.toThrow(
       'Branch assignment changed — please log in again',
     );
+    expect(sessions.revokeSession).toHaveBeenCalledWith('sess-1');
+    expect(sessions.rotateRefreshToken).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthService — lifecycle gates', () => {
+  it('refuses login for a SUSPENDED account even with the right password', async () => {
+    const { svc, users, passwords } = build();
+    users.findByEmail.mockResolvedValue(activeUser({ status: 'SUSPENDED' }));
+
+    await expect(svc.login(dto)).rejects.toThrow('Invalid credentials');
+    expect(passwords.verify).not.toHaveBeenCalled();
+  });
+
+  it('refuses login for a DISABLED account', async () => {
+    const { svc, users } = build();
+    users.findByEmail.mockResolvedValue(activeUser({ status: 'DISABLED' }));
+
+    await expect(svc.login(dto)).rejects.toThrow('Invalid credentials');
+  });
+
+  it('refuses to rotate a refresh token when the account was suspended since issue', async () => {
+    const { svc, tokens, sessions, users } = build();
+    users.findById.mockResolvedValue({ id: 'user-1', status: 'SUSPENDED' });
+    tokens.verifyRefreshToken.mockResolvedValue({
+      sub: 'user-1',
+      sessionId: 'sess-1',
+      branchId: 'boutique',
+      tokenVersion: 3,
+    });
+    sessions.findSessionById.mockResolvedValue({
+      id: 'sess-1',
+      userId: 'user-1',
+      branchId: 'boutique',
+      tokenVersion: 3,
+      refreshTokenHash: 'stored-hash',
+      previousRefreshTokenHash: null,
+      rotatedAt: null,
+      revokedAt: null,
+    });
+
+    await expect(svc.refreshToken('token')).rejects.toThrow('Please log in again.');
     expect(sessions.revokeSession).toHaveBeenCalledWith('sess-1');
     expect(sessions.rotateRefreshToken).not.toHaveBeenCalled();
   });

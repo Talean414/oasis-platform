@@ -833,6 +833,8 @@ export interface BranchAssignment {
   createdAt: string;
 }
 
+export type EmployeeStatus = 'ACTIVE' | 'SUSPENDED' | 'TERMINATED' | 'ON_LEAVE';
+
 export interface Employee {
   id: string;
   authUserId: string;
@@ -840,8 +842,36 @@ export interface Employee {
   lastName: string;
   nationalId?: string | null;
   phoneNumber?: string | null;
+  status?: EmployeeStatus;
   createdAt: string;
   assignments: BranchAssignment[];
+}
+
+export async function suspendEmployee(id: string, reason?: string) {
+  const { data } = await api.post(`/employees/${id}/suspend`, { reason });
+  return data as { id: string; status: string };
+}
+
+export async function reactivateEmployee(id: string, reason?: string) {
+  const { data } = await api.post(`/employees/${id}/reactivate`, { reason });
+  return data as { id: string; status: string };
+}
+
+export async function terminateEmployee(id: string, reason?: string) {
+  const { data } = await api.post(`/employees/${id}/terminate`, { reason });
+  return data as { id: string; status: string };
+}
+
+// Temporary password is returned exactly once — the admin hands it to the
+// employee offline and it is never shown again.
+export async function resetEmployeePassword(id: string, newPassword?: string) {
+  const { data } = await api.post(`/employees/${id}/reset-password`, { newPassword });
+  return data as { id: string; reset: boolean; temporaryPassword?: string };
+}
+
+export async function updateEmployeeRole(id: string, role: string, reason?: string) {
+  const { data } = await api.patch(`/employees/${id}/role`, { role, reason });
+  return data as { id: string; role: string };
 }
 
 export async function fetchEmployees(params?: { branchId?: string }) {

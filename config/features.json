@@ -20,7 +20,7 @@
     },
     "pos.z_report": {
       "default": false,
-      "description": "NOT APPLICABLE — this business has no physical till, cash drawer or float; there is nothing to cash-count at close. Do NOT enable. Candidate for removal on the next flags cleanup. (S11 design dropped from the roadmap 2026-11-19.)"
+      "description": "NOT APPLICABLE \u2014 this business has no physical till, cash drawer or float; there is nothing to cash-count at close. Do NOT enable. Candidate for removal on the next flags cleanup. (S11 design dropped from the roadmap 2026-11-19.)"
     },
     "inventory.colors": {
       "default": false,
@@ -36,7 +36,12 @@
     },
     "employees.lifecycle": {
       "default": false,
-      "description": "S9: edit, suspend, terminate and password reset"
+      "branches": {
+        "kisii": true,
+        "oyugis": true,
+        "boutique": true
+      },
+      "description": "S9: admin lifecycle actions \u2014 suspend / reactivate / terminate / password reset / role edit. ON in all branches 2026-11-20 (Step 9, tested). Set branches to false to roll back without redeploying."
     },
     "payments.mpesa_stk": {
       "default": false,
@@ -95,7 +100,7 @@
       "branches": {
         "boutique": true
       },
-      "description": "Owner decision 2026-11-19: boutique WHOLESALE orders take any size combination — the mirror pairing rule is fully disabled at boutique. Kisii/Oyugis unchanged. Enforced server-side in inventory-service; takes effect within ~30s (flag file is re-read)."
+      "description": "Owner decision 2026-11-19: boutique WHOLESALE orders take any size combination \u2014 the mirror pairing rule is fully disabled at boutique. Kisii/Oyugis unchanged. Enforced server-side in inventory-service; takes effect within ~30s (flag file is re-read)."
     },
     "sales.wholesale_mode": {
       "default": false,

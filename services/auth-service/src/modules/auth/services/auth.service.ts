@@ -103,6 +103,21 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    // 1b. Lifecycle gate — suspended/disabled/invited accounts cannot log in.
+    // Generic message on purpose: the response must not reveal account state
+    // to whoever is trying to get in. The precise reason stays in the logs.
+    if (user.status !== 'ACTIVE') {
+      this.logger.warn({ event: 'auth.login.blocked_by_status', userId: user.id, status: user.status, ip });
+      this.auditService.emit({
+        type: 'auth.login.blocked_by_status',
+        userId: user.id,
+        ip,
+        severity: 'warn',
+        metadata: { status: user.status },
+      });
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
     // 2. Account lockout check
     if (user.lockedUntil) {
       if (user.lockedUntil > new Date()) {
@@ -240,6 +255,22 @@ export class AuthService {
     }
     if (session.revokedAt) {
       throw new UnauthorizedException('This session was logged out. Please log in again.');
+    }
+
+    // Lifecycle gate — if the account was suspended/terminated since this
+    // session was created, kill the session instead of rotating it. The
+    // internal lifecycle endpoint already revokes all sessions synchronously;
+    // this is defense in depth for any that slipped through.
+    const sessionUser = await this.usersService.findById(session.userId);
+    if (!sessionUser || sessionUser.status !== 'ACTIVE') {
+      await this.sessionsService.revokeSession(session.id);
+      this.logger.warn({
+        event: 'auth.refresh.blocked_by_status',
+        sessionId: session.id,
+        userId: session.userId,
+        status: sessionUser?.status ?? 'missing',
+      });
+      throw new UnauthorizedException('Please log in again.');
     }
 
     if (payload.tokenVersion === session.tokenVersion) {

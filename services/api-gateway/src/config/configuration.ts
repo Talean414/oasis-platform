@@ -29,6 +29,7 @@ export default () => {
     },
     internalApiKeys: {
       employees: env.EMPLOYEE_INTERNAL_API_KEY,
+      auth: env.AUTH_INTERNAL_API_KEY || env.EMPLOYEE_INTERNAL_API_KEY,
     },
     services: {
       auth: env.AUTH_SERVICE_URL,

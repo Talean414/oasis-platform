@@ -11,6 +11,7 @@ import { SessionsService } from '../sessions/services/sessions.service';
 import { UsersService } from '../users/services/users.service';
 
 import { AuthController } from './controllers/auth.controller';
+import { InternalController } from '../internal/internal.controller';
 
 import { AuthService } from './services/auth.service';
 import { EmployeeClientService } from './services/employee-client.service';
@@ -55,7 +56,7 @@ import { JwtAccessStrategy } from './strategies/jwt-access.strategy';
     }),
   ],
 
-  controllers: [AuthController],
+  controllers: [AuthController, InternalController],
 
   providers: [
     AuthService,

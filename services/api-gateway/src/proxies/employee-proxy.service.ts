@@ -49,4 +49,12 @@ export class EmployeeProxyService extends BaseProxyService {
   async getActiveAssignments(employeeId: string) {
     return this.get(`${this.baseUrl}/api/assignments/active/${employeeId}`, this.authHeaders);
   }
+
+  async setEmployeeStatus(employeeId: string, status: string, reason?: string) {
+    return this.patch(`${this.baseUrl}/api/employees/${employeeId}/status`, { status, reason }, this.authHeaders);
+  }
+
+  async setEmployeeRole(employeeId: string, role: string, reason?: string) {
+    return this.patch(`${this.baseUrl}/api/employees/${employeeId}/role`, { role, reason }, this.authHeaders);
+  }
 }

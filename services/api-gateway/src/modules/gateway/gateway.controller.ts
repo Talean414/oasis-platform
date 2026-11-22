@@ -1,8 +1,10 @@
+import { randomInt } from 'node:crypto';
 import {
   BadRequestException,
   Body,
   Delete,
   Controller,
+  ForbiddenException,
   Get,
   Headers,
   InternalServerErrorException,
@@ -197,13 +199,120 @@ export class GatewayController {
     // TransferAssignmentDto requires assignedBy — inject it from the
     // authenticated caller rather than trusting the client to supply it,
     // matching the sibling createAssignment endpoint above.
-    return this.employeeProxy.transferEmployee({ ...body, assignedBy: user.userId });
+    const result = await this.employeeProxy.transferEmployee({ ...body, assignedBy: user.userId });
+    // Branch and role travel in the JWT — revoke the employee's sessions so
+    // the old branch/role stops working immediately.
+    try {
+      const employee = body?.employeeId ? await this.employeeProxy.getEmployeeById(body.employeeId) : null;
+      if (employee?.authUserId) {
+        await this.authProxy.internalRevokeSessions(employee.authUserId);
+      }
+    } catch {
+      // Transfer itself succeeded — a revoke hiccup must not undo it. The
+      // session dies at its TTL regardless; log happens downstream.
+    }
+    return result;
   }
 
   @Get('assignments/active/:employeeId')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
   async getActiveAssignments(@Param('employeeId') employeeId: string) {
     return this.employeeProxy.getActiveAssignments(employeeId);
+  }
+
+  // ── Employee lifecycle (Step 9, flag employees.lifecycle) ─────────────────
+  // suspend / reactivate / terminate / reset-password / edit-role.
+  // BRANCH_ADMIN may only act on employees whose current branch is their own
+  // (active assignment, or the most recent one if the employee was already
+  // terminated). SUPER_ADMIN is unscoped. Auth sessions are revoked
+  // synchronously because role/branch/status travel inside the JWT.
+
+  private async assertCanManageEmployee(user: AuthUser, employeeId: string) {
+    const employee = await this.employeeProxy.getEmployeeById(employeeId).catch(() => null);
+    if (!employee) throw new NotFoundException('Employee not found');
+    if (user.role === 'SUPER_ADMIN') return employee;
+    const assignments: any[] = Array.isArray(employee.assignments) ? employee.assignments : [];
+    const active = assignments.filter((a) => a.active);
+    const pool = active.length > 0 ? active : assignments;
+    const ref = [...pool].sort((a, b) =>
+      String(b.startsAt ?? b.createdAt ?? '').localeCompare(String(a.startsAt ?? a.createdAt ?? '')),
+    )[0];
+    if (!ref || ref.branchId !== user.branchId) {
+      throw new ForbiddenException('You can only manage employees in your own branch');
+    }
+    return employee;
+  }
+
+  @Post('employees/:id/suspend')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  @RequireFeature('employees.lifecycle')
+  @UseGuards(FeatureGuard)
+  async suspendEmployee(@Param('id') id: string, @Body() body: { reason?: string }, @CurrentUser() user: AuthUser) {
+    const employee = await this.assertCanManageEmployee(user, id);
+    await this.employeeProxy.setEmployeeStatus(id, 'SUSPENDED', body?.reason);
+    await this.authProxy.internalSetUserStatus(employee.authUserId, 'SUSPENDED');
+    return { id, status: 'SUSPENDED' };
+  }
+
+  @Post('employees/:id/reactivate')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  @RequireFeature('employees.lifecycle')
+  @UseGuards(FeatureGuard)
+  async reactivateEmployee(@Param('id') id: string, @Body() body: { reason?: string }, @CurrentUser() user: AuthUser) {
+    const employee = await this.assertCanManageEmployee(user, id);
+    await this.employeeProxy.setEmployeeStatus(id, 'ACTIVE', body?.reason);
+    await this.authProxy.internalSetUserStatus(employee.authUserId, 'ACTIVE');
+    return { id, status: 'ACTIVE' };
+  }
+
+  @Post('employees/:id/terminate')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  @RequireFeature('employees.lifecycle')
+  @UseGuards(FeatureGuard)
+  async terminateEmployee(@Param('id') id: string, @Body() body: { reason?: string }, @CurrentUser() user: AuthUser) {
+    const employee = await this.assertCanManageEmployee(user, id);
+    await this.employeeProxy.setEmployeeStatus(id, 'TERMINATED', body?.reason);
+    await this.authProxy.internalSetUserStatus(employee.authUserId, 'DISABLED');
+    return { id, status: 'TERMINATED' };
+  }
+
+  @Post('employees/:id/reset-password')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  @RequireFeature('employees.lifecycle')
+  @UseGuards(FeatureGuard)
+  async resetEmployeePassword(@Param('id') id: string, @Body() body: { newPassword?: string }, @CurrentUser() user: AuthUser) {
+    const employee = await this.assertCanManageEmployee(user, id);
+    let temporaryPassword: string | undefined;
+    let newPassword = body?.newPassword;
+    if (newPassword === undefined || newPassword === '') {
+      // 14 chars from an unambiguous alphabet — handed to the employee offline
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+      temporaryPassword = Array.from({ length: 14 }, () => alphabet[randomInt(alphabet.length)]).join('');
+      newPassword = temporaryPassword;
+    } else if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      throw new BadRequestException('newPassword must be at least 8 characters');
+    }
+    await this.authProxy.internalResetPassword(employee.authUserId, newPassword);
+    return { id, reset: true, ...(temporaryPassword ? { temporaryPassword } : {}) };
+  }
+
+  @Patch('employees/:id/role')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  @RequireFeature('employees.lifecycle')
+  @UseGuards(FeatureGuard)
+  async updateEmployeeRole(@Param('id') id: string, @Body() body: { role?: string; reason?: string }, @CurrentUser() user: AuthUser) {
+    const role = body?.role;
+    if (!role || !['EMPLOYEE', 'MANAGER', 'BRANCH_ADMIN', 'SUPER_ADMIN'].includes(role)) {
+      throw new BadRequestException('role must be one of EMPLOYEE, MANAGER, BRANCH_ADMIN, SUPER_ADMIN');
+    }
+    if (role === 'SUPER_ADMIN' && user.role !== 'SUPER_ADMIN') {
+      throw new ForbiddenException('Only a SUPER_ADMIN can grant the SUPER_ADMIN role');
+    }
+    const employee = await this.assertCanManageEmployee(user, id);
+    await this.employeeProxy.setEmployeeRole(id, role, body?.reason);
+    // Role travels in the JWT — revoke so the change applies immediately.
+    await this.authProxy.internalRevokeSessions(employee.authUserId);
+    return { id, role };
   }
 
   // ── Orders ────────────────────────────────────────────────────────────────
