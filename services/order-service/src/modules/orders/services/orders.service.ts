@@ -393,17 +393,65 @@ export class OrdersService {
       throw new BadRequestException((err as Error).message);
     }
 
+    return this.recordTender(orderId, {
+      method: 'CASH',
+      tenderedCents,
+      recordedBy: dto.recordedBy,
+      requestingUserRole: dto.requestingUserRole,
+      requestingUserBranchId: dto.requestingUserBranchId,
+    });
+  }
+
+  /**
+   * Shared tender pipeline for CASH and (via the verified M-Pesa callback)
+   * MPESA payments. Exactly-once money movement: the whole read-check-write
+   * runs serializable and the amount applied is capped at the balance still
+   * owed.
+   *
+   * allowChange=false (M-Pesa): change is never paid out — if the requested
+   * amount exceeds the balance at callback time (another tender landed first),
+   * the excess is applied nowhere and logged loudly for manual reconciliation
+   * against the M-Pesa statement. M-Pesa payments cannot hand out cash.
+   */
+  async recordTender(
+    orderId: string,
+    input: {
+      method: 'CASH' | 'MPESA';
+      tenderedCents: number;
+      recordedBy: string;
+      requestingUserRole?: string;
+      requestingUserBranchId?: string;
+      allowChange?: boolean;
+      // True only for system-initiated tenders (the M-Pesa callback), which
+      // carry no user JWT. Branch scoping exists to stop one branch touching
+      // another branch's sale; a verified callback is not a user at all.
+      systemAction?: boolean;
+    },
+  ) {
+    const tenderedCents = input.tenderedCents;
+    const allowChange = input.allowChange ?? input.method === 'CASH';
+    const dto = {
+      recordedBy: input.recordedBy,
+      requestingUserRole: input.requestingUserRole,
+      requestingUserBranchId: input.requestingUserBranchId,
+    };
+
     const outcome = await runSerializable(this.prisma, async (tx) => {
       const order = await tx.order.findUnique({ where: { id: orderId } });
       if (!order) {
         throw new NotFoundException(`Order ${orderId} not found`);
       }
-      if (!canActOnOrderBranch(order.branchId, dto.requestingUserRole, dto.requestingUserBranchId)) {
+      if (
+        !input.systemAction &&
+        !canActOnOrderBranch(order.branchId, dto.requestingUserRole, dto.requestingUserBranchId)
+      ) {
         throw new ForbiddenException('Cannot take payment on an order belonging to another branch');
       }
       if (order.status !== OrderStatus.PENDING && order.status !== OrderStatus.ON_HOLD) {
         throw new ConflictException(
-          `Payments can only be taken on pending or on-hold orders. This order is ${order.status}.`,
+          input.method === 'CASH'
+            ? `Payments can only be taken on pending or on-hold orders. This order is ${order.status}.`
+            : `M-Pesa payments can only land on pending or on-hold orders. This order is ${order.status}.`,
         );
       }
 
@@ -428,13 +476,31 @@ export class OrdersService {
         tenderedCents,
       });
 
+      // M-Pesa never hands out change. When the request exceeds the balance
+      // (another tender landed first), the excess is applied nowhere; it must
+      // be reconciled against the M-Pesa statement by hand.
+      const changeGivenCents = allowChange ? changeCents : 0;
+      if (input.method === 'MPESA' && changeCents > 0) {
+        this.logger.error(
+          {
+            event: 'mpesa.overpayment',
+            orderId: order.id,
+            branchId: order.branchId,
+            tenderedCents,
+            appliedCents,
+            excessCents: changeCents,
+          },
+          'M-Pesa payment exceeds the outstanding balance — excess not applied; reconcile against the M-Pesa statement',
+        );
+      }
+
       const payment = await tx.orderPayment.create({
         data: {
           orderId: order.id,
-          method: 'CASH',
+          method: input.method,
           amountTendered: centsToDecimal(tenderedCents),
           amountApplied: centsToDecimal(appliedCents),
-          changeGiven: centsToDecimal(changeCents),
+          changeGiven: centsToDecimal(changeGivenCents),
           recordedBy: dto.recordedBy,
         },
       });
@@ -442,9 +508,9 @@ export class OrdersService {
       this.logger.info({
         event: 'order.payment.recorded',
         orderId: order.id,
-        method: 'CASH',
+        method: input.method,
         appliedCents,
-        changeCents,
+        changeCents: changeGivenCents,
         balanceAfterCents,
         recordedBy: dto.recordedBy,
       });
@@ -481,7 +547,7 @@ export class OrdersService {
 
       return {
         payment,
-        change: centsToDecimal(changeCents),
+        change: centsToDecimal(changeGivenCents),
         finalised,
         branchId: order.branchId,
         reservationIds,

@@ -105,6 +105,17 @@ export class OrdersProxyService extends BaseProxyService {
     return this.post(`${this.baseUrl}/api/orders/${orderId}/payments`, body, headers);
   }
 
+  // M-Pesa STK push. Identity fields are set by the gateway from the JWT.
+  async initiateMpesaStk(orderId: string, body: any, headers?: Record<string, string>) {
+    return this.post(`${this.baseUrl}/api/payments/mpesa/${orderId}/stkpush`, body, headers);
+  }
+
+  // Daraja calls this with no JWT; the order-service verifies the callback
+  // against Daraja's query endpoint before recording anything.
+  async mpesaCallback(body: any) {
+    return this.post(`${this.baseUrl}/api/payments/mpesa/callback`, body);
+  }
+
   // Exchange (Step 8): identity fields are set by the gateway from the JWT.
   async createExchange(orderId: string, body: any, headers?: Record<string, string>) {
     return this.post(`${this.baseUrl}/api/orders/${orderId}/exchange`, body, headers);

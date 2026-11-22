@@ -6,6 +6,7 @@ import { useFeaturesStore } from '../store/features.store';
 import { colors, fontSize, getFontSize, radii, spacing } from '../theme';
 import { Input } from './Input';
 import { CashTenderPanel } from './CashTenderPanel';
+import { MpesaTenderPanel } from './MpesaTenderPanel';
 import { DiscountPanel } from './DiscountPanel';
 
 interface SentOrder {
@@ -143,6 +144,9 @@ export function OrderSummary({
           )}
           {!sentOrder.queued && sentOrder.orderId && (
             <CashTenderPanel orderId={sentOrder.orderId} />
+          )}
+          {!sentOrder.queued && sentOrder.orderId && (
+            <MpesaTenderPanel orderId={sentOrder.orderId} />
           )}
           <TouchableOpacity style={styles.newOrderBtn} onPress={onNewOrder}>
             <Text style={styles.newOrderBtnText}>New order</Text>

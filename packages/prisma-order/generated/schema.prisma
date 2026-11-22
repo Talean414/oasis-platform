@@ -19,6 +19,7 @@ enum OrderType {
 // M-Pesa integration (S10).
 enum PaymentMethod {
   CASH
+  MPESA
 }
 
 enum OrderStatus {
@@ -49,6 +50,12 @@ model Order {
   // Set on zero-value replacement orders created by the exchange flow
   // (Step 8, D11: exchange only — never a refund). NULL on regular orders.
   exchangeOfOrderId    String?     @db.Uuid
+  mpesaPhone             String?
+  mpesaMerchantRequestId String?
+  mpesaCheckoutRequestId String?   @unique
+  mpesaStkStatus         String?
+  mpesaStkResultCode     Int?
+  mpesaStkResultDesc     String?
   createdAt            DateTime    @default(now())
   updatedAt            DateTime    @updatedAt
 

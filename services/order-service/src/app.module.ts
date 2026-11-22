@@ -9,6 +9,7 @@ import { ApprovalsModule } from './modules/approvals/approvals.module';
 import { HealthModule } from './modules/health/health.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { PrismaModule } from './prisma/prisma.module';
     PrismaModule,
     HealthModule,    // was missing entirely from the original
     ApprovalsModule,
+    PaymentsModule,
     OrdersModule,
     MetricsModule,
   ],

@@ -24,5 +24,13 @@ export default () => {
       inventory: env.INVENTORY_SERVICE_URL,
       realtime: env.REALTIME_SERVICE_URL,
     },
+    mpesa: {
+      env: env.MPESA_ENV,
+      consumerKey: env.MPESA_CONSUMER_KEY,
+      consumerSecret: env.MPESA_CONSUMER_SECRET,
+      shortcode: env.MPESA_SHORTCODE,
+      passkey: env.MPESA_PASSKEY,
+      callbackUrl: env.MPESA_CALLBACK_URL,
+    },
   };
 };

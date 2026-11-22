@@ -465,6 +465,39 @@ export class GatewayController {
     );
   }
 
+  // M-Pesa STK push (S10). Off until payments.mpesa_stk is enabled for the
+  // branch. Identity fields come from the JWT, never from the body.
+  @RequireFeature('payments.mpesa_stk')
+  @UseGuards(FeatureGuard)
+  @Post('orders/:orderId/payments/mpesa')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async initiateMpesaStk(
+    @Param('orderId') orderId: string,
+    @Body() body: any,
+    @CurrentUser() user: AuthUser,
+    @Headers('authorization') authorization: string,
+  ) {
+    return this.ordersProxy.initiateMpesaStk(
+      orderId,
+      {
+        phone: body?.phone,
+        recordedBy: user.userId,
+        requestingUserRole: user.role,
+        requestingUserBranchId: user.branchId,
+      },
+      { authorization },
+    );
+  }
+
+  // Daraja calls this directly with no JWT. The order-service never trusts
+  // the callback body — it verifies the checkout request against Daraja's
+  // query endpoint before anything is recorded.
+  @Public()
+  @Post('payments/mpesa/callback')
+  async mpesaCallback(@Body() body: any) {
+    return this.ordersProxy.mpesaCallback(body);
+  }
+
   @Patch('orders/:orderId/approve')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async approveOrder(
