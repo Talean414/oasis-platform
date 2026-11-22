@@ -46,6 +46,9 @@ model Order {
   discountTotal        Decimal        @default(0) @db.Decimal(12, 2)
   notes                String?
   reservationReference String?
+  // Set on zero-value replacement orders created by the exchange flow
+  // (Step 8, D11: exchange only — never a refund). NULL on regular orders.
+  exchangeOfOrderId    String?        @db.Uuid
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
 
@@ -57,6 +60,7 @@ model Order {
   @@index([branchId])
   @@index([employeeId])
   @@index([status])
+  @@index([exchangeOfOrderId])
   @@map("orders")
 }
 
@@ -85,6 +89,8 @@ model OrderItem {
   // price on this line (negotiation down to the 50%-of-listed floor, D1).
   // The listed price itself is snapshotted in retailPrice above.
   overrideReason String?
+  // Pairs of this line already exchanged (exchange flow, Step 8). NULL == 0.
+  exchangedQuantity Int?
 
   createdAt DateTime @default(now())
 

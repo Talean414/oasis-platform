@@ -19,6 +19,7 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'ON_HOLD', label: 'On hold' },
   { value: 'CANCELLED', label: 'Cancelled' },
+  { value: 'COMPLETED', label: 'Completed' },
 ];
 
 const statusTone: Record<OrderHistoryItem['status'], { bg: string; border: string; text: string }> = {
@@ -27,6 +28,7 @@ const statusTone: Record<OrderHistoryItem['status'], { bg: string; border: strin
   REJECTED: { bg: colors.redDim, border: colors.redBorder, text: colors.red },
   CANCELLED: { bg: colors.redDim, border: colors.redBorder, text: colors.red },
   ON_HOLD: { bg: colors.amberDim, border: colors.amberBorder, text: colors.amber },
+  COMPLETED: { bg: colors.greenDim, border: colors.greenBorder, text: colors.green },
 };
 
 function startOfTodayISO(): string {
@@ -199,6 +201,15 @@ export function OrderHistoryScreen({ navigation }: Props) {
                     </View>
                   ))}
                   {!!order.notes && <Text style={styles.orderNotes}>Note: {order.notes}</Text>}
+                  {(order.status === 'COMPLETED' || order.status === 'APPROVED') &&
+                    order.items.some((item) => item.quantity - (item.exchangedQuantity ?? 0) > 0) && (
+                      <TouchableOpacity
+                        style={styles.exchangeBtn}
+                        onPress={() => navigation.navigate('Exchange', { orderId: order.id })}
+                      >
+                        <Text style={[styles.exchangeBtnText, { color: accent.accent }]}>Exchange…</Text>
+                      </TouchableOpacity>
+                    )}
                 </View>
               )}
             </Card>
@@ -256,6 +267,17 @@ const styles = StyleSheet.create({
   itemName: { color: colors.text, fontSize: fontSize.body, fontWeight: '600' },
   itemMeta: { color: colors.textDim, fontSize: fontSize.caption },
   orderNotes: { color: colors.textMid, fontSize: fontSize.caption, fontStyle: 'italic', marginTop: spacing.xs },
+  exchangeBtn: {
+    marginTop: spacing.sm,
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceHigh,
+  },
+  exchangeBtnText: { fontSize: fontSize.body, fontWeight: '700' },
   loadMoreBtn: { alignItems: 'center', paddingVertical: spacing.md },
   loadMoreText: { fontSize: fontSize.bodyLg, fontWeight: '700' },
 });

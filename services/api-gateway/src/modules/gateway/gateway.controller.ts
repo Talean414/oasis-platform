@@ -413,6 +413,37 @@ export class GatewayController {
 
   // Takes a cash tender on an order. The employee is taken from the JWT, not the
   // body, so a payment can't be attributed to someone else.
+  // Exchange a paid sale: lines go back on the shelf, a zero-value
+  // replacement order is created against the original. Exchange only — never
+  // a refund. Identity comes from the JWT: the employee record id where the
+  // caller is an employee (so the exchange is attributed like a sale), else
+  // the auth user id.
+  @Post('orders/:orderId/exchange')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async createExchange(
+    @Param('orderId') orderId: string,
+    @Body() body: any,
+    @CurrentUser() user: AuthUser,
+    @Headers('authorization') authorization: string,
+  ) {
+    const employee = user.role === 'EMPLOYEE'
+      ? await this.employeeProxy.getEmployeeByAuthUserId(user.userId)
+      : null;
+    return this.ordersProxy.createExchange(
+      orderId,
+      {
+        lines: body?.lines,
+        items: body?.items,
+        reason: body?.reason,
+        employeeId: employee?.id ?? user.userId,
+        recordedBy: user.userId,
+        requestingUserRole: user.role,
+        requestingUserBranchId: user.branchId,
+      },
+      { authorization },
+    );
+  }
+
   @Post('orders/:orderId/payments')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async recordPayment(

@@ -133,6 +133,7 @@ exports.Prisma.OrderScalarFieldEnum = {
   discountTotal: 'discountTotal',
   notes: 'notes',
   reservationReference: 'reservationReference',
+  exchangeOfOrderId: 'exchangeOfOrderId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -146,6 +147,7 @@ exports.Prisma.OrderItemScalarFieldEnum = {
   variantId: 'variantId',
   variantSku: 'variantSku',
   overrideReason: 'overrideReason',
+  exchangedQuantity: 'exchangedQuantity',
   size: 'size',
   quantity: 'quantity',
   wholesalePrice: 'wholesalePrice',

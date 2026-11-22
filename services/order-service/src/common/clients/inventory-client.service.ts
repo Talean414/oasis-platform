@@ -49,7 +49,15 @@ export class InventoryClientService {
 
   async getVariant(
     variantId: string,
-  ): Promise<{ id: string; wholesalePrice: string; retailPrice: string }> {
+  ): Promise<{
+    id: string;
+    productId: string;
+    sku: string;
+    size: string;
+    wholesalePrice: string;
+    retailPrice: string | null;
+    product: { id: string; name: string };
+  }> {
     const response = await firstValueFrom(
       this.httpService
         .get(`${this.baseUrl}/products/variants/${variantId}`, {
@@ -85,6 +93,25 @@ export class InventoryClientService {
         .pipe(
           catchError((err) => this.handleError(err, 'releaseReservation')),
         ),
+    );
+  }
+
+  // Branch-scoped restock for exchanges: the returned pairs go back on the
+  // branch's shelf. Identity and reference are set by the calling service.
+  async restockForBranch(payload: {
+    branchId: string;
+    variantId: string;
+    quantity: number;
+    performedBy: string;
+    reason?: string;
+    referenceId?: string;
+  }): Promise<void> {
+    await firstValueFrom(
+      this.httpService
+        .post(`${this.baseUrl}/movements/restock`, payload, {
+          timeout: TIMEOUT_MS,
+        })
+        .pipe(catchError((err) => this.handleError(err, 'restockForBranch'))),
     );
   }
 

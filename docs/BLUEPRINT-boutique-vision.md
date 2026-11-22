@@ -184,8 +184,8 @@ The vision says **finish 100% → boutique → then Oyugis → Kisii**. The foun
 - Deploy Vercel; env: M-Pesa keys, captcha keys, public API URL. Flag `storefront.enabled` ON boutique-serving-only at launch.
 - Effort: XL. Needs design pass first (mock 2-3 screens) — align with "most convenient site ever".
 
-**Step 8 — Exchanges (exchange-only returns).**
-Per roadmap A3 rescoped: `Return`/`CreditNote`-light — since **no refunds ever**, build: search order → select lines → reason → restock (`RETURN` movement) → create **replacement order** at 0 (or price-delta handled as new line) linked to original (`exchangeOfOrderId`). Admin approvals above threshold; NO refund tender type. Flag `pos.returns`. Effort: M/L.
+**Step 8 — Exchanges (exchange-only returns).** ✅ DONE 2026-11-22 (server + employee-app UI).
+Implemented: order lookup → select lines + replacement goods → parity check (replacement value ≤ exchange credit at the price actually paid; anything above the credit must be a new sale) → restock returned pairs (`RETURN` movements, server-resolved SHELF location via internal `POST /movements/restock`) → **zero-value replacement order** (`exchangeOfOrderId` → original, auto-completed same-action, no payment, `EXCHANGE_COMPLETED_REASON` trail) → replacement stock moved out via reservations completed immediately. Exchanged quantities tracked per line (`exchangedQuantity`, remaining-aware); two exchanges per original line possible until exhausted. Exchange UI: employee app (Exchange screen from Order history, COMPLETED/APPROVED sales only). No threshold/admin gate by owner decision — auto-completes like a cash sale. No refund tender type anywhere. Flag: employee-app exchange flow on completed sales. Effort actual: L.
 
 **Step 9 — Employee lifecycle (S9).** suspend/terminate/password-reset/edit role/branch reassign (cron removes sessions); flag `employees.lifecycle`. Effort: S/M.
 

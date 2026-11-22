@@ -105,6 +105,11 @@ export class OrdersProxyService extends BaseProxyService {
     return this.post(`${this.baseUrl}/api/orders/${orderId}/payments`, body, headers);
   }
 
+  // Exchange (Step 8): identity fields are set by the gateway from the JWT.
+  async createExchange(orderId: string, body: any, headers?: Record<string, string>) {
+    return this.post(`${this.baseUrl}/api/orders/${orderId}/exchange`, body, headers);
+  }
+
   async getReceipt(
     orderId: string,
     scope: { requestingUserRole?: string; requestingUserBranchId?: string },
