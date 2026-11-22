@@ -34,6 +34,10 @@ export default () => {
       orgPassKey: env.KCB_ORG_PASSKEY,
       appBaseUrl: env.APP_BASE_URL,
       callbackStrict: env.KCB_CALLBACK_STRICT,
+      routeCode: env.KCB_ROUTE_CODE,
+      operation: env.KCB_OPERATION,
+      stkCallbackToken: env.KCB_STK_CALLBACK_TOKEN,
+      ipnPublicKey: env.KCB_IPN_PUBLIC_KEY,
     },
   };
 };

@@ -180,6 +180,10 @@ services:
       KCB_ORG_PASSKEY: ${KCB_ORG_PASSKEY:-}
       APP_BASE_URL: ${APP_BASE_URL:-}
       KCB_CALLBACK_STRICT: ${KCB_CALLBACK_STRICT:-false}
+      KCB_ROUTE_CODE: ${KCB_ROUTE_CODE:-}
+      KCB_OPERATION: ${KCB_OPERATION:-STKPush}
+      KCB_STK_CALLBACK_TOKEN: ${KCB_STK_CALLBACK_TOKEN:-}
+      KCB_IPN_PUBLIC_KEY: ${KCB_IPN_PUBLIC_KEY:-}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3004/api/health || exit 1"]
       interval: 15s

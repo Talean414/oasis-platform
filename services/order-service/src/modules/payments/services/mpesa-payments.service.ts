@@ -14,6 +14,13 @@ import { OrdersService } from '../../orders/services/orders.service';
 import { runSerializable } from '../../../common/serializable-transaction.util';
 import { canActOnOrderBranch, paidCents } from '../../../common/order-payments';
 import { normalizeKenyanPhone, parseIpn, parseStkCallback } from '../../../common/mpesa';
+import {
+  accountAcknowledgement,
+  detectIpnKind,
+  ipnTransactionReference,
+  tillAcknowledgement,
+  verifyKcbSignature,
+} from '../../../common/kcb-ipn';
 import { toCents } from '../../../common/order-totals';
 
 export interface InitiateStkInput {
@@ -118,7 +125,8 @@ export class MpesaPaymentsService {
       phoneNumber: phone,
       amountKes: ctx.amountKes,
       orderReference,
-      description: `Oasis ${orderReference}`,
+      // Buni caps transactionDescription at 13 chars — the reference itself is it.
+      description: orderReference,
     });
 
     // Compare-and-set: never resurrect an order that already reached SUCCESS
@@ -186,7 +194,21 @@ export class MpesaPaymentsService {
    */
   async handleStkCallback(
     body: unknown,
+    token?: string,
   ): Promise<{ acknowledged: true; recorded: boolean; reason?: string }> {
+    // This route is UNSIGNED by design (Daraja-shaped result). The capability
+    // token — appended to the callbackUrl at initiation when configured — is
+    // the only thing standing between the internet and the till's payment
+    // flow. Anyone who knows the URL but not the token is ignored, loudly.
+    const expectedToken = this.kcbClient.getStkCallbackToken();
+    if (expectedToken && token !== expectedToken) {
+      this.logger.error(
+        { event: 'mpesa.callback_bad_token' },
+        'STK callback rejected — capability token missing or wrong (or replay of an old URL)',
+      );
+      return { acknowledged: true, recorded: false, reason: 'bad_token' };
+    }
+
     const parsed = parseStkCallback(body);
     if (!parsed) {
       this.logger.warn({ event: 'mpesa.callback_malformed' }, 'Ignoring malformed M-Pesa callback body');
@@ -308,17 +330,74 @@ export class MpesaPaymentsService {
   }
 
   /**
-   * IPN — customer pays the Paybill directly (no STK prompt). Buni expects a
-   * specific ack shape. Log-only for now: auto-crediting an order from an
-   * unverifiable IPN needs a dedupe store and an owner decision on the
-   * account-reference convention. See docs/BLUEPRINT-boutique-vision.md D9.
+   * IPN — customer pays the Paybill directly (no STK prompt). SIGNED by KCB:
+   * RSA-SHA256 over the raw body, base64, in the `Signature` header — verified
+   * against the PEM KCB issued (KCB_IPN_PUBLIC_KEY) when configured.
+   *
+   * Log-only for now: auto-crediting an order from an IPN needs a dedupe
+   * store and an owner decision on the account-reference convention. See
+   * docs/BLUEPRINT-boutique-vision.md D9.
+   *
+   * Kind handling (Buni sends one of three envelopes):
+   *  - validation: unsigned route that asks us to APPROVE a direct debit.
+   *    We refuse — responding zero would let arbitrary debits through.
+   *  - till:       ack echoes header.messageID/originatorConversationID.
+   *  - account:    ack { transactionID, statusCode, statusMessage }.
    */
-  async handleIpn(body: unknown): Promise<{ transactionID: string; statusCode: number; statusMessage: string }> {
+  async handleIpn(input: {
+    rawBody?: Buffer;
+    signature?: string;
+    body: unknown;
+  }): Promise<Record<string, unknown>> {
+    const body = input.body as any;
+    const kind = detectIpnKind(body);
+    const transactionId = ipnTransactionReference(kind, body) ?? '';
+
+    const publicKey = this.kcbClient.getIpnPublicKey();
+    let signatureValid = false;
+    if (publicKey && input.rawBody) {
+      signatureValid = verifyKcbSignature(input.rawBody, input.signature, publicKey);
+    }
+
+    if (publicKey && !signatureValid) {
+      // A bad signature means someone other than KCB sent this (or the wrong
+      // PEM is configured). Ack non-zero so KCB retries; record nothing.
+      this.logger.error(
+        { event: 'mpesa.ipn_bad_signature', kind, transactionReference: transactionId },
+        'IPN rejected — signature did not verify against KCB_IPN_PUBLIC_KEY',
+      );
+      return kind === 'till'
+        ? tillAcknowledgement(body, transactionId, '1', 'Invalid signature')
+        : accountAcknowledgement(transactionId, 1, 'Invalid signature');
+    }
+    if (!publicKey) {
+      // No key configured: we cannot authenticate the sender. Still log
+      // everything (the pilot needs the visibility), but say so at error
+      // level — and never let this mode move money.
+      this.logger.error(
+        { event: 'mpesa.ipn_unverified', kind, transactionReference: transactionId },
+        'KCB_IPN_PUBLIC_KEY is not set — IPN accepted WITHOUT verification. Set it from the Buni integration pack.',
+      );
+    }
+
     const ipn = parseIpn(body);
+
+    if (kind === 'validation') {
+      // The one unsigned route. Refusing is deliberate: a zero here would
+      // let anyone pull arbitrary debits against the account.
+      this.logger.warn(
+        { event: 'mpesa.ipn_validation_refused', customerReference: ipn.customerReference },
+        'IPN validation request refused — this integration does not approve direct debits',
+      );
+      return accountAcknowledgement(transactionId, 1, 'Validation not supported');
+    }
+
     this.logger.info(
       {
         event: 'mpesa.ipn_received',
-        transactionReference: ipn.transactionReference,
+        kind,
+        signatureVerified: publicKey ? signatureValid : false,
+        transactionReference: ipn.transactionReference ?? transactionId,
         transactionAmount: ipn.transactionAmount,
         customerReference: ipn.customerReference,
         customerName: ipn.customerName,
@@ -327,10 +406,9 @@ export class MpesaPaymentsService {
       },
       'KCB IPN received — not auto-credited (log-only until D9 IPN semantics are decided)',
     );
-    return {
-      transactionID: ipn.transactionReference ?? '',
-      statusCode: 0,
-      statusMessage: 'Notification received',
-    };
+
+    return kind === 'till'
+      ? tillAcknowledgement(body, transactionId, '0', 'Success')
+      : accountAcknowledgement(transactionId, 0, 'Notification received');
   }
 }

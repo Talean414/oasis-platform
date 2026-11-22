@@ -48,6 +48,8 @@ describe('M-Pesa STK push (real Postgres)', () => {
     isConfigured: jest.Mock;
     callbackMode: jest.Mock;
     stkPush: jest.Mock;
+    getIpnPublicKey: jest.Mock;
+    getStkCallbackToken: jest.Mock;
   };
 
   beforeAll(async () => {
@@ -76,6 +78,8 @@ describe('M-Pesa STK push (real Postgres)', () => {
         invoiceNumber: '1234567-OAS-1A2B3C4D',
         customerMessage: 'Success. Request accepted for processing',
       }),
+      getIpnPublicKey: jest.fn().mockReturnValue(undefined),
+      getStkCallbackToken: jest.fn().mockReturnValue(undefined),
     };
     mpesa = new MpesaPaymentsService(logger as any, prisma, mpesaClient as any, orders);
   });
@@ -91,6 +95,8 @@ describe('M-Pesa STK push (real Postgres)', () => {
     jest.clearAllMocks();
     mpesaClient.isConfigured.mockReturnValue({ configured: true, missing: [] });
     mpesaClient.callbackMode.mockReturnValue('tolerant');
+    mpesaClient.getIpnPublicKey.mockReturnValue(undefined);
+    mpesaClient.getStkCallbackToken.mockReturnValue(undefined);
     mpesaClient.stkPush.mockResolvedValue({
       merchantRequestId: 'merchant-1',
       checkoutRequestId: 'ws_CO_TEST_1',
@@ -313,17 +319,96 @@ describe('M-Pesa STK push (real Postgres)', () => {
       expect(await prisma.orderPayment.count({ where: { orderId: order.id } })).toBe(0);
     });
 
-    it('acks the IPN without moving money', async () => {
-      const res = await mpesa.handleIpn({
+    it('acks a well-formed IPN without moving money (unverified mode)', async () => {
+      const body = {
         transactionReference: 'ABC123XYZ',
         transactionAmount: '1500.00',
         customerReference: '1234567-OAS-1A2B3C4D',
         customerName: 'Jane Doe',
         customerMobileNumber: '254712345678',
         timestamp: '20261122090530',
-      });
+      };
+      const res = await mpesa.handleIpn({ rawBody: Buffer.from(JSON.stringify(body)), body });
       expect(res).toEqual({ transactionID: 'ABC123XYZ', statusCode: 0, statusMessage: 'Notification received' });
       expect(await prisma.orderPayment.count()).toBe(0);
+    });
+
+    it('refuses an IPN whose signature does not verify (when a key is configured)', async () => {
+      const { generateKeyPairSync } = await import('crypto');
+      const { publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+      mpesaClient.getIpnPublicKey.mockReturnValue(
+        publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+      );
+      const body = { transactionReference: 'ABC123XYZ', transactionAmount: '1500.00' };
+      const res = await mpesa.handleIpn({
+        rawBody: Buffer.from(JSON.stringify(body)),
+        signature: 'aGVsbG8gd29ybGQ=', // not a valid RSA-SHA256 signature for this body
+        body,
+      });
+      expect(res.statusCode).toBe(1);
+      expect(await prisma.orderPayment.count()).toBe(0);
+    });
+
+    it('accepts an IPN whose signature verifies, acking with the till-echo shape when applicable', async () => {
+      const { generateKeyPairSync, sign } = await import('crypto');
+      const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+      mpesaClient.getIpnPublicKey.mockReturnValue(
+        publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+      );
+      const body = {
+        transactionReference: 'ABC123XYZ',
+        transactionAmount: '1500.00',
+        customerReference: '1234567-OAS-1A2B3C4D',
+      };
+      const rawBody = Buffer.from(JSON.stringify(body));
+      const signature = sign('RSA-SHA256', rawBody, privateKey).toString('base64');
+      const res = await mpesa.handleIpn({ rawBody, signature, body });
+      expect(res.statusCode).toBe(0);
+      expect(await prisma.orderPayment.count()).toBe(0);
+    });
+
+    it('refuses the unsigned validation kind outright', async () => {
+      const body = { customerReference: 'CUST-1', organizationReference: 'ORG-1' };
+      const res = await mpesa.handleIpn({ rawBody: Buffer.from(JSON.stringify(body)), body });
+      expect(res.statusCode).toBe(1);
+      expect(await prisma.orderPayment.count()).toBe(0);
+    });
+
+    it('acks a till-shaped IPN with the echo acknowledgement', async () => {
+      const body = {
+        header: { messageID: 'MID-9', originatorConversationID: 'OC-9' },
+        requestPayload: { primaryData: { transactionID: 'TID-9' } },
+      };
+      const res = await mpesa.handleIpn({ rawBody: Buffer.from(JSON.stringify(body)), body });
+      expect(res).toEqual({
+        header: {
+          messageID: 'MID-9',
+          originatorConversationID: 'OC-9',
+          statusCode: '0',
+          statusMessage: 'Success',
+        },
+        responsePayload: { transactionInfo: { transactionId: 'TID-9' } },
+      });
+      expect(await prisma.orderPayment.count()).toBe(0);
+    });
+
+    it('rejects an STK callback with the wrong capability token without touching the order', async () => {
+      const order = await pendingOrder('1500.00');
+      mpesaClient.getStkCallbackToken.mockReturnValue('secret-token-123');
+      const res = await mpesa.handleStkCallback(CALLBACK_SUCCESS, 'wrong-token');
+      expect(res).toEqual({ acknowledged: true, recorded: false, reason: 'bad_token' });
+      const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(after.mpesaStkStatus).toBe('PENDING');
+      expect(await prisma.orderPayment.count({ where: { orderId: order.id } })).toBe(0);
+    });
+
+    it('accepts an STK callback with the right capability token', async () => {
+      const order = await pendingOrder('1500.00');
+      mpesaClient.getStkCallbackToken.mockReturnValue('secret-token-123');
+      const res = await mpesa.handleStkCallback(CALLBACK_SUCCESS, 'secret-token-123');
+      expect(res.recorded).toBe(true);
+      const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(after.mpesaStkStatus).toBe('SUCCESS');
     });
 
     it('acks malformed callbacks without touching the order', async () => {

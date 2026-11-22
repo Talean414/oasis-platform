@@ -14,6 +14,7 @@ import {
   Post,
   Put,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { FeatureGuard } from '../../features/feature.guard';
@@ -493,17 +494,25 @@ export class GatewayController {
   // the callback body — see its tolerance mode (KCB_CALLBACK_STRICT).
   @Public()
   @Post('payments/mpesa/callback')
-  async mpesaCallback(@Body() body: any) {
-    return this.ordersProxy.mpesaCallback(body);
+  async mpesaCallback(@Body() body: any, @Query('token') token?: string) {
+    return this.ordersProxy.mpesaCallback(body, token);
   }
 
-  // Buni IPN — customer paid the Paybill directly, no STK prompt. No JWT;
-  // order-service acknowledges and logs (log-only until D9 IPN semantics
-  // are decided). Always answered so Buni does not retry.
+  // Buni IPN — SIGNED by KCB. The raw request bytes and the Signature
+  // header are relayed verbatim; the order-service verifies them against
+  // the KCB-issued public key (KCB_IPN_PUBLIC_KEY) before doing anything.
+  // Always answered so Buni does not retry.
   @Public()
   @Post('payments/kcb/ipn')
-  async kcbIpn(@Body() body: any) {
-    return this.ordersProxy.kcbIpn(body);
+  async kcbIpn(@Req() req: any) {
+    const rawBody: Buffer | undefined = (req as any)?.rawBody;
+    const signature = req?.headers?.['signature'] as string | undefined;
+    if (!rawBody) {
+      // rawBody capture must stay enabled (main.ts: rawBody: true) — without
+      // it the signature cannot be verified and the relay must refuse.
+      return { transactionID: '', statusCode: 1, statusMessage: 'IPN relay misconfigured (no raw body)' };
+    }
+    return this.ordersProxy.kcbIpn(rawBody, signature);
   }
 
   @Patch('orders/:orderId/approve')

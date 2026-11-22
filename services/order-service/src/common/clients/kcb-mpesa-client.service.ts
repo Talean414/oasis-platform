@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { AxiosError } from 'axios';
 import { catchError, firstValueFrom } from 'rxjs';
+import { randomUUID } from 'crypto';
 import { buildKcbStkPushPayload } from '../mpesa';
 
 const TIMEOUT_MS = 15_000;
@@ -22,6 +23,10 @@ interface KcbConfig {
   orgPassKey?: string;
   appBaseUrl?: string;
   callbackStrict: boolean;
+  routeCode?: string;
+  operation: string;
+  stkCallbackToken?: string;
+  ipnPublicKey?: string;
 }
 
 interface TokenCache {
@@ -66,6 +71,16 @@ export class KcbMpesaClientService {
     return this.config().callbackStrict;
   }
 
+  /** PEM KCB issues for the IPN route, or undefined when not configured. */
+  getIpnPublicKey(): string | undefined {
+    return this.config().ipnPublicKey;
+  }
+
+  /** Capability token for the unsigned STK callback route, or undefined. */
+  getStkCallbackToken(): string | undefined {
+    return this.config().stkCallbackToken;
+  }
+
   callbackMode(): 'strict' | 'tolerant' {
     return this.isCallbackStrict() ? 'strict' : 'tolerant';
   }
@@ -83,6 +98,10 @@ export class KcbMpesaClientService {
       orgPassKey: get('orgPassKey') || undefined,
       appBaseUrl: get('appBaseUrl') || undefined,
       callbackStrict: get('callbackStrict') === 'true',
+      routeCode: get('routeCode') || undefined,
+      operation: get('operation') || 'STKPush',
+      stkCallbackToken: get('stkCallbackToken') || undefined,
+      ipnPublicKey: get('ipnPublicKey') || undefined,
     };
   }
 
@@ -169,7 +188,18 @@ export class KcbMpesaClientService {
       paybillShortcode: config.paybillShortcode,
       orgPassKey: config.orgPassKey,
       appBaseUrl: config.appBaseUrl,
+      callbackToken: config.stkCallbackToken,
     });
+
+    // Buni's M-PESA Express expects these headers (routeCode is assigned per
+    // integration). Without a routeCode the request goes out as our plain
+    // example shaped it — some integrations work without it, but if your Buni
+    // pack assigns one, set KCB_ROUTE_CODE.
+    const buniHeaders: Record<string, string> = {
+      operation: config.operation,
+      messageId: randomUUID().replace(/-/g, '').slice(0, 32),
+    };
+    if (config.routeCode) buniHeaders.routeCode = config.routeCode;
 
     let response: any;
     try {
@@ -179,6 +209,7 @@ export class KcbMpesaClientService {
           headers: {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json',
+            ...buniHeaders,
           },
         }),
       );
@@ -186,9 +217,33 @@ export class KcbMpesaClientService {
       this.raiseKcbError(err, 'STK push');
     }
 
+    // Buni answers with two independent verdicts — the gateway's
+    // header.statusCode and Safaricom's response.ResponseCode. BOTH must be
+    // zero. A non-zero in either is a business failure even on HTTP 200.
+    const data = response?.data ?? {};
+    const headerCode = data?.header?.statusCode;
+    const safaricomCode = data?.response?.ResponseCode ?? data?.ResponseCode;
+    const isZero = (v: unknown) =>
+      v !== undefined && v !== null && String(v).trim() !== '' && Number(v) === 0;
+    const hasVerdict = headerCode !== undefined || safaricomCode !== undefined;
+    if (
+      hasVerdict &&
+      !(
+        (headerCode === undefined || isZero(headerCode)) &&
+        (safaricomCode === undefined || isZero(safaricomCode))
+      )
+    ) {
+      const msg =
+        data?.header?.statusMessage ??
+        data?.header?.statusDescription ??
+        data?.response?.ResponseDescription ??
+        data?.response?.CustomerMessage ??
+        'the payment gateway reported a failure';
+      throw new BadGatewayException(`KCB M-Pesa STK push failed: ${msg}`);
+    }
+
     // Buni wraps the M-Pesa fields in `response` in some API revisions —
     // accept both shapes rather than guess once and be wrong forever.
-    const data = response?.data ?? {};
     const r = data?.response ?? data;
     const checkoutRequestId =
       r?.CheckoutRequestID ?? r?.CheckoutRequestId ?? data?.CheckoutRequestID ?? r?.checkoutRequestID ?? null;

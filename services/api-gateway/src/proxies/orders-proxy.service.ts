@@ -112,14 +112,22 @@ export class OrdersProxyService extends BaseProxyService {
 
   // Buni calls this with no JWT; the order-service never trusts the body —
   // it records only what its tolerance mode allows and logs everything.
-  async mpesaCallback(body: any) {
-    return this.post(`${this.baseUrl}/api/payments/mpesa/callback`, body);
+  // The STK callback route is unsigned by design, gated by a capability
+  // token appended to the callbackUrl at initiation.
+  async mpesaCallback(body: any, token?: string) {
+    const qs = token ? `?token=${encodeURIComponent(token)}` : '';
+    return this.post(`${this.baseUrl}/api/payments/mpesa/callback${qs}`, body);
   }
 
-  // Buni IPN — customer paid the Paybill directly, no STK prompt. Log-only
-  // until the owner decides the account-reference convention (D9).
-  async kcbIpn(body: any) {
-    return this.post(`${this.baseUrl}/api/payments/mpesa/ipn`, body);
+  // Buni IPN — SIGNED by KCB (RSA-SHA256 over the raw body). The raw bytes
+  // and the Signature header must reach the order-service untouched, so
+  // this relays the buffer, not a re-serialised object.
+  async kcbIpn(rawBody: Buffer, signature?: string) {
+    return this.postRaw(
+      `${this.baseUrl}/api/payments/mpesa/ipn`,
+      rawBody,
+      signature ? { signature } : undefined,
+    );
   }
 
   // Exchange (Step 8): identity fields are set by the gateway from the JWT.

@@ -27,6 +27,16 @@ export const envSchema = z.object({
   // 'true': never record from an unverified callback (sale stays PENDING
   // until an admin reconciles). Default tolerant — see BLUEPRINT D9.
   KCB_CALLBACK_STRICT: z.enum(['true', 'false']).default('false'),
+  // M-PESA Express headers — routeCode is issued per integration in the Buni
+  // pack; operation defaults to STKPush, messageId is generated per call.
+  KCB_ROUTE_CODE: z.string().optional(),
+  KCB_OPERATION: z.string().default('STKPush'),
+  // Capability token for the unsigned STK callback route. When set, the
+  // initiation appends ?token=<secret> to the registered callbackUrl.
+  KCB_STK_CALLBACK_TOKEN: z.string().optional(),
+  // PEM KCB issues for the IPN route (RSA-SHA256, 'Signature' header).
+  // Newlines may be stored as literal \n — normalised at read time.
+  KCB_IPN_PUBLIC_KEY: z.string().optional(),
 
   // Observability
   LOG_LEVEL: z

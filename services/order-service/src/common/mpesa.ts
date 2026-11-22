@@ -40,17 +40,24 @@ export function buildKcbStkPushPayload(input: {
   phoneNumber: string;
   amountKes: number;
   accountReference: string;
+  /** Buni caps transactionDescription at 13 chars — pass the order reference. */
   description: string;
   accountNumber: string;
   sharedShortCode: boolean;
   paybillShortcode: string;
   orgPassKey?: string;
   appBaseUrl: string;
+  /** Capability token for the unsigned STK callback route (KCB_STK_CALLBACK_TOKEN). */
+  callbackToken?: string;
 }): KcbStkPushRequest {
   const reference = input.accountReference; // OAS-XXXXXXXX (12 chars)
   const invoiceNumber = input.sharedShortCode
     ? `${input.accountNumber}-${reference}`.slice(0, 20)
     : reference.slice(0, 20);
+  const base = input.appBaseUrl.replace(/\/+$/, '');
+  const callbackUrl = input.callbackToken
+    ? `${base}/api/payments/mpesa/callback?token=${encodeURIComponent(input.callbackToken)}`
+    : `${base}/api/payments/mpesa/callback`;
   return {
     phoneNumber: normalizeKenyanPhone(input.phoneNumber),
     amount: String(Math.ceil(input.amountKes)),
@@ -59,8 +66,8 @@ export function buildKcbStkPushPayload(input: {
     orgShortCode: input.paybillShortcode,
     // Shared shortcode: no org passkey — funds route by account number.
     orgPassKey: input.sharedShortCode ? '' : input.orgPassKey ?? '',
-    callbackUrl: `${input.appBaseUrl.replace(/\/+$/, '')}/api/payments/mpesa/callback`,
-    transactionDescription: input.description,
+    callbackUrl,
+    transactionDescription: input.description.slice(0, 13),
   };
 }
 
