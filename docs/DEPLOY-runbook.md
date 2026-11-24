@@ -304,6 +304,11 @@ assignment, and the `boutique` branch's `SHELF` + `BACK_STORE` stock
 locations. It refuses to run if a super admin already exists, so it cannot
 accidentally add one to a live system.
 
+It needs no local `node_modules` — the password hash is produced inside the
+running `oasis-auth` container, which already has argon2 built for this
+architecture. `psql` is not needed on the host either; the script execs into
+`oasis-postgres`.
+
 ---
 
 ## 8. Verify the public entry point

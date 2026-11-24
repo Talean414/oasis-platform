@@ -63,9 +63,18 @@ EXISTING=$(psql_db oasis_employee -c \
 # Generated with the auth service's own argon2 build, so the hash is exactly
 # what the login path will verify against.
 echo "🔐 Hashing password..."
-HASH=$(cd services/auth-service && BOOTSTRAP_PASSWORD="$BOOTSTRAP_PASSWORD" node -e \
-  "require('argon2').hash(process.env.BOOTSTRAP_PASSWORD).then(h => process.stdout.write(h))")
-[ -n "$HASH" ] || { echo "❌ Could not hash the password"; exit 1; }
+HASH_JS="require('argon2').hash(process.env.BOOTSTRAP_PASSWORD).then(h => process.stdout.write(h))"
+if [ -d services/auth-service/node_modules/argon2 ]; then
+  HASH=$(cd services/auth-service && BOOTSTRAP_PASSWORD="$BOOTSTRAP_PASSWORD" node -e "$HASH_JS")
+else
+  # A deploy box builds Docker images and never installs node_modules on the
+  # host, so argon2 (a native module) is not available there. The running
+  # auth container has it compiled for this exact architecture.
+  echo "   no local node_modules — hashing inside oasis-auth"
+  HASH=$(docker exec -e BOOTSTRAP_PASSWORD="$BOOTSTRAP_PASSWORD" \
+    "${AUTH_CONTAINER:-oasis-auth}" node -e "$HASH_JS" 2>&1) || HASH=""
+fi
+[ -n "$HASH" ] || { echo "❌ Could not hash the password"; echo "   Output: ${HASH:-<empty>}"; exit 1; }
 
 # ── 1. Auth user ─────────────────────────────────────────────────────────────
 echo "👤 Creating auth user $EMAIL..."
