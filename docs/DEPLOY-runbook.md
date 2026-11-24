@@ -8,7 +8,7 @@ verify each before moving on.
 
 | Part | What | Where | How |
 |---|---|---|---|
-| Backend | 7 NestJS services + Postgres + Redis + Caddy | VPS `65.108.48.234` | `scripts/deploy.sh` |
+| Backend | 7 NestJS services + Postgres + Redis + Caddy | VPS `79.72.91.120` | `scripts/deploy.sh` |
 | Admin site | `apps/admin` (Next.js) | Vercel → `admin.shopoasis.ke` | Vercel build |
 | Staff app | `apps/employee` (Expo) | Staff Android devices | APK via EAS |
 
@@ -16,7 +16,7 @@ verify each before moving on.
 
 ## 0. Before you touch the server
 
-- [ ] **DNS.** Two A records must point at `65.108.48.234`:
+- [ ] **DNS.** Two A records must point at `79.72.91.120`:
       `api.shopoasis.ke` and `ws.shopoasis.ke`. Without these Caddy cannot
       get a TLS certificate and nothing can reach the backend.
 - [ ] **Firewall.** Ports `80` and `443` open to the internet (`80` is needed
@@ -39,7 +39,7 @@ verify each before moving on.
 SSH in:
 
 ```bash
-ssh ubuntu@65.108.48.234
+ssh ubuntu@79.72.91.120
 ```
 
 **Docker** (skip if `docker --version` already answers):
@@ -104,6 +104,18 @@ CORS_ORIGIN=http://localhost:3010,https://admin.shopoasis.ke
 `CORS_ORIGIN` is a comma-separated list of browser origins allowed to call
 the API. It **must** contain `https://admin.shopoasis.ke` or the admin panel
 gets CORS errors while the API looks perfectly healthy.
+
+**One value that is specific to this machine** — the gateway joins the host's
+docker group so it can read `/var/run/docker.sock` (that is what powers the
+admin System tab's restart controls). The group id differs per install:
+
+```bash
+getent group docker | cut -d: -f3
+```
+
+Put that number in `.env` as `DOCKER_GID=<number>`. Leaving it at the default
+`983` is harmless — the socket mount just fails and those buttons return 503
+— but setting it makes them work.
 
 Check it:
 
