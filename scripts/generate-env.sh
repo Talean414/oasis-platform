@@ -80,14 +80,19 @@ LOG_LEVEL=info
 # ── Receipts (S5) ────────────────────────────────────────────────────────────
 # Printed on every receipt.
 #
+# Values with spaces MUST be double-quoted — this file is read by bash as well
+# as by docker compose, and an unquoted value stops the deploy:
+#    RECEIPT_BUSINESS_NAME=Oasis Boutique    <- "Boutique: command not found"
+#    RECEIPT_BUSINESS_NAME="Oasis Boutique"  <- correct
+#
 # If the business is NOT VAT-registered, set RECEIPT_VAT_REGISTERED=false:
 # receipts then carry the shop name, address and phone only — no PIN, no VAT
 # number, no VAT breakdown, and no "not a valid tax receipt" warning.
 # Leave it true (or unset) for a VAT-registered business and fill in the PIN
 # and VAT number — a receipt without them is not a valid tax receipt.
-# RECEIPT_BUSINESS_NAME=Oasis Boutique
-# RECEIPT_ADDRESS=
-# RECEIPT_PHONE=
+# RECEIPT_BUSINESS_NAME="Oasis Boutique"
+# RECEIPT_ADDRESS="123 Moi Avenue, Kisii"
+# RECEIPT_PHONE="+254 700 000 000"
 # RECEIPT_VAT_REGISTERED=true
 # RECEIPT_KRA_PIN=
 # RECEIPT_VAT_NUMBER=

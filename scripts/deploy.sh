@@ -54,7 +54,16 @@ echo "🚀 Oasis Platform Deploy"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━"
 
 echo "📥 Pulling latest code..."
-git pull origin main
+# Pull whatever this checkout is actually on. Hardcoding `main` silently did
+# nothing when the box was on a feature branch, so a deploy could run the
+# previous commit while reporting success. --ff-only keeps a diverged branch
+# from being merged behind the operator's back.
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+if [ "$BRANCH" = "HEAD" ]; then
+  echo "   detached HEAD — skipping pull (deploying the commit already checked out)"
+else
+  git pull --ff-only origin "$BRANCH"
+fi
 
 # Check env AFTER pulling — a new required var shows up in .env.example only
 # once the pull brings it in, and we need to catch it before touching containers.

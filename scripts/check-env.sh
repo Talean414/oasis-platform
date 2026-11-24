@@ -35,6 +35,32 @@ fi
 # blank receipt header must never block a deploy.
 REQUIRED_VARS=$(grep -oE '^[A-Z_]+=$' "$EXAMPLE_FILE" | sed 's/=$//' | grep -v '^RECEIPT_' || true)
 
+# ── Does the file actually parse? ────────────────────────────────────────────
+# .env is read by two different parsers. docker compose takes everything after
+# "=" as the value, spaces included. bash — which migrate.sh uses to `source`
+# the file — reads an unquoted value with a space as "KEY=value" followed by a
+# command to run, so a receipt business name like
+#
+#     RECEIPT_BUSINESS_NAME=Oasis Boutique
+#
+# kills the deploy minutes later with "Boutique: command not found", from a
+# line that looks perfectly fine to grep. Compose accepts the same line
+# silently, which is why every check above passes and only the deploy fails.
+#
+# Run bash's own parser over a copy in a subshell: same rules, same line
+# numbers, and nothing leaks into this script.
+PARSE_ERROR=$(bash -c 'set -euo pipefail; set -a; source "$0"; set +a' "$ENV_FILE" 2>&1) || {
+  echo "❌ $ENV_FILE is not valid — bash cannot read it, so migrate.sh will fail:"
+  echo ""
+  echo "$PARSE_ERROR" | sed 's/^/   /'
+  echo ""
+  echo "Most likely an unquoted value containing a space. Quote it:"
+  echo '   RECEIPT_BUSINESS_NAME="Oasis Boutique"'
+  echo ""
+  echo "Use double quotes; escape any \" inside the value as \\\"."
+  exit 1
+}
+
 MISSING=()
 for VAR in $REQUIRED_VARS; do
   # Grep the actual .env for KEY=<something-non-empty>, ignoring comments.
