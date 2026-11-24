@@ -43,7 +43,10 @@ else
   echo "🔨 Building all services..."
   docker compose $COMPOSE_FILES --env-file "$ENV_FILE" build
   echo "♻️  Starting everything..."
-  docker compose $COMPOSE_FILES --env-file "$ENV_FILE" up -d
+  # --remove-orphans clears out containers for services that have left the
+  # compose file (pricing-service was decommissioned). Without it they keep
+  # running on the old image, holding ports and confusing `compose ps`.
+  docker compose $COMPOSE_FILES --env-file "$ENV_FILE" up -d --remove-orphans
 fi
 
 echo ""
