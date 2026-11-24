@@ -53,6 +53,17 @@ export class SessionsService {
     });
   }
 
+  // Lifecycle kill-switch: mark every live session for the user as revoked.
+  // Called when an admin suspends/terminates/resets an account, so access
+  // dies within one request instead of lingering until the access-token TTL.
+  async revokeAllForUser(userId: string) {
+    const result = await this.prisma.session.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return result.count;
+  }
+
   async updateLastUsed(sessionId: string) {
     return this.prisma.session.update({
       where: { id: sessionId },

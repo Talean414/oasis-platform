@@ -180,13 +180,17 @@ export interface ProductSizeGroup {
 export interface Product {
   id: string;
   name: string;
-  description?: string;
+  description?: string | null;
   status: 'ACTIVE' | 'DISCONTINUED';
   category: string;
   sizeRunMin: number | null;
   sizeRunMax: number | null;
   pairingRuleApplies: boolean;
   pairingLeniencyEnabled: boolean;
+  artNumber?: string | null;
+  design?: string | null;
+  colours?: string | null;
+  images?: string | null;
   variants: ProductVariant[];
   sizeGroups: ProductSizeGroup[];
 }
@@ -378,7 +382,7 @@ export async function fetchReceipt(orderId: string) {
   return data as import('../components/ReceiptPrint').ReceiptData;
 }
 
-// Audit for a time window: sales, voids, holds, exceptions and cash by till.
+// Audit for a time window: sales, voids, holds, exceptions and cash per employee.
 export async function fetchAudit(params: { from: string; to: string; branchId?: string }) {
   const { data } = await api.get('/orders/audit', { params });
   return data as AuditReport;
@@ -449,6 +453,10 @@ export async function createProduct(payload: {
   retailPrice: number;
   sizeRunMin?: number;
   sizeRunMax?: number;
+  artNumber?: string;
+  design?: string;
+  colours?: string;
+  images?: string;
 }) {
   const { data } = await api.post('/products', payload);
   return data as Product;
@@ -458,11 +466,15 @@ export async function updateProduct(
   id: string,
   payload: {
     name?: string;
-    description?: string;
+    description?: string | null;
     sizeRunMin?: number;
     sizeRunMax?: number;
     pairingRuleApplies?: boolean;
     pairingLeniencyEnabled?: boolean;
+    artNumber?: string | null;
+    design?: string | null;
+    colours?: string | null;
+    images?: string | null;
   },
 ) {
   const { data } = await api.patch(`/products/${id}`, payload);
@@ -499,6 +511,21 @@ export async function discontinueProduct(id: string) {
 export async function reactivateProduct(id: string) {
   const { data } = await api.patch(`/products/${id}/reactivate`);
   return data;
+}
+
+// Advisory AI retail-price suggestion (Step 1): based on the wholesale
+// price and the configurable margin curve in config/pricing.json.
+export interface PriceRecommendation {
+  wholesalePrice: number;
+  suggestedRetail: number;
+  multiplier: number;
+  bandCeiling: number | null;
+  roundToKes: number;
+}
+
+export async function fetchPriceRecommendation(wholesalePrice: number): Promise<PriceRecommendation> {
+  const { data } = await api.get('/pricing/recommend', { params: { wholesalePrice } });
+  return data as PriceRecommendation;
 }
 
 export async function fetchPairingMap(productId: string) {
@@ -573,6 +600,9 @@ export async function fetchBackStoreStock(branchId: string) {
 export async function crackOpenUnits(branchId: string, payload: {
   stockId: string;
   unitsToCrack: number;
+  // Optional exact per-size distribution — replaces the default even split.
+  // Must sum to unitsToCrack × pairsPerUnit (validated server-side too).
+  sizeBreakdown?: { variantId: string; pairs: number }[];
 }) {
   const { data } = await api.post(`/inventory/back-store/${branchId}/crack-open`, payload);
   return data;
@@ -698,6 +728,9 @@ export async function receiveWarehouseStock(payload: {
   unitCount: number;
   supplierRef?: string;
   notes?: string;
+  // Omit for the global warehouse (default). Set to a branch id to record a
+  // direct-to-branch delivery — lands in that branch's back store.
+  destinationBranchId?: string;
 }) {
   const { data } = await api.post('/global-inventory/receive', payload);
   return data;
@@ -825,6 +858,8 @@ export interface BranchAssignment {
   createdAt: string;
 }
 
+export type EmployeeStatus = 'ACTIVE' | 'SUSPENDED' | 'TERMINATED' | 'ON_LEAVE';
+
 export interface Employee {
   id: string;
   authUserId: string;
@@ -832,8 +867,36 @@ export interface Employee {
   lastName: string;
   nationalId?: string | null;
   phoneNumber?: string | null;
+  status?: EmployeeStatus;
   createdAt: string;
   assignments: BranchAssignment[];
+}
+
+export async function suspendEmployee(id: string, reason?: string) {
+  const { data } = await api.post(`/employees/${id}/suspend`, { reason });
+  return data as { id: string; status: string };
+}
+
+export async function reactivateEmployee(id: string, reason?: string) {
+  const { data } = await api.post(`/employees/${id}/reactivate`, { reason });
+  return data as { id: string; status: string };
+}
+
+export async function terminateEmployee(id: string, reason?: string) {
+  const { data } = await api.post(`/employees/${id}/terminate`, { reason });
+  return data as { id: string; status: string };
+}
+
+// Temporary password is returned exactly once — the admin hands it to the
+// employee offline and it is never shown again.
+export async function resetEmployeePassword(id: string, newPassword?: string) {
+  const { data } = await api.post(`/employees/${id}/reset-password`, { newPassword });
+  return data as { id: string; reset: boolean; temporaryPassword?: string };
+}
+
+export async function updateEmployeeRole(id: string, role: string, reason?: string) {
+  const { data } = await api.patch(`/employees/${id}/role`, { role, reason });
+  return data as { id: string; role: string };
 }
 
 export async function fetchEmployees(params?: { branchId?: string }) {

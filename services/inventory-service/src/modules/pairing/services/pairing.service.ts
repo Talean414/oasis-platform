@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { LeniencyScope } from '@oasis/prisma-inventory';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { InventoryFeatureFlagsService } from '../../../features/features.service';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -34,7 +35,10 @@ export interface MirrorInfo {
 
 @Injectable()
 export class PairingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly featureFlags: InventoryFeatureFlagsService,
+  ) {}
 
   // ─── Mirror computation ───────────────────────────────────────────────────
 
@@ -224,6 +228,33 @@ export class PairingService {
       };
     }
 
+    // Boutique wholesale bypass (owner decision 2026-11-19): at boutique,
+    // wholesale orders take ANY size combination — the pairing rule does not
+    // apply at all. Server-enforced here so both the employee app precheck
+    // and the order-service revalidation see the same answer. Fail closed:
+    // no flag file / read error => pairing enforced as usual.
+    //
+    // Note: the bypass disables ONLY the pairing rule. Variant-existence and
+    // variant-belongs-to-product checks still run below — those are basket
+    // sanity invariants, not the pairing rule.
+    let branchId = params.branchId;
+    if (!branchId) {
+      const loc = await this.prisma.stockLocation.findUnique({
+        where: { id: locationId },
+        select: { branchId: true },
+      });
+      branchId = loc?.branchId;
+    }
+    const bypassPairing =
+      !!branchId &&
+      this.featureFlags.isEnabled(
+        'sales.boutique_wholesale_free_pairing',
+        branchId,
+      );
+    if (bypassPairing) {
+      warnings.push('Pairing rule bypassed at this branch (boutique wholesale)');
+    }
+
     // Load all variants for the basket items
     const variantIds = basket.map((b) => b.variantId);
     const variants = await this.prisma.productVariant.findMany({
@@ -277,7 +308,10 @@ export class PairingService {
           groupName: group.name,
           sizeRunMin: group.sizeRunMin,
           sizeRunMax: group.sizeRunMax,
-          pairingRuleApplies: group.pairingRuleApplies,
+          // Bypass turns the pairing rule off for every group at this branch
+          // (validateGroupSlice early-returns when this is false, and never
+          // touches shelfStock). Everything else is unchanged.
+          pairingRuleApplies: bypassPairing ? false : group.pairingRuleApplies,
           pairingLeniencyEnabled: group.pairingLeniencyEnabled,
           leniencyScope: group.leniencyScope as LeniencyScope,
         });

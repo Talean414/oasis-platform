@@ -1,5 +1,5 @@
-// Thermal-printer receipt for a complete sale. Layout follows a supermarket
-// till slip: shop block, cashier, items, total with VAT, tender and change,
+// Thermal-printer receipt for a complete sale. Layout follows a classic slip:
+// shop block, staff line, items, total with VAT, tender and change,
 // barcode, footer. All server text is HTML-escaped.
 
 export interface ReceiptData {
@@ -46,7 +46,7 @@ function when(iso: string): string {
  */
 /**
  * Two templates, one per kind of customer. They differ only in the returns
- * block, which is the policy the shop enforces at the till.
+ * block, which is the policy the shop enforces at the point of sale.
  */
 const RETAIL_POLICY = `
   <div class="policy">
@@ -128,7 +128,7 @@ export function receiptHtml(r: ReceiptData, barcodeSvg = ''): string {
   <div class="rule"></div>
   <div class="row"><span>Receipt</span><span>${esc(r.receiptNo)}</span></div>
   <div class="row"><span>Date</span><span>${esc(when(r.saleDate))}</span></div>
-  ${r.cashier ? `<div class="row"><span>Cashier</span><span>${esc(r.cashier)}</span></div>` : ''}
+  ${r.cashier ? `<div class="row"><span>Staff</span><span>${esc(r.cashier)}</span></div>` : ''}
 
   <div class="rule"></div>
   ${items}

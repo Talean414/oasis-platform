@@ -52,7 +52,7 @@ export class ApprovalsService {
     // Voiding a sale is an admin decision, the same as in a supermarket. An
     // employee who could void a sale they took cash for could keep the cash.
     // Manual approval is reserved for exceptions an admin must review. Normal
-    // sales complete at the till when they are paid in full, with no approve step.
+    // sales complete at the point of sale when they are paid in full, with no approve step.
     if (!ADMIN_ROLES.includes(dto.requestingUserRole ?? '')) {
       throw new ForbiddenException(
         'Only a branch admin can approve, reject or void an order. Ask your branch admin.',
@@ -80,7 +80,7 @@ export class ApprovalsService {
     // the status we read. Two admins clicking at the same moment can't both
     // win, and the loser gets a clear message instead of a double action.
     //    The payment check runs in the same serializable transaction as the
-    //    claim. A till can't take a payment between the check and the approval,
+    //    claim. The point of sale can't take a payment between the check and the approval,
     //    and an approval can't slip past a payment being recorded.
     const claim = await runSerializable(this.prisma, async (tx) => {
       const paid = await paidCents(tx, order.id);

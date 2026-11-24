@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  MaxLength,
   Min,
 } from 'class-validator';
 
@@ -42,4 +43,31 @@ export class CreateProductDto {
   @IsInt()
   @Min(1)
   sizeRunMax?: number;
+
+  // Art number — the company-issued, product-level number (e.g. "TN 190").
+  // Distinct from variant SKUs (internal per-variant fcodes).
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  artNumber?: string;
+
+  // Design — e.g. "Air Max 90".
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  design?: string;
+
+  // Comma-separated colourways, e.g. "Black/White, Red".
+  // Temporary until colours are promoted to a table (storefront step).
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  colours?: string;
+
+  // Comma-separated image URLs, first = primary.
+  // Temporary until images are promoted to a table (storefront step).
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  images?: string;
 }

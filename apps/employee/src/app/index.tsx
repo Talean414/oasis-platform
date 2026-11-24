@@ -10,6 +10,7 @@ import { KioskGuard } from '../kiosk/KioskGuard';
 import { performTokenRefresh } from '../services/api';
 import { CalculatorScreen } from '../screens/CalculatorScreen';
 import { LoginScreen } from '../screens/LoginScreen';
+import { ExchangeScreen } from '../screens/ExchangeScreen';
 import { OrderHistoryScreen } from '../screens/OrderHistoryScreen';
 import { QueuedOrdersScreen } from '../screens/QueuedOrdersScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
@@ -32,6 +33,7 @@ export type RootStackParamList = {
   Settings: undefined;
   QueuedOrders: undefined;
   OrderHistory: undefined;
+  Exchange: { orderId: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -115,6 +117,7 @@ export default function App() {
                 <Stack.Screen name="Settings" component={SettingsScreen} />
                 <Stack.Screen name="QueuedOrders" component={QueuedOrdersScreen} />
                 <Stack.Screen name="OrderHistory" component={OrderHistoryScreen} />
+                <Stack.Screen name="Exchange" component={ExchangeScreen} />
               </>
             ) : (
               <Stack.Screen name="Login" component={LoginScreen} />

@@ -22,7 +22,7 @@ const order = {
     { productName: 'TN 190', productSku: 'TN-190-42', size: '42', quantity: 2, selectedPrice: '1100.00', total: '2200.00' },
   ],
   payments: [
-    { method: 'CASH', amountTendered: '2500.00', amountApplied: '2200.00', changeGiven: '300.00', recordedBy: 'cashier-1', createdAt: new Date('2026-11-16T10:01:00Z') },
+    { method: 'CASH', amountTendered: '2500.00', amountApplied: '2200.00', changeGiven: '300.00', recordedBy: 'emp-1', createdAt: new Date('2026-11-16T10:01:00Z') },
   ],
 };
 

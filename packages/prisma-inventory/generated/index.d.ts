@@ -2355,6 +2355,10 @@ export namespace Prisma {
   export type ProductMinAggregateOutputType = {
     id: string | null
     name: string | null
+    artNumber: string | null
+    design: string | null
+    colours: string | null
+    images: string | null
     description: string | null
     status: $Enums.ProductStatus | null
     category: $Enums.ProductCategory | null
@@ -2370,6 +2374,10 @@ export namespace Prisma {
   export type ProductMaxAggregateOutputType = {
     id: string | null
     name: string | null
+    artNumber: string | null
+    design: string | null
+    colours: string | null
+    images: string | null
     description: string | null
     status: $Enums.ProductStatus | null
     category: $Enums.ProductCategory | null
@@ -2385,6 +2393,10 @@ export namespace Prisma {
   export type ProductCountAggregateOutputType = {
     id: number
     name: number
+    artNumber: number
+    design: number
+    colours: number
+    images: number
     description: number
     status: number
     category: number
@@ -2412,6 +2424,10 @@ export namespace Prisma {
   export type ProductMinAggregateInputType = {
     id?: true
     name?: true
+    artNumber?: true
+    design?: true
+    colours?: true
+    images?: true
     description?: true
     status?: true
     category?: true
@@ -2427,6 +2443,10 @@ export namespace Prisma {
   export type ProductMaxAggregateInputType = {
     id?: true
     name?: true
+    artNumber?: true
+    design?: true
+    colours?: true
+    images?: true
     description?: true
     status?: true
     category?: true
@@ -2442,6 +2462,10 @@ export namespace Prisma {
   export type ProductCountAggregateInputType = {
     id?: true
     name?: true
+    artNumber?: true
+    design?: true
+    colours?: true
+    images?: true
     description?: true
     status?: true
     category?: true
@@ -2544,6 +2568,10 @@ export namespace Prisma {
   export type ProductGroupByOutputType = {
     id: string
     name: string
+    artNumber: string | null
+    design: string | null
+    colours: string | null
+    images: string | null
     description: string | null
     status: $Enums.ProductStatus
     category: $Enums.ProductCategory
@@ -2578,6 +2606,10 @@ export namespace Prisma {
   export type ProductSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     name?: boolean
+    artNumber?: boolean
+    design?: boolean
+    colours?: boolean
+    images?: boolean
     description?: boolean
     status?: boolean
     category?: boolean
@@ -2598,6 +2630,10 @@ export namespace Prisma {
   export type ProductSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     name?: boolean
+    artNumber?: boolean
+    design?: boolean
+    colours?: boolean
+    images?: boolean
     description?: boolean
     status?: boolean
     category?: boolean
@@ -2613,6 +2649,10 @@ export namespace Prisma {
   export type ProductSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     name?: boolean
+    artNumber?: boolean
+    design?: boolean
+    colours?: boolean
+    images?: boolean
     description?: boolean
     status?: boolean
     category?: boolean
@@ -2628,6 +2668,10 @@ export namespace Prisma {
   export type ProductSelectScalar = {
     id?: boolean
     name?: boolean
+    artNumber?: boolean
+    design?: boolean
+    colours?: boolean
+    images?: boolean
     description?: boolean
     status?: boolean
     category?: boolean
@@ -2640,7 +2684,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type ProductOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "status" | "category" | "sizeRunMin" | "sizeRunMax" | "pairingRuleApplies" | "pairingLeniencyEnabled" | "leniencyScope" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
+  export type ProductOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "artNumber" | "design" | "colours" | "images" | "status" | "category" | "sizeRunMin" | "sizeRunMax" | "pairingRuleApplies" | "pairingLeniencyEnabled" | "leniencyScope" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
   export type ProductInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     variants?: boolean | Product$variantsArgs<ExtArgs>
     sizeGroups?: boolean | Product$sizeGroupsArgs<ExtArgs>
@@ -2662,6 +2706,10 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       name: string
+      artNumber: string | null
+      design: string | null
+      colours: string | null
+      images: string | null
       description: string | null
       status: $Enums.ProductStatus
       category: $Enums.ProductCategory
@@ -3101,6 +3149,10 @@ export namespace Prisma {
   interface ProductFieldRefs {
     readonly id: FieldRef<"Product", 'String'>
     readonly name: FieldRef<"Product", 'String'>
+    readonly artNumber: FieldRef<"Product", 'String'>
+    readonly design: FieldRef<"Product", 'String'>
+    readonly colours: FieldRef<"Product", 'String'>
+    readonly images: FieldRef<"Product", 'String'>
     readonly description: FieldRef<"Product", 'String'>
     readonly status: FieldRef<"Product", 'ProductStatus'>
     readonly category: FieldRef<"Product", 'ProductCategory'>
@@ -16736,6 +16788,10 @@ export namespace Prisma {
   export const ProductScalarFieldEnum: {
     id: 'id',
     name: 'name',
+    artNumber: 'artNumber',
+    design: 'design',
+    colours: 'colours',
+    images: 'images',
     description: 'description',
     status: 'status',
     category: 'category',
@@ -17132,6 +17188,10 @@ export namespace Prisma {
     NOT?: ProductWhereInput | ProductWhereInput[]
     id?: UuidFilter<"Product"> | string
     name?: StringFilter<"Product"> | string
+    artNumber?: StringNullableFilter<"Product"> | string | null
+    design?: StringNullableFilter<"Product"> | string | null
+    colours?: StringNullableFilter<"Product"> | string | null
+    images?: StringNullableFilter<"Product"> | string | null
     description?: StringNullableFilter<"Product"> | string | null
     status?: EnumProductStatusFilter<"Product"> | $Enums.ProductStatus
     category?: EnumProductCategoryFilter<"Product"> | $Enums.ProductCategory
@@ -17151,6 +17211,10 @@ export namespace Prisma {
   export type ProductOrderByWithRelationInput = {
     id?: SortOrder
     name?: SortOrder
+    artNumber?: SortOrderInput | SortOrder
+    design?: SortOrderInput | SortOrder
+    colours?: SortOrderInput | SortOrder
+    images?: SortOrderInput | SortOrder
     description?: SortOrderInput | SortOrder
     status?: SortOrder
     category?: SortOrder
@@ -17173,6 +17237,10 @@ export namespace Prisma {
     OR?: ProductWhereInput[]
     NOT?: ProductWhereInput | ProductWhereInput[]
     name?: StringFilter<"Product"> | string
+    artNumber?: StringNullableFilter<"Product"> | string | null
+    design?: StringNullableFilter<"Product"> | string | null
+    colours?: StringNullableFilter<"Product"> | string | null
+    images?: StringNullableFilter<"Product"> | string | null
     description?: StringNullableFilter<"Product"> | string | null
     status?: EnumProductStatusFilter<"Product"> | $Enums.ProductStatus
     category?: EnumProductCategoryFilter<"Product"> | $Enums.ProductCategory
@@ -17187,11 +17255,15 @@ export namespace Prisma {
     sizeGroups?: ProductSizeGroupListRelationFilter
     packagingUnits?: PackagingUnitListRelationFilter
     shipments?: ShipmentListRelationFilter
-  }, "id">
+  }, "id" | "artNumber">
 
   export type ProductOrderByWithAggregationInput = {
     id?: SortOrder
     name?: SortOrder
+    artNumber?: SortOrderInput | SortOrder
+    design?: SortOrderInput | SortOrder
+    colours?: SortOrderInput | SortOrder
+    images?: SortOrderInput | SortOrder
     description?: SortOrderInput | SortOrder
     status?: SortOrder
     category?: SortOrder
@@ -17215,6 +17287,10 @@ export namespace Prisma {
     NOT?: ProductScalarWhereWithAggregatesInput | ProductScalarWhereWithAggregatesInput[]
     id?: UuidWithAggregatesFilter<"Product"> | string
     name?: StringWithAggregatesFilter<"Product"> | string
+    artNumber?: StringNullableWithAggregatesFilter<"Product"> | string | null
+    design?: StringNullableWithAggregatesFilter<"Product"> | string | null
+    colours?: StringNullableWithAggregatesFilter<"Product"> | string | null
+    images?: StringNullableWithAggregatesFilter<"Product"> | string | null
     description?: StringNullableWithAggregatesFilter<"Product"> | string | null
     status?: EnumProductStatusWithAggregatesFilter<"Product"> | $Enums.ProductStatus
     category?: EnumProductCategoryWithAggregatesFilter<"Product"> | $Enums.ProductCategory
@@ -18105,6 +18181,10 @@ export namespace Prisma {
   export type ProductCreateInput = {
     id?: string
     name: string
+    artNumber?: string | null
+    design?: string | null
+    colours?: string | null
+    images?: string | null
     description?: string | null
     status?: $Enums.ProductStatus
     category?: $Enums.ProductCategory
@@ -18124,6 +18204,10 @@ export namespace Prisma {
   export type ProductUncheckedCreateInput = {
     id?: string
     name: string
+    artNumber?: string | null
+    design?: string | null
+    colours?: string | null
+    images?: string | null
     description?: string | null
     status?: $Enums.ProductStatus
     category?: $Enums.ProductCategory
@@ -18143,6 +18227,10 @@ export namespace Prisma {
   export type ProductUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
@@ -18162,6 +18250,10 @@ export namespace Prisma {
   export type ProductUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
@@ -18181,6 +18273,10 @@ export namespace Prisma {
   export type ProductCreateManyInput = {
     id?: string
     name: string
+    artNumber?: string | null
+    design?: string | null
+    colours?: string | null
+    images?: string | null
     description?: string | null
     status?: $Enums.ProductStatus
     category?: $Enums.ProductCategory
@@ -18196,6 +18292,10 @@ export namespace Prisma {
   export type ProductUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
@@ -18211,6 +18311,10 @@ export namespace Prisma {
   export type ProductUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
@@ -19255,6 +19359,10 @@ export namespace Prisma {
   export type ProductCountOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    artNumber?: SortOrder
+    design?: SortOrder
+    colours?: SortOrder
+    images?: SortOrder
     description?: SortOrder
     status?: SortOrder
     category?: SortOrder
@@ -19275,6 +19383,10 @@ export namespace Prisma {
   export type ProductMaxOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    artNumber?: SortOrder
+    design?: SortOrder
+    colours?: SortOrder
+    images?: SortOrder
     description?: SortOrder
     status?: SortOrder
     category?: SortOrder
@@ -19290,6 +19402,10 @@ export namespace Prisma {
   export type ProductMinOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    artNumber?: SortOrder
+    design?: SortOrder
+    colours?: SortOrder
+    images?: SortOrder
     description?: SortOrder
     status?: SortOrder
     category?: SortOrder
@@ -22151,6 +22267,10 @@ export namespace Prisma {
   export type ProductCreateWithoutSizeGroupsInput = {
     id?: string
     name: string
+    artNumber?: string | null
+    design?: string | null
+    colours?: string | null
+    images?: string | null
     description?: string | null
     status?: $Enums.ProductStatus
     category?: $Enums.ProductCategory
@@ -22169,6 +22289,10 @@ export namespace Prisma {
   export type ProductUncheckedCreateWithoutSizeGroupsInput = {
     id?: string
     name: string
+    artNumber?: string | null
+    design?: string | null
+    colours?: string | null
+    images?: string | null
     description?: string | null
     status?: $Enums.ProductStatus
     category?: $Enums.ProductCategory
@@ -22317,6 +22441,10 @@ export namespace Prisma {
   export type ProductUpdateWithoutSizeGroupsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
@@ -22335,6 +22463,10 @@ export namespace Prisma {
   export type ProductUncheckedUpdateWithoutSizeGroupsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
@@ -22401,6 +22533,10 @@ export namespace Prisma {
   export type ProductCreateWithoutVariantsInput = {
     id?: string
     name: string
+    artNumber?: string | null
+    design?: string | null
+    colours?: string | null
+    images?: string | null
     description?: string | null
     status?: $Enums.ProductStatus
     category?: $Enums.ProductCategory
@@ -22419,6 +22555,10 @@ export namespace Prisma {
   export type ProductUncheckedCreateWithoutVariantsInput = {
     id?: string
     name: string
+    artNumber?: string | null
+    design?: string | null
+    colours?: string | null
+    images?: string | null
     description?: string | null
     status?: $Enums.ProductStatus
     category?: $Enums.ProductCategory
@@ -22644,6 +22784,10 @@ export namespace Prisma {
   export type ProductUpdateWithoutVariantsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
@@ -22662,6 +22806,10 @@ export namespace Prisma {
   export type ProductUncheckedUpdateWithoutVariantsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
@@ -22873,6 +23021,10 @@ export namespace Prisma {
   export type ProductCreateWithoutPackagingUnitsInput = {
     id?: string
     name: string
+    artNumber?: string | null
+    design?: string | null
+    colours?: string | null
+    images?: string | null
     description?: string | null
     status?: $Enums.ProductStatus
     category?: $Enums.ProductCategory
@@ -22891,6 +23043,10 @@ export namespace Prisma {
   export type ProductUncheckedCreateWithoutPackagingUnitsInput = {
     id?: string
     name: string
+    artNumber?: string | null
+    design?: string | null
+    colours?: string | null
+    images?: string | null
     description?: string | null
     status?: $Enums.ProductStatus
     category?: $Enums.ProductCategory
@@ -23091,6 +23247,10 @@ export namespace Prisma {
   export type ProductUpdateWithoutPackagingUnitsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
@@ -23109,6 +23269,10 @@ export namespace Prisma {
   export type ProductUncheckedUpdateWithoutPackagingUnitsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
@@ -24185,6 +24349,10 @@ export namespace Prisma {
   export type ProductCreateWithoutShipmentsInput = {
     id?: string
     name: string
+    artNumber?: string | null
+    design?: string | null
+    colours?: string | null
+    images?: string | null
     description?: string | null
     status?: $Enums.ProductStatus
     category?: $Enums.ProductCategory
@@ -24203,6 +24371,10 @@ export namespace Prisma {
   export type ProductUncheckedCreateWithoutShipmentsInput = {
     id?: string
     name: string
+    artNumber?: string | null
+    design?: string | null
+    colours?: string | null
+    images?: string | null
     description?: string | null
     status?: $Enums.ProductStatus
     category?: $Enums.ProductCategory
@@ -24327,6 +24499,10 @@ export namespace Prisma {
   export type ProductUpdateWithoutShipmentsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory
@@ -24345,6 +24521,10 @@ export namespace Prisma {
   export type ProductUncheckedUpdateWithoutShipmentsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    artNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    design?: NullableStringFieldUpdateOperationsInput | string | null
+    colours?: NullableStringFieldUpdateOperationsInput | string | null
+    images?: NullableStringFieldUpdateOperationsInput | string | null
     description?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
     category?: EnumProductCategoryFieldUpdateOperationsInput | $Enums.ProductCategory

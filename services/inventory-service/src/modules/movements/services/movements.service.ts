@@ -5,6 +5,7 @@ import { runSerializable } from '../../../common/serializable-transaction.util';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { InventoryService } from '../../inventory/services/inventory.service';
 import { CreateMovementDto } from '../dto/create-movement.dto';
+import { RestockForBranchDto } from '../dto/restock-for-branch.dto';
 
 // Movement types that operate on SHELF stock (loose pairs).
 const SHELF_MOVEMENT_TYPES = new Set<MovementType>([
@@ -63,6 +64,39 @@ export class MovementsService {
   // Called by TransfersService — bypasses the transfer guard.
   async createSystemMovement(dto: CreateMovementDto) {
     return this.createMovementInternal(dto);
+  }
+
+  // Internal branch-scoped restock, used by the exchange flow in
+  // order-service. Resolves the branch's SHELF StockLocation server-side and
+  // validates the variant exists, so a returned pair can never be restocked
+  // into the wrong location — and a typo can never conjure stock for a
+  // variant that does not exist.
+  async restockForBranch(dto: RestockForBranchDto) {
+    const location = await this.prisma.stockLocation.findUnique({
+      where: { branchId_type: { branchId: dto.branchId, type: 'SHELF' } },
+    });
+    if (!location) {
+      throw new NotFoundException(
+        `Stock location not found: branch=${dto.branchId} type=SHELF`,
+      );
+    }
+
+    const variant = await this.prisma.productVariant.findUnique({
+      where: { id: dto.variantId },
+    });
+    if (!variant) {
+      throw new NotFoundException(`Variant ${dto.variantId} not found`);
+    }
+
+    return this.createMovementInternal({
+      locationId: location.id,
+      variantId: dto.variantId,
+      type: MovementType.RETURN,
+      quantity: dto.quantity,
+      performedBy: dto.performedBy,
+      reason: dto.reason,
+      referenceId: dto.referenceId,
+    });
   }
 
   // ─── Core movement logic ──────────────────────────────────────────────────

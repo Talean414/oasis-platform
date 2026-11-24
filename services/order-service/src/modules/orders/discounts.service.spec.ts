@@ -71,7 +71,7 @@ function build(opts: Opts = {}) {
 }
 
 const manager = { requestingUserRole: 'MANAGER', requestingUserBranchId: 'boutique' };
-const cashier = { requestingUserRole: 'EMPLOYEE', requestingUserBranchId: 'boutique' };
+const employeeRole = { requestingUserRole: 'EMPLOYEE', requestingUserBranchId: 'boutique' };
 
 const lineRequest = (over: Row = {}) => ({
   scope: 'LINE' as const,
@@ -80,7 +80,7 @@ const lineRequest = (over: Row = {}) => ({
   value: '10',
   reason: 'Loyalty card',
   requestedBy: 'emp-1',
-  ...cashier,
+  ...employeeRole,
   ...over,
 });
 
@@ -90,7 +90,7 @@ const orderRequest = (over: Row = {}) => ({
   value: '10',
   reason: 'Staff sale',
   requestedBy: 'emp-1',
-  ...cashier,
+  ...employeeRole,
   ...over,
 });
 
@@ -179,7 +179,7 @@ describe('DiscountsService.decideDiscount', () => {
   it('refuses an approval from a role that cannot approve', async () => {
     const { svc } = build({ discountRow: pending() });
     await expect(
-      svc.decideDiscount('disc-1', { decision: 'APPROVED', decidedBy: 'mgr-1', ...cashier }),
+      svc.decideDiscount('disc-1', { decision: 'APPROVED', decidedBy: 'mgr-1', ...employeeRole }),
     ).rejects.toThrow(ForbiddenException);
   });
 
@@ -346,7 +346,7 @@ describe('DiscountsService — review-after branches', () => {
 
   it('refuses a review from an employee', async () => {
     const { svc } = build({ discountRow: applied() });
-    await expect(svc.reviewDiscount('disc-1', { reviewedBy: 'emp-2', ...cashier })).rejects.toThrow(ForbiddenException);
+    await expect(svc.reviewDiscount('disc-1', { reviewedBy: 'emp-2', ...employeeRole })).rejects.toThrow(ForbiddenException);
   });
 
   it('refuses to review a discount a manager approved (it was not applied at once)', async () => {

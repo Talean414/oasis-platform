@@ -4,7 +4,7 @@ import { PairingService } from './pairing.service';
 // Pure business rules for wholesale pairing. No database is touched, so the
 // service is constructed with a stub Prisma client.
 describe('PairingService (pure rules)', () => {
-  const svc = new PairingService({} as any);
+  const svc = new PairingService({} as any, { isEnabled: () => false } as any);
 
   describe('getMirrorSize', () => {
     it('pairs the ends of an even run inward: 36↔41, 37↔40', () => {
@@ -90,5 +90,92 @@ describe('PairingService (pure rules)', () => {
       expect(solo(37, { 37: 2, 40: 2 })).toBe(false);
       expect(solo(40, { 37: 2, 40: 2 })).toBe(false);
     });
+  });
+});
+
+// ─── Boutique wholesale bypass (owner decision 2026-11-19) ─────────────────
+describe('PairingService — boutique wholesale bypass', () => {
+  const group = {
+    id: 'g1', name: '40-45', sizeRunMin: 40, sizeRunMax: 45,
+    pairingRuleApplies: true, pairingLeniencyEnabled: false, leniencyScope: 'PER_MIRROR_PAIR',
+  };
+  const mkPrisma = (branchId: string) => ({
+    stockLocation: {
+      findUnique: jest.fn().mockResolvedValue({ id: 'loc-1', branchId }),
+    },
+    productVariant: {
+      findMany: jest.fn().mockResolvedValue([
+        { id: 'v40', productId: 'p1', size: '40', sizeGroupId: 'g1', sizeGroup: group },
+        { id: 'v45', productId: 'p1', size: '45', sizeGroupId: 'g1', sizeGroup: group },
+      ]),
+    },
+    shelfStock: { findMany: jest.fn().mockResolvedValue([]) },
+  });
+
+  it('boutique: pairing never blocks; variant checks still run, shelfStock does not', async () => {
+    const prisma = mkPrisma('boutique');
+    prisma.shelfStock.findMany.mockRejectedValue(new Error('shelfStock must not be queried when the bypass is on'));
+    const flags = { isEnabled: jest.fn().mockReturnValue(true) };
+    const svc = new PairingService(prisma as any, flags as any);
+
+    const result = await svc.validateWholesaleBasket({
+      productId: 'p1',
+      branchId: 'boutique',
+      basket: [{ variantId: 'v40', quantity: 1 }], // mirror 45 missing entirely
+    });
+    expect(result.valid).toBe(true);
+    expect(result.warnings.join(' ')).toMatch(/[Bb]ypassed/);
+    expect(prisma.shelfStock.findMany).not.toHaveBeenCalled();
+  });
+
+  it('boutique: wrong-product variants are still rejected (bypass is for pairing only)', async () => {
+    const prisma = mkPrisma('boutique');
+    prisma.productVariant.findMany.mockResolvedValue([
+      { id: 'v40', productId: 'some-other-product', size: '40', sizeGroupId: 'g1', sizeGroup: group },
+    ]);
+    const flags = { isEnabled: jest.fn().mockReturnValue(true) };
+    const svc = new PairingService(prisma as any, flags as any);
+
+    const result = await svc.validateWholesaleBasket({
+      productId: 'p1',
+      branchId: 'boutique',
+      basket: [{ variantId: 'v40', quantity: 1 }],
+    });
+    expect(result.valid).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/do not belong to product/);
+  });
+
+  it('kisii: the mirror rule is enforced — unpaired 40 rejected, paired 40+45 accepted', async () => {
+    const prisma = mkPrisma('kisii');
+    const flags = { isEnabled: jest.fn().mockReturnValue(false) };
+    const svc = new PairingService(prisma as any, flags as any);
+
+    const bad = await svc.validateWholesaleBasket({
+      productId: 'p1',
+      branchId: 'kisii',
+      basket: [{ variantId: 'v40', quantity: 1 }],
+    });
+    expect(bad.valid).toBe(false);
+    expect(bad.errors.join(' ')).toMatch(/mirror/);
+
+    const ok = await svc.validateWholesaleBasket({
+      productId: 'p1',
+      branchId: 'kisii',
+      basket: [{ variantId: 'v40', quantity: 1 }, { variantId: 'v45', quantity: 1 }],
+    });
+    expect(ok.valid).toBe(true);
+    expect(prisma.productVariant.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('oyugis: flag off — enforced too (override is boutique-only)', async () => {
+    const prisma = mkPrisma('oyugis');
+    const flags = { isEnabled: jest.fn().mockReturnValue(false) };
+    const svc = new PairingService(prisma as any, flags as any);
+    const bad = await svc.validateWholesaleBasket({
+      productId: 'p1',
+      branchId: 'oyugis',
+      basket: [{ variantId: 'v40', quantity: 1 }],
+    });
+    expect(bad.valid).toBe(false);
   });
 });

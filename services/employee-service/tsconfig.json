@@ -1,42 +1,32 @@
 {
   "extends": "../../tsconfig.base.json",
-
   "compilerOptions": {
     "module": "commonjs",
     "moduleResolution": "node",
-
     "target": "ES2023",
-
     "declaration": true,
     "removeComments": true,
-
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-
     "allowSyntheticDefaultImports": true,
-
     "sourceMap": true,
-
     "outDir": "./dist",
-
     "incremental": true,
-
     "skipLibCheck": true,
-
     "strict": true,
     "strictNullChecks": true,
-
     "forceConsistentCasingInFileNames": true,
-
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
-    "types": ["node"]
+    "types": [
+      "node",
+      "jest"
+    ]
   },
   "include": [
     "src/**/*"
   ],
-
   "exclude": [
     "node_modules",
     "dist",

@@ -121,11 +121,13 @@ export interface OrderHistoryItem {
   createdAt: string;
   items: {
     id: string;
+    variantId?: string | null;
     productName: string;
     size: string | null;
     quantity: number;
     selectedPrice: string;
     total: string;
+    exchangedQuantity?: number | null;
   }[];
 }
 
@@ -221,4 +223,55 @@ export function stockLevelFor(variantId: string, rows: ShelfStockRow[]): StockLe
   if (available <= 0) return 'red';
   if (available <= row.lowStockThreshold) return 'amber';
   return 'green';
+}
+
+// ─────────────────────────────────────────────
+// EXCHANGES (Step 8, owner decision D11 2026-11-20: exchange only —
+// never a refund, not even for defects)
+// ─────────────────────────────────────────────
+
+export interface ExchangeReturnLine {
+  orderItemId: string;
+  quantity: number;
+}
+
+export interface ExchangeReplacementItem {
+  variantId: string;
+  quantity: number;
+}
+
+export interface CreateExchangePayload {
+  lines: ExchangeReturnLine[];
+  items: ExchangeReplacementItem[];
+  reason?: string;
+}
+
+export interface ExchangeResult {
+  exchange: {
+    originalOrderId: string;
+    replacementOrderId: string;
+    credit: string;
+    valueExchanged: string;
+    lines: { orderItemId: string; productName: string; size: string | null; quantity: number }[];
+  };
+  replacement: unknown;
+}
+
+// Sends the exchange to the gateway. Server-side rules are enforced again
+// there: branch scope, paid-sale-only, remaining quantities, and the
+// replacement-value ≤ exchange-credit parity check.
+export async function createExchange(
+  orderId: string,
+  payload: CreateExchangePayload,
+): Promise<ExchangeResult> {
+  const { data } = await api.post(`/orders/${orderId}/exchange`, payload);
+  return data as ExchangeResult;
+}
+
+// The full order (same payload the gateway returns for GET /orders/:id), used
+// by the exchange screen. Items include exchangedQuantity so the screen can
+// cap returns at what remains exchangeable.
+export async function fetchOrderById(orderId: string): Promise<OrderHistoryItem> {
+  const { data } = await api.get(`/orders/${orderId}`);
+  return data as OrderHistoryItem;
 }

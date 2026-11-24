@@ -9,7 +9,7 @@ import { Input } from './Input';
 
 // Discounts on a sent order. A discount inside the branch threshold applies at
 // once. Anything above it waits for a manager or branch admin on the admin
-// app, and the till cannot take payment until that decision is made.
+// app, and payment cannot be taken until that decision is made.
 
 interface OrderItemLite {
   id: string;
@@ -90,7 +90,7 @@ export function DiscountPanel({ orderId }: Props) {
 
   const waiting = (order?.discounts ?? []).some((d) => d.status === 'PENDING');
 
-  // While a discount waits, keep the till in step with the admin decision.
+  // While a discount waits, keep the app in step with the admin decision.
   useEffect(() => {
     if (!enabled || !waiting) {
       if (pollRef.current) clearInterval(pollRef.current);

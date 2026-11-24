@@ -62,14 +62,6 @@ scrape_configs:
         labels:
           service: order-service
 
-  - job_name: pricing-service
-    metrics_path: /api/metrics
-    static_configs:
-      - targets:
-          - oasis-pricing:3005
-        labels:
-          service: pricing-service
-
   - job_name: realtime-service
     metrics_path: /api/metrics
     static_configs:

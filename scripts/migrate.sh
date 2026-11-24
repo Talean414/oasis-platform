@@ -162,7 +162,6 @@ reconcile_replaced_chain "prisma-inventory" "oasis_inventory" \
 run_migration "prisma-inventory"    "oasis_inventory"
 
 run_migration "prisma-order"        "oasis_order"
-run_migration "prisma-pricing"      "oasis_pricing"
 run_migration "prisma-notification" "oasis_notification"
 
 echo "🎉 All migrations complete"

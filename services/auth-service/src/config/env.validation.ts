@@ -19,6 +19,9 @@ export const envSchema = z.object({
   // Service communication
   EMPLOYEE_SERVICE_URL: z.string().url(),
   EMPLOYEE_INTERNAL_API_KEY: z.string().min(16),
+  // Optional dedicated key for gateway → auth-service internal calls.
+  // Falls back to EMPLOYEE_INTERNAL_API_KEY when unset.
+  AUTH_INTERNAL_API_KEY: z.union([z.literal(''), z.string().min(16)]).optional(),
 
   // Observability
   LOG_LEVEL: z

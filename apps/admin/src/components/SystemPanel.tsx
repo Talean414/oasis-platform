@@ -18,7 +18,6 @@ const SERVICE_LABELS: Record<string, string> = {
   employees: 'Employees',
   inventory: 'Inventory',
   orders: 'Orders',
-  pricing: 'Pricing (legacy)',
   realtime: 'Realtime',
   notifications: 'Notifications',
 };

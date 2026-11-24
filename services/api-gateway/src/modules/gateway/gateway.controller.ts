@@ -1,7 +1,10 @@
+import { randomInt } from 'node:crypto';
 import {
+  BadRequestException,
   Body,
   Delete,
   Controller,
+  ForbiddenException,
   Get,
   Headers,
   InternalServerErrorException,
@@ -11,6 +14,7 @@ import {
   Post,
   Put,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { FeatureGuard } from '../../features/feature.guard';
@@ -19,7 +23,6 @@ import { AuthProxyService } from '../../proxies/auth-proxy.service';
 import { EmployeeProxyService } from '../../proxies/employee-proxy.service';
 import { InventoryProxyService } from '../../proxies/inventory-proxy.service';
 import { OrdersProxyService } from '../../proxies/orders-proxy.service';
-import { PricingProxyService } from '../../proxies/pricing-proxy.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -35,7 +38,7 @@ interface AuthUser {
 }
 
 /**
- * Employees (cashiers) never see that a discount was reviewed, who reviewed it
+ * Employees never see that a discount was reviewed, who reviewed it
  * or what they said. Strips those fields from any discount in a payload.
  */
 const REVIEW_FIELDS = ['reviewedBy', 'reviewedAt', 'reviewNote'] as const;
@@ -64,7 +67,6 @@ export class GatewayController {
     private readonly authProxy: AuthProxyService,
     private readonly ordersProxy: OrdersProxyService,
     private readonly inventoryProxy: InventoryProxyService,
-    private readonly pricingProxy: PricingProxyService,
     private readonly employeeProxy: EmployeeProxyService,
   ) {}
 
@@ -198,13 +200,120 @@ export class GatewayController {
     // TransferAssignmentDto requires assignedBy — inject it from the
     // authenticated caller rather than trusting the client to supply it,
     // matching the sibling createAssignment endpoint above.
-    return this.employeeProxy.transferEmployee({ ...body, assignedBy: user.userId });
+    const result = await this.employeeProxy.transferEmployee({ ...body, assignedBy: user.userId });
+    // Branch and role travel in the JWT — revoke the employee's sessions so
+    // the old branch/role stops working immediately.
+    try {
+      const employee = body?.employeeId ? await this.employeeProxy.getEmployeeById(body.employeeId) : null;
+      if (employee?.authUserId) {
+        await this.authProxy.internalRevokeSessions(employee.authUserId);
+      }
+    } catch {
+      // Transfer itself succeeded — a revoke hiccup must not undo it. The
+      // session dies at its TTL regardless; log happens downstream.
+    }
+    return result;
   }
 
   @Get('assignments/active/:employeeId')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
   async getActiveAssignments(@Param('employeeId') employeeId: string) {
     return this.employeeProxy.getActiveAssignments(employeeId);
+  }
+
+  // ── Employee lifecycle (Step 9, flag employees.lifecycle) ─────────────────
+  // suspend / reactivate / terminate / reset-password / edit-role.
+  // BRANCH_ADMIN may only act on employees whose current branch is their own
+  // (active assignment, or the most recent one if the employee was already
+  // terminated). SUPER_ADMIN is unscoped. Auth sessions are revoked
+  // synchronously because role/branch/status travel inside the JWT.
+
+  private async assertCanManageEmployee(user: AuthUser, employeeId: string) {
+    const employee = await this.employeeProxy.getEmployeeById(employeeId).catch(() => null);
+    if (!employee) throw new NotFoundException('Employee not found');
+    if (user.role === 'SUPER_ADMIN') return employee;
+    const assignments: any[] = Array.isArray(employee.assignments) ? employee.assignments : [];
+    const active = assignments.filter((a) => a.active);
+    const pool = active.length > 0 ? active : assignments;
+    const ref = [...pool].sort((a, b) =>
+      String(b.startsAt ?? b.createdAt ?? '').localeCompare(String(a.startsAt ?? a.createdAt ?? '')),
+    )[0];
+    if (!ref || ref.branchId !== user.branchId) {
+      throw new ForbiddenException('You can only manage employees in your own branch');
+    }
+    return employee;
+  }
+
+  @Post('employees/:id/suspend')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  @RequireFeature('employees.lifecycle')
+  @UseGuards(FeatureGuard)
+  async suspendEmployee(@Param('id') id: string, @Body() body: { reason?: string }, @CurrentUser() user: AuthUser) {
+    const employee = await this.assertCanManageEmployee(user, id);
+    await this.employeeProxy.setEmployeeStatus(id, 'SUSPENDED', body?.reason);
+    await this.authProxy.internalSetUserStatus(employee.authUserId, 'SUSPENDED');
+    return { id, status: 'SUSPENDED' };
+  }
+
+  @Post('employees/:id/reactivate')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  @RequireFeature('employees.lifecycle')
+  @UseGuards(FeatureGuard)
+  async reactivateEmployee(@Param('id') id: string, @Body() body: { reason?: string }, @CurrentUser() user: AuthUser) {
+    const employee = await this.assertCanManageEmployee(user, id);
+    await this.employeeProxy.setEmployeeStatus(id, 'ACTIVE', body?.reason);
+    await this.authProxy.internalSetUserStatus(employee.authUserId, 'ACTIVE');
+    return { id, status: 'ACTIVE' };
+  }
+
+  @Post('employees/:id/terminate')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  @RequireFeature('employees.lifecycle')
+  @UseGuards(FeatureGuard)
+  async terminateEmployee(@Param('id') id: string, @Body() body: { reason?: string }, @CurrentUser() user: AuthUser) {
+    const employee = await this.assertCanManageEmployee(user, id);
+    await this.employeeProxy.setEmployeeStatus(id, 'TERMINATED', body?.reason);
+    await this.authProxy.internalSetUserStatus(employee.authUserId, 'DISABLED');
+    return { id, status: 'TERMINATED' };
+  }
+
+  @Post('employees/:id/reset-password')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  @RequireFeature('employees.lifecycle')
+  @UseGuards(FeatureGuard)
+  async resetEmployeePassword(@Param('id') id: string, @Body() body: { newPassword?: string }, @CurrentUser() user: AuthUser) {
+    const employee = await this.assertCanManageEmployee(user, id);
+    let temporaryPassword: string | undefined;
+    let newPassword = body?.newPassword;
+    if (newPassword === undefined || newPassword === '') {
+      // 14 chars from an unambiguous alphabet — handed to the employee offline
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+      temporaryPassword = Array.from({ length: 14 }, () => alphabet[randomInt(alphabet.length)]).join('');
+      newPassword = temporaryPassword;
+    } else if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      throw new BadRequestException('newPassword must be at least 8 characters');
+    }
+    await this.authProxy.internalResetPassword(employee.authUserId, newPassword);
+    return { id, reset: true, ...(temporaryPassword ? { temporaryPassword } : {}) };
+  }
+
+  @Patch('employees/:id/role')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  @RequireFeature('employees.lifecycle')
+  @UseGuards(FeatureGuard)
+  async updateEmployeeRole(@Param('id') id: string, @Body() body: { role?: string; reason?: string }, @CurrentUser() user: AuthUser) {
+    const role = body?.role;
+    if (!role || !['EMPLOYEE', 'MANAGER', 'BRANCH_ADMIN', 'SUPER_ADMIN'].includes(role)) {
+      throw new BadRequestException('role must be one of EMPLOYEE, MANAGER, BRANCH_ADMIN, SUPER_ADMIN');
+    }
+    if (role === 'SUPER_ADMIN' && user.role !== 'SUPER_ADMIN') {
+      throw new ForbiddenException('Only a SUPER_ADMIN can grant the SUPER_ADMIN role');
+    }
+    const employee = await this.assertCanManageEmployee(user, id);
+    await this.employeeProxy.setEmployeeRole(id, role, body?.reason);
+    // Role travels in the JWT — revoke so the change applies immediately.
+    await this.authProxy.internalRevokeSessions(employee.authUserId);
+    return { id, role };
   }
 
   // ── Orders ────────────────────────────────────────────────────────────────
@@ -316,8 +425,39 @@ export class GatewayController {
     );
   }
 
-  // Takes a cash tender on an order. The cashier is taken from the JWT, not the
+  // Takes a cash tender on an order. The employee is taken from the JWT, not the
   // body, so a payment can't be attributed to someone else.
+  // Exchange a paid sale: lines go back on the shelf, a zero-value
+  // replacement order is created against the original. Exchange only — never
+  // a refund. Identity comes from the JWT: the employee record id where the
+  // caller is an employee (so the exchange is attributed like a sale), else
+  // the auth user id.
+  @Post('orders/:orderId/exchange')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async createExchange(
+    @Param('orderId') orderId: string,
+    @Body() body: any,
+    @CurrentUser() user: AuthUser,
+    @Headers('authorization') authorization: string,
+  ) {
+    const employee = user.role === 'EMPLOYEE'
+      ? await this.employeeProxy.getEmployeeByAuthUserId(user.userId)
+      : null;
+    return this.ordersProxy.createExchange(
+      orderId,
+      {
+        lines: body?.lines,
+        items: body?.items,
+        reason: body?.reason,
+        employeeId: employee?.id ?? user.userId,
+        recordedBy: user.userId,
+        requestingUserRole: user.role,
+        requestingUserBranchId: user.branchId,
+      },
+      { authorization },
+    );
+  }
+
   @Post('orders/:orderId/payments')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async recordPayment(
@@ -337,6 +477,55 @@ export class GatewayController {
       },
       { authorization },
     );
+  }
+
+  // M-Pesa STK push (S10). Off until payments.mpesa_stk is enabled for the
+  // branch. Identity fields come from the JWT, never from the body.
+  @RequireFeature('payments.mpesa_stk')
+  @UseGuards(FeatureGuard)
+  @Post('orders/:orderId/payments/mpesa')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
+  async initiateMpesaStk(
+    @Param('orderId') orderId: string,
+    @Body() body: any,
+    @CurrentUser() user: AuthUser,
+    @Headers('authorization') authorization: string,
+  ) {
+    return this.ordersProxy.initiateMpesaStk(
+      orderId,
+      {
+        phone: body?.phone,
+        recordedBy: user.userId,
+        requestingUserRole: user.role,
+        requestingUserBranchId: user.branchId,
+      },
+      { authorization },
+    );
+  }
+
+  // Buni calls this directly with no JWT. The order-service never trusts
+  // the callback body — see its tolerance mode (KCB_CALLBACK_STRICT).
+  @Public()
+  @Post('payments/mpesa/callback')
+  async mpesaCallback(@Body() body: any, @Query('token') token?: string) {
+    return this.ordersProxy.mpesaCallback(body, token);
+  }
+
+  // Buni IPN — SIGNED by KCB. The raw request bytes and the Signature
+  // header are relayed verbatim; the order-service verifies them against
+  // the KCB-issued public key (KCB_IPN_PUBLIC_KEY) before doing anything.
+  // Always answered so Buni does not retry.
+  @Public()
+  @Post('payments/kcb/ipn')
+  async kcbIpn(@Req() req: any) {
+    const rawBody: Buffer | undefined = (req as any)?.rawBody;
+    const signature = req?.headers?.['signature'] as string | undefined;
+    if (!rawBody) {
+      // rawBody capture must stay enabled (main.ts: rawBody: true) — without
+      // it the signature cannot be verified and the relay must refuse.
+      return { transactionID: '', statusCode: 1, statusMessage: 'IPN relay misconfigured (no raw body)' };
+    }
+    return this.ordersProxy.kcbIpn(rawBody, signature);
   }
 
   @Patch('orders/:orderId/approve')
@@ -576,6 +765,18 @@ export class GatewayController {
     return this.inventoryProxy.reactivateProduct(id);
   }
 
+  // ── Pricing ───────────────────────────────────────────────────────────────
+
+  @Get('pricing/recommend')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
+  async getPriceRecommendation(@Query('wholesalePrice') wholesalePrice?: string) {
+    const value = Number(wholesalePrice);
+    if (!wholesalePrice || !Number.isFinite(value) || value <= 0) {
+      throw new BadRequestException('wholesalePrice must be a positive number');
+    }
+    return this.inventoryProxy.getPriceRecommendation(value);
+  }
+
   // ── Pairing ───────────────────────────────────────────────────────────────
 
   @Get('pairing/map/:productId')
@@ -741,8 +942,14 @@ export class GatewayController {
   // ── Warehouse receiving ────────────────────────────────────────────────────────────
   @Post('global-inventory/receive')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
-  async receiveWarehouseStock(@Body() body: any) {
-    return this.inventoryProxy.receiveWarehouseStock(body);
+  async receiveWarehouseStock(@Body() body: any, @CurrentUser() user: AuthUser) {
+    // Direct-to-branch deliveries: a non-SUPER_ADMIN may only receive into
+    // their own branch. Warehouse receives (no destinationBranchId) are
+    // unchanged.
+    if (user.role !== 'SUPER_ADMIN' && body.destinationBranchId) {
+      body = { ...body, destinationBranchId: user.branchId };
+    }
+    return this.inventoryProxy.receiveWarehouseStock({ ...body, performedBy: user.userId });
   }
 
   @Get('global-inventory/packaged')
@@ -796,7 +1003,7 @@ export class GatewayController {
     // back store — this mutates stock, so the param is never trusted.
     const effectiveBranchId =
       user.role === 'SUPER_ADMIN' ? branchId : user.branchId;
-    return this.inventoryProxy.crackOpenUnits(effectiveBranchId, body);
+    return this.inventoryProxy.crackOpenUnits(effectiveBranchId, { ...body, performedBy: user.userId });
   }
 
   // ── Transfers ───────────────────────────────────────────────────────────────────────────
@@ -830,74 +1037,6 @@ export class GatewayController {
     });
   }
 
-  // ── Pricing ───────────────────────────────────────────────────────────────
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Get('pricing/config/primary-branch')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async getPrimaryBranch() {
-    return this.pricingProxy.getPrimaryBranch();
-  }
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Get('pricing/:branchId/:productId/effective')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
-  async getEffectivePrice(
-    @Param('branchId') branchId: string,
-    @Param('productId') productId: string,
-  ) {
-    return this.pricingProxy.getEffectivePrice(branchId, productId);
-  }
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Get('pricing/:branchId/:productId')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
-  async getPrices(
-    @Param('branchId') branchId: string,
-    @Param('productId') productId: string,
-  ) {
-    return this.pricingProxy.getProductPrices(branchId, productId);
-  }
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Post('pricing')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async createPrice(@Body() body: any, @CurrentUser() user: AuthUser) {
-    return this.pricingProxy.createPrice({
-      ...body,
-      createdBy: user.userId,
-      branchId: user.role === 'SUPER_ADMIN' ? body.branchId : user.branchId,
-    });
-  }
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Patch('pricing/:priceId')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER')
-  async updatePrice(
-    @Param('priceId') priceId: string,
-    @Body() body: any,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.pricingProxy.updatePrice(priceId, { ...body, changedBy: user.userId });
-  }
-
-  // ── Recommendations ───────────────────────────────────────────────────────
-
-  @RequireFeature('pricing.legacy_service')
-  @UseGuards(FeatureGuard)
-  @Get('recommendations/:branchId/:productId')
-  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
-  async getRecommendations(
-    @Param('branchId') branchId: string,
-    @Param('productId') productId: string,
-  ) {
-    return this.pricingProxy.getRecommendation(branchId, productId);
-  }
   // ── Size groups ─────────────────────────────────────────────────────────
 
   @Post('products/:id/size-groups')

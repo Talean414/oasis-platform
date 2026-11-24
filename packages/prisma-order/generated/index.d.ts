@@ -57,7 +57,8 @@ export type OrderType = (typeof OrderType)[keyof typeof OrderType]
 
 
 export const PaymentMethod: {
-  CASH: 'CASH'
+  CASH: 'CASH',
+  MPESA: 'MPESA'
 };
 
 export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]
@@ -1500,6 +1501,12 @@ export namespace Prisma {
     discountTotal: Decimal | null
     notes: string | null
     reservationReference: string | null
+    exchangeOfOrderId: string | null
+    mpesaStkResultDesc: string | null
+    mpesaStkStatus: string | null
+    mpesaCheckoutRequestId: string | null
+    mpesaMerchantRequestId: string | null
+    mpesaPhone: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1517,6 +1524,12 @@ export namespace Prisma {
     discountTotal: Decimal | null
     notes: string | null
     reservationReference: string | null
+    exchangeOfOrderId: string | null
+    mpesaStkResultDesc: string | null
+    mpesaStkStatus: string | null
+    mpesaCheckoutRequestId: string | null
+    mpesaMerchantRequestId: string | null
+    mpesaPhone: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1534,6 +1547,12 @@ export namespace Prisma {
     discountTotal: number
     notes: number
     reservationReference: number
+    exchangeOfOrderId: number
+    mpesaStkResultDesc: number
+    mpesaStkStatus: number
+    mpesaCheckoutRequestId: number
+    mpesaMerchantRequestId: number
+    mpesaPhone: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -1546,6 +1565,7 @@ export namespace Prisma {
     vatRate?: true
     vatAmount?: true
     discountTotal?: true
+    mpesaStkResultCode?: true
   }
 
   export type OrderSumAggregateInputType = {
@@ -1569,6 +1589,12 @@ export namespace Prisma {
     discountTotal?: true
     notes?: true
     reservationReference?: true
+    exchangeOfOrderId?: true
+    mpesaStkResultDesc?: true
+    mpesaStkStatus?: true
+    mpesaCheckoutRequestId?: true
+    mpesaMerchantRequestId?: true
+    mpesaPhone?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1586,6 +1612,12 @@ export namespace Prisma {
     discountTotal?: true
     notes?: true
     reservationReference?: true
+    exchangeOfOrderId?: true
+    mpesaStkResultDesc?: true
+    mpesaStkStatus?: true
+    mpesaCheckoutRequestId?: true
+    mpesaMerchantRequestId?: true
+    mpesaPhone?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1603,6 +1635,12 @@ export namespace Prisma {
     discountTotal?: true
     notes?: true
     reservationReference?: true
+    exchangeOfOrderId?: true
+    mpesaStkResultDesc?: true
+    mpesaStkStatus?: true
+    mpesaCheckoutRequestId?: true
+    mpesaMerchantRequestId?: true
+    mpesaPhone?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -1707,6 +1745,12 @@ export namespace Prisma {
     discountTotal: Decimal
     notes: string | null
     reservationReference: string | null
+    exchangeOfOrderId: string | null
+    mpesaStkResultDesc: string | null
+    mpesaStkStatus: string | null
+    mpesaCheckoutRequestId: string | null
+    mpesaMerchantRequestId: string | null
+    mpesaPhone: string | null
     createdAt: Date
     updatedAt: Date
     _count: OrderCountAggregateOutputType | null
@@ -1743,6 +1787,13 @@ export namespace Prisma {
     discountTotal?: boolean
     notes?: boolean
     reservationReference?: boolean
+    exchangeOfOrderId?: boolean
+    mpesaStkResultCode?: boolean
+    mpesaStkResultDesc?: boolean
+    mpesaStkStatus?: boolean
+    mpesaCheckoutRequestId?: boolean
+    mpesaMerchantRequestId?: boolean
+    mpesaPhone?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     items?: boolean | Order$itemsArgs<ExtArgs>
@@ -1765,6 +1816,13 @@ export namespace Prisma {
     discountTotal?: boolean
     notes?: boolean
     reservationReference?: boolean
+    exchangeOfOrderId?: boolean
+    mpesaStkResultCode?: boolean
+    mpesaStkResultDesc?: boolean
+    mpesaStkStatus?: boolean
+    mpesaCheckoutRequestId?: boolean
+    mpesaMerchantRequestId?: boolean
+    mpesaPhone?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["order"]>
@@ -1782,6 +1840,13 @@ export namespace Prisma {
     discountTotal?: boolean
     notes?: boolean
     reservationReference?: boolean
+    exchangeOfOrderId?: boolean
+    mpesaStkResultCode?: boolean
+    mpesaStkResultDesc?: boolean
+    mpesaStkStatus?: boolean
+    mpesaCheckoutRequestId?: boolean
+    mpesaMerchantRequestId?: boolean
+    mpesaPhone?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["order"]>
@@ -1799,11 +1864,18 @@ export namespace Prisma {
     discountTotal?: boolean
     notes?: boolean
     reservationReference?: boolean
+    exchangeOfOrderId?: boolean
+    mpesaStkResultCode?: boolean
+    mpesaStkResultDesc?: boolean
+    mpesaStkStatus?: boolean
+    mpesaCheckoutRequestId?: boolean
+    mpesaMerchantRequestId?: boolean
+    mpesaPhone?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "branchId" | "employeeId" | "orderType" | "status" | "subtotal" | "total" | "vatRate" | "vatAmount" | "discountTotal" | "notes" | "reservationReference" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "branchId" | "employeeId" | "orderType" | "status" | "subtotal" | "total" | "vatRate" | "vatAmount" | "discountTotal" | "notes" | "reservationReference" | "exchangeOfOrderId" | "mpesaPhone" | "mpesaMerchantRequestId" | "mpesaCheckoutRequestId" | "mpesaStkStatus" | "mpesaStkResultCode" | "mpesaStkResultDesc" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
   export type OrderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | Order$itemsArgs<ExtArgs>
     orderApprovals?: boolean | Order$orderApprovalsArgs<ExtArgs>
@@ -1835,6 +1907,24 @@ export namespace Prisma {
       discountTotal: Prisma.Decimal
       notes: string | null
       reservationReference: string | null
+      exchangeOfOrderId: string | null
+      mpesaStkResultCode: number | null
+      mpesaStkResultDesc: string | null
+    mpesaStkResultDesc: string | null
+      mpesaStkStatus: string | null
+    mpesaStkStatus: string | null
+      mpesaCheckoutRequestId: string | null
+    mpesaCheckoutRequestId: string | null
+      mpesaMerchantRequestId: string | null
+    mpesaMerchantRequestId: string | null
+      mpesaPhone: string | null
+    mpesaPhone: string | null
+    exchangeOfOrderId: string | null
+    mpesaStkResultDesc: string | null
+    mpesaStkStatus: string | null
+    mpesaCheckoutRequestId: string | null
+    mpesaMerchantRequestId: string | null
+    mpesaPhone: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["order"]>
@@ -2276,6 +2366,13 @@ export namespace Prisma {
     readonly discountTotal: FieldRef<"Order", 'Decimal'>
     readonly notes: FieldRef<"Order", 'String'>
     readonly reservationReference: FieldRef<"Order", 'String'>
+    readonly exchangeOfOrderId: FieldRef<"Order", 'String'>
+    readonly mpesaStkResultCode: FieldRef<"Order", 'Int'>
+    readonly mpesaStkResultDesc: FieldRef<"Order", 'String'>
+    readonly mpesaStkStatus: FieldRef<"Order", 'String'>
+    readonly mpesaCheckoutRequestId: FieldRef<"Order", 'String'>
+    readonly mpesaMerchantRequestId: FieldRef<"Order", 'String'>
+    readonly mpesaPhone: FieldRef<"Order", 'String'>
     readonly createdAt: FieldRef<"Order", 'DateTime'>
     readonly updatedAt: FieldRef<"Order", 'DateTime'>
   }
@@ -2821,6 +2918,9 @@ export namespace Prisma {
     productName: string | null
     variantId: string | null
     variantSku: string | null
+    overrideReason: string | null
+    exchangedQuantity: number | null
+    mpesaStkResultCode: number | null
     size: string | null
     quantity: number | null
     wholesalePrice: Decimal | null
@@ -2838,6 +2938,9 @@ export namespace Prisma {
     productName: string | null
     variantId: string | null
     variantSku: string | null
+    overrideReason: string | null
+    exchangedQuantity: number | null
+    mpesaStkResultCode: number | null
     size: string | null
     quantity: number | null
     wholesalePrice: Decimal | null
@@ -2855,6 +2958,10 @@ export namespace Prisma {
     productName: number
     variantId: number
     variantSku: number
+    overrideReason: number
+    exchangedQuantity: number
+
+    mpesaStkResultCode: number
     size: number
     quantity: number
     wholesalePrice: number
@@ -2870,6 +2977,8 @@ export namespace Prisma {
     quantity?: true
     wholesalePrice?: true
     retailPrice?: true
+    exchangedQuantity?: true
+    mpesaStkResultCode?: true
     selectedPrice?: true
     total?: true
   }
@@ -2890,6 +2999,9 @@ export namespace Prisma {
     productName?: true
     variantId?: true
     variantSku?: true
+    overrideReason?: true
+    exchangedQuantity?: true
+    mpesaStkResultCode?: true
     size?: true
     quantity?: true
     wholesalePrice?: true
@@ -2907,6 +3019,9 @@ export namespace Prisma {
     productName?: true
     variantId?: true
     variantSku?: true
+    overrideReason?: true
+    exchangedQuantity?: true
+    mpesaStkResultCode?: true
     size?: true
     quantity?: true
     wholesalePrice?: true
@@ -2924,6 +3039,9 @@ export namespace Prisma {
     productName?: true
     variantId?: true
     variantSku?: true
+    overrideReason?: true
+    exchangedQuantity?: true
+    mpesaStkResultCode?: true
     size?: true
     quantity?: true
     wholesalePrice?: true
@@ -3028,6 +3146,9 @@ export namespace Prisma {
     productName: string
     variantId: string | null
     variantSku: string | null
+    overrideReason: string | null
+    exchangedQuantity: number | null
+    mpesaStkResultCode: number | null
     size: string | null
     quantity: number
     wholesalePrice: Decimal
@@ -3064,6 +3185,8 @@ export namespace Prisma {
     productName?: boolean
     variantId?: boolean
     variantSku?: boolean
+    overrideReason?: boolean
+    exchangedQuantity?: boolean
     size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
@@ -3082,6 +3205,8 @@ export namespace Prisma {
     productName?: boolean
     variantId?: boolean
     variantSku?: boolean
+    overrideReason?: boolean
+    exchangedQuantity?: boolean
     size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
@@ -3100,6 +3225,8 @@ export namespace Prisma {
     productName?: boolean
     variantId?: boolean
     variantSku?: boolean
+    overrideReason?: boolean
+    exchangedQuantity?: boolean
     size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
@@ -3118,6 +3245,8 @@ export namespace Prisma {
     productName?: boolean
     variantId?: boolean
     variantSku?: boolean
+    overrideReason?: boolean
+    exchangedQuantity?: boolean
     size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
@@ -3127,7 +3256,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type OrderItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "productId" | "productSku" | "productName" | "variantId" | "variantSku" | "size" | "quantity" | "wholesalePrice" | "retailPrice" | "selectedPrice" | "total" | "createdAt", ExtArgs["result"]["orderItem"]>
+  export type OrderItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "productId" | "productSku" | "productName" | "variantId" | "variantSku" | "overrideReason" | "exchangedQuantity" | "size" | "quantity" | "wholesalePrice" | "retailPrice" | "selectedPrice" | "total" | "createdAt", ExtArgs["result"]["orderItem"]>
   export type OrderItemInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     order?: boolean | OrderDefaultArgs<ExtArgs>
   }
@@ -3151,6 +3280,11 @@ export namespace Prisma {
       productName: string
       variantId: string | null
       variantSku: string | null
+      overrideReason: string | null
+      exchangedQuantity: number | null
+    mpesaStkResultCode: number | null
+    exchangedQuantity: number | null
+    mpesaStkResultCode: number | null
       size: string | null
       quantity: number
       wholesalePrice: Prisma.Decimal
@@ -3589,6 +3723,8 @@ export namespace Prisma {
     readonly productName: FieldRef<"OrderItem", 'String'>
     readonly variantId: FieldRef<"OrderItem", 'String'>
     readonly variantSku: FieldRef<"OrderItem", 'String'>
+    readonly overrideReason: FieldRef<"OrderItem", 'String'>
+    readonly exchangedQuantity: FieldRef<"OrderItem", 'Int'>
     readonly size: FieldRef<"OrderItem", 'String'>
     readonly quantity: FieldRef<"OrderItem", 'Int'>
     readonly wholesalePrice: FieldRef<"OrderItem", 'Decimal'>
@@ -8596,6 +8732,13 @@ export namespace Prisma {
     discountTotal: 'discountTotal',
     notes: 'notes',
     reservationReference: 'reservationReference',
+    exchangeOfOrderId: 'exchangeOfOrderId',
+    mpesaStkResultCode: 'mpesaStkResultCode',
+    mpesaStkResultDesc: 'mpesaStkResultDesc',
+    mpesaStkStatus: 'mpesaStkStatus',
+    mpesaCheckoutRequestId: 'mpesaCheckoutRequestId',
+    mpesaMerchantRequestId: 'mpesaMerchantRequestId',
+    mpesaPhone: 'mpesaPhone',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -8611,6 +8754,8 @@ export namespace Prisma {
     productName: 'productName',
     variantId: 'variantId',
     variantSku: 'variantSku',
+    overrideReason: 'overrideReason',
+    exchangedQuantity: 'exchangedQuantity',
     size: 'size',
     quantity: 'quantity',
     wholesalePrice: 'wholesalePrice',
@@ -8895,6 +9040,13 @@ export namespace Prisma {
     discountTotal?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
     notes?: StringNullableFilter<"Order"> | string | null
     reservationReference?: StringNullableFilter<"Order"> | string | null
+    exchangeOfOrderId?: StringNullableFilter<"Order"> | string | null
+    mpesaStkResultCode?: IntNullableFilter<"Order"> | number | null
+    mpesaStkResultDesc?: StringNullableFilter<"Order"> | string | null
+    mpesaStkStatus?: StringNullableFilter<"Order"> | string | null
+    mpesaCheckoutRequestId?: StringNullableFilter<"Order"> | string | null
+    mpesaMerchantRequestId?: StringNullableFilter<"Order"> | string | null
+    mpesaPhone?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     items?: OrderItemListRelationFilter
@@ -8916,6 +9068,13 @@ export namespace Prisma {
     discountTotal?: SortOrder
     notes?: SortOrderInput | SortOrder
     reservationReference?: SortOrderInput | SortOrder
+    exchangeOfOrderId?: SortOrderInput | SortOrder
+    mpesaStkResultCode?: SortOrderInput | SortOrder
+    mpesaStkResultDesc?: SortOrderInput | SortOrder
+    mpesaStkStatus?: SortOrderInput | SortOrder
+    mpesaCheckoutRequestId?: SortOrderInput | SortOrder
+    mpesaMerchantRequestId?: SortOrderInput | SortOrder
+    mpesaPhone?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     items?: OrderItemOrderByRelationAggregateInput
@@ -8940,13 +9099,20 @@ export namespace Prisma {
     discountTotal?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
     notes?: StringNullableFilter<"Order"> | string | null
     reservationReference?: StringNullableFilter<"Order"> | string | null
+    exchangeOfOrderId?: StringNullableFilter<"Order"> | string | null
+    mpesaStkResultCode?: IntNullableFilter<"Order"> | number | null
+    mpesaStkResultDesc?: StringNullableFilter<"Order"> | string | null
+    mpesaStkStatus?: StringNullableFilter<"Order"> | string | null
+    mpesaCheckoutRequestId?: StringNullableFilter<"Order"> | string | null
+    mpesaMerchantRequestId?: StringNullableFilter<"Order"> | string | null
+    mpesaPhone?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     items?: OrderItemListRelationFilter
     orderApprovals?: OrderApprovalListRelationFilter
     payments?: OrderPaymentListRelationFilter
     discounts?: OrderDiscountListRelationFilter
-  }, "id">
+  }, "id" | "mpesaCheckoutRequestId">
 
   export type OrderOrderByWithAggregationInput = {
     id?: SortOrder
@@ -8961,6 +9127,13 @@ export namespace Prisma {
     discountTotal?: SortOrder
     notes?: SortOrderInput | SortOrder
     reservationReference?: SortOrderInput | SortOrder
+    exchangeOfOrderId?: SortOrderInput | SortOrder
+    mpesaStkResultCode?: SortOrderInput | SortOrder
+    mpesaStkResultDesc?: SortOrderInput | SortOrder
+    mpesaStkStatus?: SortOrderInput | SortOrder
+    mpesaCheckoutRequestId?: SortOrderInput | SortOrder
+    mpesaMerchantRequestId?: SortOrderInput | SortOrder
+    mpesaPhone?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: OrderCountOrderByAggregateInput
@@ -8986,6 +9159,13 @@ export namespace Prisma {
     discountTotal?: DecimalWithAggregatesFilter<"Order"> | Decimal | DecimalJsLike | number | string
     notes?: StringNullableWithAggregatesFilter<"Order"> | string | null
     reservationReference?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    exchangeOfOrderId?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    mpesaStkResultCode?: IntNullableWithAggregatesFilter<"Order"> | number | null
+    mpesaStkResultDesc?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    mpesaStkStatus?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    mpesaCheckoutRequestId?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    mpesaMerchantRequestId?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    mpesaPhone?: StringNullableWithAggregatesFilter<"Order"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
   }
@@ -9001,6 +9181,8 @@ export namespace Prisma {
     productName?: StringFilter<"OrderItem"> | string
     variantId?: StringNullableFilter<"OrderItem"> | string | null
     variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableFilter<"OrderItem"> | string | null
+    exchangedQuantity?: IntNullableFilter<"OrderItem"> | number | null
     size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
@@ -9019,6 +9201,8 @@ export namespace Prisma {
     productName?: SortOrder
     variantId?: SortOrderInput | SortOrder
     variantSku?: SortOrderInput | SortOrder
+    overrideReason?: SortOrderInput | SortOrder
+    exchangedQuantity?: SortOrderInput | SortOrder
     size?: SortOrderInput | SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
@@ -9040,6 +9224,8 @@ export namespace Prisma {
     productName?: StringFilter<"OrderItem"> | string
     variantId?: StringNullableFilter<"OrderItem"> | string | null
     variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableFilter<"OrderItem"> | string | null
+    exchangedQuantity?: IntNullableFilter<"OrderItem"> | number | null
     size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
@@ -9058,6 +9244,8 @@ export namespace Prisma {
     productName?: SortOrder
     variantId?: SortOrderInput | SortOrder
     variantSku?: SortOrderInput | SortOrder
+    overrideReason?: SortOrderInput | SortOrder
+    exchangedQuantity?: SortOrderInput | SortOrder
     size?: SortOrderInput | SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
@@ -9083,6 +9271,8 @@ export namespace Prisma {
     productName?: StringWithAggregatesFilter<"OrderItem"> | string
     variantId?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
     variantSku?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
+    exchangedQuantity?: IntNullableWithAggregatesFilter<"OrderItem"> | number | null
     size?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
     quantity?: IntWithAggregatesFilter<"OrderItem"> | number
     wholesalePrice?: DecimalWithAggregatesFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
@@ -9423,6 +9613,13 @@ export namespace Prisma {
     discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemCreateNestedManyWithoutOrderInput
@@ -9444,6 +9641,13 @@ export namespace Prisma {
     discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -9465,6 +9669,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUpdateManyWithoutOrderNestedInput
@@ -9486,6 +9697,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -9507,6 +9725,13 @@ export namespace Prisma {
     discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -9524,6 +9749,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -9541,6 +9773,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -9552,6 +9791,8 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -9570,6 +9811,8 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -9586,6 +9829,8 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -9604,6 +9849,8 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -9621,6 +9868,8 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -9637,6 +9886,8 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -9654,6 +9905,8 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -10153,6 +10406,19 @@ export namespace Prisma {
     discountTotal?: SortOrder
     notes?: SortOrder
     reservationReference?: SortOrder
+    exchangeOfOrderId?: SortOrder
+
+    mpesaStkResultCode?: SortOrder
+
+    mpesaStkResultDesc?: SortOrder
+
+    mpesaStkStatus?: SortOrder
+
+    mpesaCheckoutRequestId?: SortOrder
+
+    mpesaMerchantRequestId?: SortOrder
+
+    mpesaPhone?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -10178,6 +10444,19 @@ export namespace Prisma {
     discountTotal?: SortOrder
     notes?: SortOrder
     reservationReference?: SortOrder
+    exchangeOfOrderId?: SortOrder
+
+    mpesaStkResultCode?: SortOrder
+
+    mpesaStkResultDesc?: SortOrder
+
+    mpesaStkStatus?: SortOrder
+
+    mpesaCheckoutRequestId?: SortOrder
+
+    mpesaMerchantRequestId?: SortOrder
+
+    mpesaPhone?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -10195,6 +10474,19 @@ export namespace Prisma {
     discountTotal?: SortOrder
     notes?: SortOrder
     reservationReference?: SortOrder
+    exchangeOfOrderId?: SortOrder
+
+    mpesaStkResultCode?: SortOrder
+
+    mpesaStkResultDesc?: SortOrder
+
+    mpesaStkStatus?: SortOrder
+
+    mpesaCheckoutRequestId?: SortOrder
+
+    mpesaMerchantRequestId?: SortOrder
+
+    mpesaPhone?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -10343,6 +10635,8 @@ export namespace Prisma {
     productName?: SortOrder
     variantId?: SortOrder
     variantSku?: SortOrder
+    overrideReason?: SortOrder
+    exchangedQuantity?: SortOrder
     size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
@@ -10368,6 +10662,8 @@ export namespace Prisma {
     productName?: SortOrder
     variantId?: SortOrder
     variantSku?: SortOrder
+    overrideReason?: SortOrder
+    exchangedQuantity?: SortOrder
     size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
@@ -10385,6 +10681,8 @@ export namespace Prisma {
     productName?: SortOrder
     variantId?: SortOrder
     variantSku?: SortOrder
+    overrideReason?: SortOrder
+    exchangedQuantity?: SortOrder
     size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
@@ -10416,6 +10714,22 @@ export namespace Prisma {
     _sum?: NestedIntFilter<$PrismaModel>
     _min?: NestedIntFilter<$PrismaModel>
     _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel> | null
+    lte?: number | IntFieldRefInput<$PrismaModel> | null
+    gt?: number | IntFieldRefInput<$PrismaModel> | null
+    gte?: number | IntFieldRefInput<$PrismaModel> | null
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
   }
 
   export type DecimalNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -11266,6 +11580,22 @@ export namespace Prisma {
     _max?: NestedIntFilter<$PrismaModel>
   }
 
+  export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel> | null
+    lte?: number | IntFieldRefInput<$PrismaModel> | null
+    gt?: number | IntFieldRefInput<$PrismaModel> | null
+    gte?: number | IntFieldRefInput<$PrismaModel> | null
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
   export type NestedFloatFilter<$PrismaModel = never> = {
     equals?: number | FloatFieldRefInput<$PrismaModel>
     in?: number[] | ListFloatFieldRefInput<$PrismaModel>
@@ -11431,6 +11761,8 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -11447,6 +11779,8 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -11601,6 +11935,8 @@ export namespace Prisma {
     productName?: StringFilter<"OrderItem"> | string
     variantId?: StringNullableFilter<"OrderItem"> | string | null
     variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableFilter<"OrderItem"> | string | null
+    exchangedQuantity?: IntNullableFilter<"OrderItem"> | number | null
     size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
@@ -11722,6 +12058,13 @@ export namespace Prisma {
     discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     orderApprovals?: OrderApprovalCreateNestedManyWithoutOrderInput
@@ -11742,6 +12085,13 @@ export namespace Prisma {
     discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     orderApprovals?: OrderApprovalUncheckedCreateNestedManyWithoutOrderInput
@@ -11778,6 +12128,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orderApprovals?: OrderApprovalUpdateManyWithoutOrderNestedInput
@@ -11798,6 +12155,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orderApprovals?: OrderApprovalUncheckedUpdateManyWithoutOrderNestedInput
@@ -11818,6 +12182,13 @@ export namespace Prisma {
     discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemCreateNestedManyWithoutOrderInput
@@ -11838,6 +12209,13 @@ export namespace Prisma {
     discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -11874,6 +12252,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUpdateManyWithoutOrderNestedInput
@@ -11894,6 +12279,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -11914,6 +12306,13 @@ export namespace Prisma {
     discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemCreateNestedManyWithoutOrderInput
@@ -11934,6 +12333,13 @@ export namespace Prisma {
     discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -11970,6 +12376,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUpdateManyWithoutOrderNestedInput
@@ -11990,6 +12403,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -12010,6 +12430,13 @@ export namespace Prisma {
     discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemCreateNestedManyWithoutOrderInput
@@ -12030,6 +12457,13 @@ export namespace Prisma {
     discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -12066,6 +12500,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUpdateManyWithoutOrderNestedInput
@@ -12086,6 +12527,13 @@ export namespace Prisma {
     discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -12100,6 +12548,8 @@ export namespace Prisma {
     productName: string
     variantId?: string | null
     variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
     size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
@@ -12155,6 +12605,8 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -12171,6 +12623,8 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -12187,6 +12641,8 @@ export namespace Prisma {
     productName?: StringFieldUpdateOperationsInput | string
     variantId?: NullableStringFieldUpdateOperationsInput | string | null
     variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
     size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string

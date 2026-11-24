@@ -77,12 +77,6 @@ EMPLOYEE_INTERNAL_API_KEY=$EMPLOYEE_KEY
 CORS_ORIGIN=http://localhost:3010,https://admin.shopoasis.ke
 LOG_LEVEL=info
 
-# ── pricing-service (legacy, kept for compatibility) ────────────────────────
-# TODO: put a real key only if you use the legacy pricing features.
-ANTHROPIC_API_KEY=not-configured
-# Branch whose wholesale prices other branches inherit. Confirm for your setup.
-PRIMARY_BRANCH_ID=kisii
-
 # ── Receipts (S5) ────────────────────────────────────────────────────────────
 # Printed on every receipt. A receipt is not a valid tax receipt until the
 # KRA PIN and VAT number are filled in. Uncomment and set these before launch.

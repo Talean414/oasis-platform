@@ -54,7 +54,12 @@ import type { RootStackParamList } from '../app';
 // Set per-build via EXPO_PUBLIC_KIOSK_PIN so the PIN can be rotated without a
 // code change. Any value still ships inside the JS bundle — treat it as a
 // deterrent for shop-floor staff, not a cryptographic secret.
-const KIOSK_ADMIN_PIN = process.env.EXPO_PUBLIC_KIOSK_PIN ?? '1234';
+//
+// FAIL CLOSED: a release build made without EXPO_PUBLIC_KIOSK_PIN ships with
+// NO override PIN at all (the unlock is disabled) instead of silently falling
+// back to a well-known default baked into old builds. The 1234 fallback is
+// dev-only so a local dev-client session is not locked out.
+const KIOSK_ADMIN_PIN = process.env.EXPO_PUBLIC_KIOSK_PIN ?? (__DEV__ ? '1234' : undefined);
 
 function uid() {
   return Math.random().toString(36).slice(2, 9);
@@ -133,6 +138,8 @@ export function CalculatorScreen({ navigation }: Props) {
 
   // Cart
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editPrice, setEditPrice] = useState('');
+  const [editReason, setEditReason] = useState('');
   const [editQty, setEditQty] = useState('');
 
   // Submission
@@ -340,6 +347,8 @@ export function CalculatorScreen({ navigation }: Props) {
   function handleOpenEdit(item: CartItem) {
     setEditingId(item.id);
     setEditQty(String(item.quantity));
+    setEditPrice(String(item.selectedPrice));
+    setEditReason(item.overrideReason ?? '');
   }
 
   function handleSaveEdit(itemId: string) {
@@ -349,13 +358,44 @@ export function CalculatorScreen({ navigation }: Props) {
     setCart((prev) =>
       prev.map((item) => {
         if (item.id !== itemId) return item;
-        return { ...item, quantity: qty, total: qty * item.selectedPrice };
+        if (mode !== 'RETAIL') {
+          return { ...item, quantity: qty, total: qty * item.selectedPrice };
+        }
+        // RETAIL negotiation (D1): validate against the 50%-of-listed floor
+        // before touching the cart. The server re-validates on submit.
+        const listed = item.retailPrice ?? 0;
+        const floor = Math.ceil(listed * 0.5);
+        const price = Number(editPrice);
+        if (!Number.isFinite(price) || editPrice.trim() === '') {
+          showAlert('Invalid price', 'Enter the negotiated price.');
+          return item;
+        }
+        if (price > listed) {
+          showAlert('Above listed price', `Cannot charge more than the listed price (KES ${listed.toLocaleString()}).`);
+          return item;
+        }
+        if (price < floor) {
+          showAlert(
+            'Below the 50% floor',
+            `KES ${price.toLocaleString()} is below the floor of KES ${floor.toLocaleString()}. ` +
+              'Charge at least the floor, or use an admin-approved discount for anything below it.',
+          );
+          return item;
+        }
+        const reason = editReason.trim();
+        return {
+          ...item,
+          quantity: qty,
+          selectedPrice: price,
+          overrideReason: price === listed ? null : reason || null,
+          total: qty * price,
+        };
       }),
     );
     setEditingId(null);
   }
 
-  function handleCancelEdit() { setEditingId(null); setEditQty(''); }
+  function handleCancelEdit() { setEditingId(null); setEditQty(''); setEditPrice(''); setEditReason(''); }
   function handleRemoveItem(id: string) {
     if (editingId === id) setEditingId(null);
     setCart((prev) => prev.filter((c) => c.id !== id));
@@ -452,6 +492,7 @@ export function CalculatorScreen({ navigation }: Props) {
         wholesalePrice: item.wholesalePrice,
         retailPrice: item.retailPrice ?? undefined,
         selectedPrice: item.selectedPrice,
+        overrideReason: item.overrideReason ?? undefined,
       })),
     };
 
@@ -515,6 +556,12 @@ export function CalculatorScreen({ navigation }: Props) {
 
   // ── Kiosk PIN ──────────────────────────────────────────────────────────────
   function handleKioskPinSubmit() {
+    if (KIOSK_ADMIN_PIN === undefined) {
+      // No PIN baked into this build — override disabled by design.
+      setPinError(true);
+      Vibration.vibrate([0, 80, 80, 80]);
+      return;
+    }
     if (kioskPin === KIOSK_ADMIN_PIN) {
       useAuthStore.getState().setKioskMode('NORMAL');
       setShowKioskPin(false); setKioskPin(''); setPinError(false);
@@ -701,11 +748,15 @@ export function CalculatorScreen({ navigation }: Props) {
             pairingWarnings={pairingWarnings}
             editingId={editingId}
             editQty={editQty}
+            editPrice={editPrice}
+            editReason={editReason}
             onOpenEdit={handleOpenEdit}
             onCancelEdit={handleCancelEdit}
             onSaveEdit={handleSaveEdit}
             onRemoveItem={handleRemoveItem}
             onEditQtyChange={setEditQty}
+            onEditPriceChange={setEditPrice}
+            onEditReasonChange={setEditReason}
           />
         )}
 
@@ -741,18 +792,24 @@ export function CalculatorScreen({ navigation }: Props) {
         <View style={styles.pinOverlay}>
           <Card>
             <Text style={styles.pinTitle}>Admin unlock</Text>
-            <Text style={styles.pinSubtitle}>Enter admin PIN to exit kiosk mode</Text>
-            <Input
-              style={StyleSheet.flatten([styles.pinInput, pinError && styles.pinInputError])}
-              placeholder="PIN"
-              secureTextEntry
-              keyboardType="number-pad"
-              value={kioskPin}
-              onChangeText={(t) => { setKioskPin(t); setPinError(false); }}
-              maxLength={8}
-              autoFocus
-            />
-            {pinError && <Text style={styles.pinError}>Incorrect PIN. Try again.</Text>}
+            <Text style={styles.pinSubtitle}>
+              {KIOSK_ADMIN_PIN === undefined
+                ? 'Kiosk override is not configured in this build. Rebuild with EXPO_PUBLIC_KIOSK_PIN set to enable it.'
+                : 'Enter admin PIN to exit kiosk mode'}
+            </Text>
+            {KIOSK_ADMIN_PIN !== undefined && (
+              <Input
+                style={StyleSheet.flatten([styles.pinInput, pinError && styles.pinInputError])}
+                placeholder="PIN"
+                secureTextEntry
+                keyboardType="number-pad"
+                value={kioskPin}
+                onChangeText={(t) => { setKioskPin(t); setPinError(false); }}
+                maxLength={8}
+                autoFocus
+              />
+            )}
+            {KIOSK_ADMIN_PIN !== undefined && pinError && <Text style={styles.pinError}>Incorrect PIN. Try again.</Text>}
             <View style={styles.pinActions}>
               <Button
                 title="Cancel"
@@ -760,11 +817,13 @@ export function CalculatorScreen({ navigation }: Props) {
                 onPress={() => { setShowKioskPin(false); setKioskPin(''); setPinError(false); }}
                 style={{ flex: 1 }}
               />
-              <Button
-                title="Unlock"
-                onPress={handleKioskPinSubmit}
-                style={{ flex: 1 }}
-              />
+              {KIOSK_ADMIN_PIN !== undefined && (
+                <Button
+                  title="Unlock"
+                  onPress={handleKioskPinSubmit}
+                  style={{ flex: 1 }}
+                />
+              )}
             </View>
           </Card>
         </View>

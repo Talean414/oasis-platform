@@ -19,6 +19,7 @@ enum OrderType {
 // M-Pesa integration (S10).
 enum PaymentMethod {
   CASH
+  MPESA
 }
 
 enum OrderStatus {
@@ -46,6 +47,18 @@ model Order {
   discountTotal        Decimal        @default(0) @db.Decimal(12, 2)
   notes                String?
   reservationReference String?
+  // Set on zero-value replacement orders created by the exchange flow
+  // (Step 8, D11: exchange only — never a refund). NULL on regular orders.
+  exchangeOfOrderId    String?        @db.Uuid
+  // Live STK request for this sale (Step 4, D9). One prompt at a time; the
+  // outcome is recorded as an MPESA payment, only the last attempt's result
+  // text lives here for support.
+  mpesaPhone             String?
+  mpesaMerchantRequestId String?
+  mpesaCheckoutRequestId String? @unique
+  mpesaStkStatus         String? // PENDING | SUCCESS | FAILED | CANCELLED
+  mpesaStkResultCode     Int?
+  mpesaStkResultDesc     String?
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
 
@@ -57,6 +70,7 @@ model Order {
   @@index([branchId])
   @@index([employeeId])
   @@index([status])
+  @@index([exchangeOfOrderId])
   @@map("orders")
 }
 
@@ -81,6 +95,12 @@ model OrderItem {
   retailPrice    Decimal? @db.Decimal(12, 2)
   selectedPrice  Decimal  @db.Decimal(12, 2)
   total          Decimal  @db.Decimal(12, 2)
+  // Employee-supplied reason when the charged price differs from the listed
+  // price on this line (negotiation down to the 50%-of-listed floor, D1).
+  // The listed price itself is snapshotted in retailPrice above.
+  overrideReason String?
+  // Pairs of this line already exchanged (exchange flow, Step 8). NULL == 0.
+  exchangedQuantity Int?
 
   createdAt DateTime @default(now())
 
@@ -91,7 +111,7 @@ model OrderItem {
 }
 
 // One tender entry on an order. Stored as the amount applied to the order
-// plus any change handed back, so the till can show exactly what was taken.
+// plus any change handed back, so the point of sale can show exactly what was taken.
 // amountTendered = amountApplied + changeGiven. Balance is derived from the
 // sum of amountApplied; it is never stored separately.
 model OrderPayment {
@@ -144,7 +164,7 @@ enum DiscountStatus {
 }
 
 // A discount on a sale. Within the branch threshold it is APPROVED at once;
-// above it the till waits until a manager or branch admin decides.
+// above it payment waits until a manager or branch admin decides.
 model OrderDiscount {
   id          String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   orderId     String         @db.Uuid

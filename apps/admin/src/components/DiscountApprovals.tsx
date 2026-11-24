@@ -21,7 +21,7 @@ function kes(value: string | number) {
   return `KES ${Number(value).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-// Discounts that are waiting for a decision. The till is holding payment for
+// Discounts that are waiting for a decision. The point of sale is holding payment for
 // each one, so this is shown at the top of the order queue and refreshed.
 export function DiscountApprovals() {
   const enabled = useFeaturesStore((st) => st.isOn('pos.discounts'));
@@ -65,7 +65,7 @@ export function DiscountApprovals() {
     setBusy(row.id);
     try {
       await decideDiscount(row.id, decision);
-      toast.success(decision === 'APPROVED' ? 'Discount approved. The till can take payment.' : 'Discount rejected.');
+      toast.success(decision === 'APPROVED' ? 'Discount approved. The employee can take payment.' : 'Discount rejected.');
     } catch (err: any) {
       toast.error(describeError(err, 'Could not record the decision.'));
     } finally {

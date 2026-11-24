@@ -133,6 +133,13 @@ exports.Prisma.OrderScalarFieldEnum = {
   discountTotal: 'discountTotal',
   notes: 'notes',
   reservationReference: 'reservationReference',
+  exchangeOfOrderId: 'exchangeOfOrderId',
+  mpesaPhone: 'mpesaPhone',
+  mpesaMerchantRequestId: 'mpesaMerchantRequestId',
+  mpesaCheckoutRequestId: 'mpesaCheckoutRequestId',
+  mpesaStkStatus: 'mpesaStkStatus',
+  mpesaStkResultCode: 'mpesaStkResultCode',
+  mpesaStkResultDesc: 'mpesaStkResultDesc',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -145,6 +152,8 @@ exports.Prisma.OrderItemScalarFieldEnum = {
   productName: 'productName',
   variantId: 'variantId',
   variantSku: 'variantSku',
+  overrideReason: 'overrideReason',
+  exchangedQuantity: 'exchangedQuantity',
   size: 'size',
   quantity: 'quantity',
   wholesalePrice: 'wholesalePrice',
@@ -234,7 +243,8 @@ exports.OrderStatus = exports.$Enums.OrderStatus = {
 };
 
 exports.PaymentMethod = exports.$Enums.PaymentMethod = {
-  CASH: 'CASH'
+  CASH: 'CASH',
+  MPESA: 'MPESA'
 };
 
 exports.DiscountScope = exports.$Enums.DiscountScope = {

@@ -5,7 +5,7 @@ import { api } from '../services/api';
 import { showAlert } from '../services/alert.service';
 import { colors, fontSize, radii, spacing } from '../theme';
 
-// Cash tender on a sent order, like a till. The server works out what is
+// Cash tender on a sent order, like a cash drawer at the point of sale. The server works out what is
 // applied and what change is due; this panel only shows it.
 //
 // Money is kept as strings from the server ("1200.00"). Only the typed amount
@@ -185,7 +185,7 @@ export function CashTenderPanel({ orderId }: Props) {
   );
 }
 
-// Plain-language error for the cashier. Server messages are shown as-is because
+// Plain-language error for the employee taking payment. Server messages are shown as-is because
 // they already say what went wrong and what to do next.
 function describeError(err: unknown): string {
   const axiosErr = err as AxiosError<{ message?: string | string[] }>;

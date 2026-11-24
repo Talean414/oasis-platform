@@ -19,6 +19,29 @@ export class BaseProxyService {
     return response.data;
   }
 
+  /**
+   * Posts the exact bytes received, without re-serialising. Required to
+   * relay requests whose signature is computed over the raw body (KCB Buni
+   * IPN — see orders-proxy.kcbIpn).
+   */
+  protected async postRaw(
+    url: string,
+    raw: Buffer,
+    headers?: Record<string, string>,
+  ) {
+    const response = await firstValueFrom(
+      this.httpService
+        .post(url, raw, {
+          headers: { 'Content-Type': 'application/json', ...headers },
+          timeout: PROXY_TIMEOUT_MS,
+          // Never let axios re-encode the buffer.
+          transformRequest: [(data) => data],
+        })
+        .pipe(catchError((error) => this.handleAxiosError(error))),
+    );
+    return response.data;
+  }
+
   protected async post(
     url: string,
     body: any,

@@ -210,8 +210,10 @@ export class GlobalInventoryService {
 
   // ─── Receive packaged stock ──────────────────────────────────────────────
 
-  // Records a supplier delivery — adds packaged units to warehouse.
-  // e.g. "received 50 sacks of TN 370 (36-41)"
+  // Records a supplier delivery — adds packaged units.
+  // Default: the global warehouse ("received 50 sacks of TN 370 (36-41)").
+  // With destinationBranchId: the delivery skips the warehouse and lands in
+  // that branch's BACK_STORE (rare path — must be an explicit option).
   async receivePackagedStock(params: {
     productId: string;
     sizeGroupId: string;
@@ -220,20 +222,29 @@ export class GlobalInventoryService {
     supplierRef?: string;
     notes?: string;
     performedBy: string;
+    destinationBranchId?: string;
   }) {
-    const warehouse = await this.getWarehouseLocation();
+    const destination = params.destinationBranchId?.trim();
+
+    let locationId: string;
+    if (destination) {
+      // Direct-to-branch deliveries land in the branch back store — the same
+      // place a warehouse-to-branch packaged transfer lands — so the normal
+      // crack-open flow takes it from there. Never auto-create the location.
+      const backStore = await this.prisma.stockLocation.findUnique({
+        where: { branchId_type: { branchId: destination, type: 'BACK_STORE' } },
+      });
+      if (!backStore) {
+        throw new BadRequestException(
+          `No BACK_STORE location for branch "${destination}". Create it first — refusing to receive.`,
+        );
+      }
+      locationId = backStore.id;
+    } else {
+      locationId = (await this.getWarehouseLocation()).id;
+    }
 
     // Upsert packaged stock row
-    const existing = await this.prisma.packagedStock.findUnique({
-      where: {
-        locationId_variantId_unitId: {
-          locationId: warehouse.id,
-          variantId: params.productId, // placeholder — packaged stock is per size group not variant
-          unitId: params.packagingUnitId,
-        },
-      },
-    });
-
     // Use sizeGroup as the key — store one row per size group + packaging unit
     // We use the first variant of the size group as the variantId anchor
     const sizeGroup = await this.prisma.productSizeGroup.findUnique({
@@ -248,13 +259,13 @@ export class GlobalInventoryService {
     const stockRow = await this.prisma.packagedStock.upsert({
       where: {
         locationId_variantId_unitId: {
-          locationId: warehouse.id,
+          locationId,
           variantId: anchorVariantId,
           unitId: params.packagingUnitId,
         },
       },
       create: {
-        locationId: warehouse.id,
+        locationId,
         variantId: anchorVariantId,
         unitId: params.packagingUnitId,
         unitCount: params.unitCount,
@@ -272,23 +283,24 @@ export class GlobalInventoryService {
     await this.prisma.inventoryMovement.create({
       data: {
         variantId: anchorVariantId,
-        locationId: warehouse.id,
+        locationId,
         type: 'PURCHASE',
         quantity: params.unitCount,
         packagingUnitId: params.packagingUnitId,
         packagingQty: params.unitCount,
-        reason: params.notes ?? params.supplierRef ?? 'Supplier delivery',
+        reason: params.notes ?? params.supplierRef ?? (destination ? 'Direct-to-branch supplier delivery' : 'Supplier delivery'),
         performedBy: params.performedBy,
       },
     });
 
     this.logger.info({
-      event: 'warehouse.stock.received',
+      event: destination ? 'branch.stock.received_direct' : 'warehouse.stock.received',
       productId: params.productId,
       sizeGroupId: params.sizeGroupId,
       packagingUnitId: params.packagingUnitId,
       unitCount: params.unitCount,
       performedBy: params.performedBy,
+      destinationBranchId: destination ?? null,
     });
 
     return stockRow;

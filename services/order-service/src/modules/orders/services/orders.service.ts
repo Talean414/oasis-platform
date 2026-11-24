@@ -21,6 +21,7 @@ import {
 } from '../../../common/cash-tender';
 import { canActOnOrderBranch, paidCents } from '../../../common/order-payments';
 import { SALE_COMPLETE_REASON, SALE_COMPLETED_REASON } from '../../../common/order-status';
+import { retailFloorPrice } from '../../../common/price-floor';
 import { toCents } from '../../../common/order-totals';
 import { DEFAULT_VAT_RATE_PERCENT, vatFromInclusiveCents } from '../../../common/vat';
 import { buildReceipt, receiptBusinessFromEnv } from '../../../common/receipt';
@@ -42,41 +43,109 @@ export class OrdersService {
 
   async createOrder(dto: CreateOrderDto) {
     // 1. Resolve authoritative prices from inventory-service — never trust
-    // client-submitted prices for the actual charge. The client's prices are
-    // kept only as a mismatch signal (see below).
+    // client-submitted prices blindly. WHOLESALE charges the server price.
+    // RETAIL is negotiable between employee and customer (D1, 2026-11-20):
+    // the employee may charge anywhere in [50% of listed, listed] with no
+    // approval. Below the floor the sale is refused outright — anything below
+    // must go through the admin-approved discount flow instead.
     const priceChanges: Array<{ productName: string; size: string | null; shownPrice: number; currentPrice: number }> = [];
+    const floorViolations: Array<{ productName: string; size: string | null; listed: number; charged: number; floor: number }> = [];
+    const aboveList: Array<{ productName: string; size: string | null; listed: number; charged: number }> = [];
+    const overrides: Array<{ productName: string; size: string | null; variantId: string; listed: number; charged: number; delta: number; reason: string | null }> = [];
     const resolvedItems = await Promise.all(
       dto.items.map(async (item) => {
         const variantId = item.variantId ?? item.productId;
         const variant = await this.inventoryClientService.getVariant(variantId);
-        const serverPrice =
-          dto.orderType === 'WHOLESALE'
-            ? Number(variant.wholesalePrice)
+        const wholesale = Number(variant.wholesalePrice);
+        const retail =
+          variant.retailPrice === null || variant.retailPrice === undefined
+            ? null
             : Number(variant.retailPrice);
 
-        // A price the till is showing must be the price charged. If it has
-        // changed, refuse the sale (below) rather than charge something silently.
-        if (Math.abs(serverPrice - item.selectedPrice) > 0.01) {
-          priceChanges.push({
+        if (dto.orderType === 'WHOLESALE') {
+          const serverPrice = wholesale;
+          // A price the point of sale is showing must be the price charged. If it has
+          // changed, refuse the sale (below) rather than charge something silently.
+          if (Math.abs(serverPrice - item.selectedPrice) > 0.01) {
+            priceChanges.push({
+              productName: item.productName,
+              size: item.size ?? null,
+              shownPrice: item.selectedPrice,
+              currentPrice: serverPrice,
+            });
+          }
+          return {
+            ...item,
+            variantId,
+            wholesalePrice: wholesale,
+            retailPrice: retail,
+            selectedPrice: serverPrice,
+            overrideReason: null as string | null,
+          };
+        }
+
+        // RETAIL — negotiable down to the 50%-of-listed floor (D1).
+        if (retail === null || !(retail > 0)) {
+          throw new BadRequestException(
+            `Product "${item.productName}" has no retail price set — an admin must set one before it can be sold at retail.`,
+          );
+        }
+        const listed = retail;
+        const charged = item.selectedPrice;
+        const floor = retailFloorPrice(listed);
+
+        if (charged > listed + 0.01) {
+          aboveList.push({ productName: item.productName, size: item.size ?? null, listed, charged });
+        } else if (charged < floor - 0.005) {
+          floorViolations.push({ productName: item.productName, size: item.size ?? null, listed, charged, floor });
+        } else if (Math.abs(charged - listed) > 0.005) {
+          overrides.push({
             productName: item.productName,
             size: item.size ?? null,
-            shownPrice: item.selectedPrice,
-            currentPrice: serverPrice,
+            variantId,
+            listed,
+            charged,
+            delta: listed - charged,
+            reason: item.overrideReason?.trim() ? item.overrideReason.trim() : null,
           });
         }
 
         return {
           ...item,
           variantId,
-          wholesalePrice: Number(variant.wholesalePrice),
-          retailPrice: Number(variant.retailPrice),
-          selectedPrice: serverPrice,
+          wholesalePrice: wholesale,
+          retailPrice: listed,
+          selectedPrice: charged,
+          overrideReason: item.overrideReason?.trim() ? item.overrideReason.trim() : null,
         };
       }),
     );
 
+    if (floorViolations.length > 0) {
+      const list = floorViolations
+        .map(
+          (v) =>
+            `${v.productName}${v.size ? ` (size ${v.size})` : ''}: KES ${v.charged} is below the 50% floor (KES ${v.floor}). ` +
+            `Charge at least ${v.floor}, or use an admin-approved discount for anything below the floor.`,
+        )
+        .join('; ');
+      this.logger.warn({ event: 'order.price_below_floor', floorViolations }, 'Sale refused: charged price below the 50%-of-listed floor');
+      throw new BadRequestException(`Below the 50% floor — ${list}`);
+    }
+
+    if (aboveList.length > 0) {
+      const list = aboveList
+        .map(
+          (v) =>
+            `${v.productName}${v.size ? ` (size ${v.size})` : ''}: KES ${v.charged} is above the listed retail price (KES ${v.listed}).`,
+        )
+        .join('; ');
+      this.logger.warn({ event: 'order.price_above_list', aboveList }, 'Sale refused: charged price above listed retail');
+      throw new BadRequestException(`Above the listed price — ${list}`);
+    }
+
     if (priceChanges.length > 0) {
-      this.logger.warn({ event: 'order.price_changed', priceChanges }, 'Sale refused: prices changed since the till showed them');
+      this.logger.warn({ event: 'order.price_changed', priceChanges }, 'Sale refused: prices changed since they were shown in the employee app');
       const list = priceChanges
         .map((c) => `${c.productName}${c.size ? ` (${c.size})` : ''} now ${centsToDecimal(Math.round(c.currentPrice * 100))} KES, was ${centsToDecimal(Math.round(c.shownPrice * 100))} KES`)
         .join('; ');
@@ -213,6 +282,7 @@ export class OrdersService {
               wholesalePrice: item.wholesalePrice,
               retailPrice: item.retailPrice ?? null,
               selectedPrice: item.selectedPrice,
+              overrideReason: (item as { overrideReason?: string | null }).overrideReason ?? null,
               total: centsToDecimal(lineTotalCents(item)),
             })),
           },
@@ -234,6 +304,25 @@ export class OrdersService {
         ),
       );
       throw err;
+    }
+
+    for (const o of overrides) {
+      this.logger.info(
+        {
+          event: 'price.override',
+          orderId: order.id,
+          branchId: dto.branchId,
+          employeeId: dto.employeeId,
+          variantId: o.variantId,
+          productName: o.productName,
+          size: o.size,
+          listedPrice: o.listed,
+          chargedPrice: o.charged,
+          delta: o.delta,
+          reason: o.reason,
+        },
+        'Retail price negotiated below the listed price',
+      );
     }
 
     this.logger.info({
@@ -292,9 +381,9 @@ export class OrdersService {
   // ─── Payments (cash, S4) ───────────────────────────────────────────────────
 
   /**
-   * Records a cash tender against an order, like a till: applies only what is
+   * Records a cash tender against an order, like a register: applies only what is
    * still owed, and returns any excess as change. The whole read-check-write
-   * runs serializable, so two tills paying the same order can't overpay it.
+   * runs serializable, so two employees tendering against the same order can't overpay it.
    */
   async recordCashPayment(orderId: string, dto: RecordPaymentDto) {
     let tenderedCents: number;
@@ -304,17 +393,65 @@ export class OrdersService {
       throw new BadRequestException((err as Error).message);
     }
 
+    return this.recordTender(orderId, {
+      method: 'CASH',
+      tenderedCents,
+      recordedBy: dto.recordedBy,
+      requestingUserRole: dto.requestingUserRole,
+      requestingUserBranchId: dto.requestingUserBranchId,
+    });
+  }
+
+  /**
+   * Shared tender pipeline for CASH and (via the verified M-Pesa callback)
+   * MPESA payments. Exactly-once money movement: the whole read-check-write
+   * runs serializable and the amount applied is capped at the balance still
+   * owed.
+   *
+   * allowChange=false (M-Pesa): change is never paid out — if the requested
+   * amount exceeds the balance at callback time (another tender landed first),
+   * the excess is applied nowhere and logged loudly for manual reconciliation
+   * against the M-Pesa statement. M-Pesa payments cannot hand out cash.
+   */
+  async recordTender(
+    orderId: string,
+    input: {
+      method: 'CASH' | 'MPESA';
+      tenderedCents: number;
+      recordedBy: string;
+      requestingUserRole?: string;
+      requestingUserBranchId?: string;
+      allowChange?: boolean;
+      // True only for system-initiated tenders (the M-Pesa callback), which
+      // carry no user JWT. Branch scoping exists to stop one branch touching
+      // another branch's sale; a verified callback is not a user at all.
+      systemAction?: boolean;
+    },
+  ) {
+    const tenderedCents = input.tenderedCents;
+    const allowChange = input.allowChange ?? input.method === 'CASH';
+    const dto = {
+      recordedBy: input.recordedBy,
+      requestingUserRole: input.requestingUserRole,
+      requestingUserBranchId: input.requestingUserBranchId,
+    };
+
     const outcome = await runSerializable(this.prisma, async (tx) => {
       const order = await tx.order.findUnique({ where: { id: orderId } });
       if (!order) {
         throw new NotFoundException(`Order ${orderId} not found`);
       }
-      if (!canActOnOrderBranch(order.branchId, dto.requestingUserRole, dto.requestingUserBranchId)) {
+      if (
+        !input.systemAction &&
+        !canActOnOrderBranch(order.branchId, dto.requestingUserRole, dto.requestingUserBranchId)
+      ) {
         throw new ForbiddenException('Cannot take payment on an order belonging to another branch');
       }
       if (order.status !== OrderStatus.PENDING && order.status !== OrderStatus.ON_HOLD) {
         throw new ConflictException(
-          `Payments can only be taken on pending or on-hold orders. This order is ${order.status}.`,
+          input.method === 'CASH'
+            ? `Payments can only be taken on pending or on-hold orders. This order is ${order.status}.`
+            : `M-Pesa payments can only land on pending or on-hold orders. This order is ${order.status}.`,
         );
       }
 
@@ -324,7 +461,7 @@ export class OrdersService {
         throw new ConflictException('This order is already fully paid.');
       }
 
-      // A discount waiting for approval would change the total, so the till
+      // A discount waiting for approval would change the total, so payment
       // waits for the decision before taking money.
       const waiting = await tx.orderDiscount.findFirst({ where: { orderId: order.id, status: 'PENDING' } });
       if (waiting) {
@@ -339,13 +476,31 @@ export class OrdersService {
         tenderedCents,
       });
 
+      // M-Pesa never hands out change. When the request exceeds the balance
+      // (another tender landed first), the excess is applied nowhere; it must
+      // be reconciled against the M-Pesa statement by hand.
+      const changeGivenCents = allowChange ? changeCents : 0;
+      if (input.method === 'MPESA' && changeCents > 0) {
+        this.logger.error(
+          {
+            event: 'mpesa.overpayment',
+            orderId: order.id,
+            branchId: order.branchId,
+            tenderedCents,
+            appliedCents,
+            excessCents: changeCents,
+          },
+          'M-Pesa payment exceeds the outstanding balance — excess not applied; reconcile against the M-Pesa statement',
+        );
+      }
+
       const payment = await tx.orderPayment.create({
         data: {
           orderId: order.id,
-          method: 'CASH',
+          method: input.method,
           amountTendered: centsToDecimal(tenderedCents),
           amountApplied: centsToDecimal(appliedCents),
-          changeGiven: centsToDecimal(changeCents),
+          changeGiven: centsToDecimal(changeGivenCents),
           recordedBy: dto.recordedBy,
         },
       });
@@ -353,15 +508,15 @@ export class OrdersService {
       this.logger.info({
         event: 'order.payment.recorded',
         orderId: order.id,
-        method: 'CASH',
+        method: input.method,
         appliedCents,
-        changeCents,
+        changeCents: changeGivenCents,
         balanceAfterCents,
         recordedBy: dto.recordedBy,
       });
 
       // Supermarket model: once the balance is cleared the sale is complete.
-      // The till that took the money finalises it in the same transaction, so
+      // The employee who took the money finalises it in the same transaction, so
       // no admin click is needed. Admin reviews by exception, not per sale.
       let status: OrderStatus = order.status;
       let finalised = false;
@@ -392,7 +547,7 @@ export class OrdersService {
 
       return {
         payment,
-        change: centsToDecimal(changeCents),
+        change: centsToDecimal(changeGivenCents),
         finalised,
         branchId: order.branchId,
         reservationIds,
@@ -409,7 +564,7 @@ export class OrdersService {
     // Stock moves after the money is safely committed. Each reservation call is
     // idempotent, so a retry after a failure is safe. If stock cannot move, the
     // sale stays APPROVED and the reservation IDs are logged for review. The
-    // till is told so it doesn't re-take the payment.
+    // the app is told so it doesn't re-take the payment.
     if (outcome.finalised) {
       try {
         for (const reservationId of outcome.reservationIds) {
@@ -499,7 +654,7 @@ export class OrdersService {
 
   /**
    * What happened in a window, for an admin: completed sales, voids, holds,
-   * manual approvals (the exceptions), and cash taken by each till employee.
+   * manual approvals (the exceptions), and cash taken per employee.
    * Admins see their own branch; SUPER_ADMIN may pass a branchId or see all.
    */
   async getAudit(params: {
@@ -537,7 +692,9 @@ export class OrdersService {
       }),
     ]);
 
-    // Cash taken in the window, per till employee. This is the cash-up source.
+    // Cash taken in the window, per employee. This is the daily cash record.
+    // NOTE: the JSON key in the response stays `byCashier` for API compatibility
+    // (the admin panel reads it). Do NOT rename without migrating the admin app.
     let tenderedCents = 0;
     let appliedCents = 0;
     let changeCents = 0;

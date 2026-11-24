@@ -2,7 +2,7 @@ import { ForbiddenException, BadRequestException } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 
 // The audit reads the approval log (sales, voids, holds, manual approvals) and
-// the payment rows in the window (cash taken, change, per till employee).
+// the payment rows in the window (cash taken, change, per employee).
 
 function build(events: any[] = [], payments: any[] = []) {
   const prisma = {
@@ -97,7 +97,7 @@ describe('OrdersService.getAudit', () => {
     expect(res.summary.holdCount).toBe(1);
   });
 
-  it('totals cash by till employee from payments in the window, with change', async () => {
+  it('totals cash per employee from payments in the window, with change', async () => {
     const { svc } = build(
       [],
       [

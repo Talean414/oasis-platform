@@ -47,4 +47,10 @@ export class CreateOrderItemDto {
 
   @IsNumber()
   selectedPrice!: number;
+
+  // Why the charged price differs from the listed price (negotiation).
+  // Optional; stored on the line for audit when present.
+  @IsOptional()
+  @IsString()
+  overrideReason?: string;
 }

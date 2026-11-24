@@ -9,7 +9,12 @@ import {
   Employee,
   fetchEmployees,
   onboardEmployee,
+  reactivateEmployee,
+  resetEmployeePassword,
+  suspendEmployee,
+  terminateEmployee,
   transferEmployeeBranch,
+  updateEmployeeRole,
 } from '../services/api';
 import styles from './EmployeesPanel.module.css';
 
@@ -20,6 +25,13 @@ const ROLE_TONE: Record<string, 'accent' | 'amber' | 'neutral'> = {
   BRANCH_ADMIN: 'accent',
   MANAGER: 'amber',
   EMPLOYEE: 'neutral',
+};
+
+const STATUS_TONE: Record<string, 'green' | 'amber' | 'red' | 'neutral'> = {
+  ACTIVE: 'green',
+  ON_LEAVE: 'amber',
+  SUSPENDED: 'amber',
+  TERMINATED: 'red',
 };
 
 const emptyCreateForm = {
@@ -39,6 +51,12 @@ export function EmployeesPanel() {
   const [showCreate, setShowCreate] = useState(false);
   const [createForm, setCreateForm] = useState(emptyCreateForm);
   const [creating, setCreating] = useState(false);
+
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [roleTarget, setRoleTarget] = useState<Employee | null>(null);
+  const [roleForm, setRoleForm] = useState({ role: 'EMPLOYEE' as string, reason: '' });
+  const [savingRole, setSavingRole] = useState(false);
+  const [tempPassword, setTempPassword] = useState<string | null>(null);
 
   const [transferTarget, setTransferTarget] = useState<Employee | null>(null);
   const [transferForm, setTransferForm] = useState({ newBranchId: '', role: 'EMPLOYEE' as string, transferReason: '' });
@@ -127,6 +145,77 @@ export function EmployeesPanel() {
     }
   }
 
+  async function runLifecycle(
+    emp: Employee,
+    action: (id: string) => Promise<unknown>,
+    successMessage: string,
+  ) {
+    if (busyId) return;
+    setBusyId(emp.id);
+    try {
+      await action(emp.id);
+      toast.success(successMessage);
+      load();
+    } catch (err: any) {
+      toast.error(describeError(err, 'Action failed'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleSuspend(emp: Employee) {
+    if (!confirm(`Suspend ${emp.firstName} ${emp.lastName}? They will be locked out immediately.`)) return;
+    await runLifecycle(emp, (id) => suspendEmployee(id), `${emp.firstName} suspended.`);
+  }
+
+  async function handleReactivate(emp: Employee) {
+    await runLifecycle(emp, (id) => reactivateEmployee(id), `${emp.firstName} reactivated.`);
+  }
+
+  async function handleTerminate(emp: Employee) {
+    if (
+      !confirm(
+        `Terminate ${emp.firstName} ${emp.lastName}? This closes their branch assignments and disables login permanently. The history stays on record.`,
+      )
+    ) {
+      return;
+    }
+    await runLifecycle(emp, (id) => terminateEmployee(id), `${emp.firstName} terminated.`);
+  }
+
+  async function handleResetPassword(emp: Employee) {
+    if (busyId) return;
+    setBusyId(emp.id);
+    try {
+      const result = await resetEmployeePassword(emp.id);
+      if (result.temporaryPassword) {
+        setTempPassword(result.temporaryPassword);
+      } else {
+        toast.success('Password reset.');
+      }
+    } catch (err: any) {
+      toast.error(describeError(err, 'Failed to reset password'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleSaveRole() {
+    if (!roleTarget) return;
+    if (!confirm(`Change ${roleTarget.firstName}'s role to ${roleForm.role}? Their sessions will be revoked and they must log in again.`)) return;
+    setSavingRole(true);
+    try {
+      await updateEmployeeRole(roleTarget.id, roleForm.role, roleForm.reason || undefined);
+      toast.success('Role updated. Their sessions were revoked.');
+      setRoleTarget(null);
+      load();
+    } catch (err: any) {
+      toast.error(describeError(err, 'Failed to update role'));
+    } finally {
+      setSavingRole(false);
+    }
+  }
+
   return (
     <div className={styles.root}>
       <div className={styles.header}>
@@ -182,16 +271,71 @@ export function EmployeesPanel() {
                   <Badge tone={ROLE_TONE[assignment?.role ?? 'EMPLOYEE'] ?? 'neutral'} uppercase>
                     {assignment?.role ?? 'UNASSIGNED'}
                   </Badge>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setTransferTarget(emp);
-                      setTransferForm({ newBranchId: '', role: assignment?.role ?? 'EMPLOYEE', transferReason: '' });
-                    }}
-                  >
-                    Transfer branch
-                  </Button>
+                  {emp.status && (
+                    <Badge tone={STATUS_TONE[emp.status] ?? 'neutral'} uppercase>
+                      {emp.status}
+                    </Badge>
+                  )}
+                  <div className={styles.actionRow}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={busyId === emp.id || emp.status === 'TERMINATED'}
+                      onClick={() => {
+                        setRoleTarget(emp);
+                        setRoleForm({ role: assignment?.role ?? 'EMPLOYEE', reason: '' });
+                      }}
+                    >
+                      Role
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={busyId === emp.id || emp.status === 'TERMINATED'}
+                      onClick={() => handleResetPassword(emp)}
+                    >
+                      Reset password
+                    </Button>
+                    {emp.status === 'SUSPENDED' || emp.status === 'TERMINATED' ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={busyId === emp.id}
+                        onClick={() => handleReactivate(emp)}
+                      >
+                        Reactivate
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={busyId === emp.id}
+                        onClick={() => handleSuspend(emp)}
+                      >
+                        Suspend
+                      </Button>
+                    )}
+                    {emp.status !== 'TERMINATED' && (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        disabled={busyId === emp.id}
+                        onClick={() => handleTerminate(emp)}
+                      >
+                        Terminate
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setTransferTarget(emp);
+                        setTransferForm({ newBranchId: '', role: assignment?.role ?? 'EMPLOYEE', transferReason: '' });
+                      }}
+                    >
+                      Transfer branch
+                    </Button>
+                  </div>
                 </div>
               </Card>
             );
@@ -221,6 +365,43 @@ export function EmployeesPanel() {
           <div className={styles.formActions}>
             <Button variant="ghost" onClick={() => setShowCreate(false)} disabled={creating}>Cancel</Button>
             <Button onClick={handleCreate} disabled={creating}>{creating ? 'Creating…' : 'Create employee'}</Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ── Change role modal ── */}
+      <Modal open={!!roleTarget} onClose={() => setRoleTarget(null)} title={`Change role — ${roleTarget?.firstName ?? ''}`} width={400}>
+        <div className={styles.form}>
+          <select className={styles.formInput} value={roleForm.role} onChange={(e) => setRoleForm((f) => ({ ...f, role: e.target.value }))}>
+            <option value="EMPLOYEE">Employee</option>
+            <option value="MANAGER">Manager</option>
+            <option value="BRANCH_ADMIN">Branch admin</option>
+            {role === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Super admin</option>}
+          </select>
+          <input className={styles.formInput} placeholder="Reason (optional)" value={roleForm.reason} onChange={(e) => setRoleForm((f) => ({ ...f, reason: e.target.value }))} />
+          <p className={styles.hint}>The employee&apos;s sessions will be revoked — they must log in again.</p>
+          <div className={styles.formActions}>
+            <Button variant="ghost" onClick={() => setRoleTarget(null)} disabled={savingRole}>Cancel</Button>
+            <Button onClick={handleSaveRole} disabled={savingRole}>{savingRole ? 'Saving…' : 'Change role'}</Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ── One-time temporary password ── */}
+      <Modal open={!!tempPassword} onClose={() => setTempPassword(null)} title="Temporary password" width={420}>
+        <div className={styles.form}>
+          <p className={styles.hint}>Share this with the employee offline. It is shown once and never stored in plain text. Their old password no longer works and all sessions were revoked.</p>
+          <code className={styles.tempPassword}>{tempPassword}</code>
+          <div className={styles.formActions}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                if (tempPassword) navigator.clipboard?.writeText(tempPassword);
+              }}
+            >
+              Copy
+            </Button>
+            <Button onClick={() => setTempPassword(null)}>Done</Button>
           </div>
         </div>
       </Modal>
