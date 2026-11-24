@@ -1,7 +1,7 @@
 # Deploying Oasis — first deploy on a fresh VPS
 
 Written for **a brand new server with nothing on it**. If you are instead
-upgrading an existing production box, §5 is the only step that differs.
+upgrading an existing production box, §6 is the only step that differs.
 
 Three parts ship independently and fail independently. Do them in order and
 verify each before moving on.
@@ -34,7 +34,48 @@ verify each before moving on.
 
 ---
 
-## 1. Server prerequisites
+## 1. Open the ports (Oracle Cloud and similar)
+
+A fresh cloud box usually allows SSH and nothing else. On **Oracle Cloud** the
+block is in two places, and both must be opened — fixing only one still times
+out on 80/443.
+
+**Layer 1 — the VCN Security List** (console):
+Networking → Virtual Cloud Networks → your VCN → Security Lists →
+*Default Security List* → **Add Ingress Rules**, twice:
+
+| Source CIDR | IP Protocol | Destination Port |
+|---|---|---|
+| `0.0.0.0/0` | TCP | `80` |
+| `0.0.0.0/0` | TCP | `443` |
+
+**Layer 2 — the OS firewall.** Oracle's Ubuntu image ships iptables rules that
+`REJECT` everything except SSH, and they survive reboots through
+`netfilter-persistent`:
+
+```bash
+sudo iptables -I INPUT -p tcp --dport 80 -j ACCEPT
+sudo iptables -I INPUT -p tcp --dport 443 -j ACCEPT
+sudo netfilter-persistent save      # survives reboot
+sudo iptables -L INPUT -n --line-numbers | head
+```
+
+Verify from **outside** the network:
+
+```bash
+nc -zv 79.72.91.120 22 80 443
+```
+
+All three must say `succeeded`. A **timeout** means a firewall is still
+dropping; **refused** means the port is open but nothing is listening yet,
+which is fine at this stage.
+
+> If the ports genuinely cannot be opened, the alternative is a Cloudflare
+> Tunnel — no inbound ports needed. That is a different setup; see §13.
+
+---
+
+## 2. Server prerequisites
 
 SSH in:
 
@@ -64,7 +105,7 @@ node -v && pnpm -v
 
 ---
 
-## 2. Get the code
+## 3. Get the code
 
 ```bash
 cd /home/ubuntu
@@ -80,7 +121,7 @@ skip it.
 
 ---
 
-## 3. Create the environment file
+## 4. Create the environment file
 
 First deploy only. **Never** re-run this on a box that already has a `.env` —
 it rotates every secret.
@@ -125,7 +166,7 @@ bash scripts/check-env.sh
 
 ---
 
-## 4. Deploy
+## 5. Deploy
 
 ```bash
 bash scripts/deploy.sh
@@ -158,7 +199,7 @@ Every service should read `healthy`.
 
 ---
 
-## 5. (Upgrades only) Migrations and the inventory baseline
+## 6. (Upgrades only) Migrations and the inventory baseline
 
 Skip this on a first deploy — there is no old schema to reconcile.
 
@@ -180,7 +221,7 @@ docker exec oasis-postgres pg_dump -U "$POSTGRES_USER" oasis_inventory \
 
 ---
 
-## 6. Create the first admin
+## 7. Create the first admin
 
 **Nothing works until this is done.** Registration is admin-only, and a fresh
 database has no users, so there is no way to create the first account through
@@ -201,7 +242,7 @@ accidentally add one to a live system.
 
 ---
 
-## 7. Verify the public entry point
+## 8. Verify the public entry point
 
 Caddy fronts `api.shopoasis.ke` (→ gateway) and `ws.shopoasis.ke` (→ realtime)
 with automatic HTTPS. The gateway and realtime ports are bound to `127.0.0.1`
@@ -224,7 +265,7 @@ If the certificate fails, DNS is not pointing here yet — check
 
 ---
 
-## 8. Admin website on Vercel
+## 9. Admin website on Vercel
 
 `vercel.json` has `"deploymentEnabled": false`, so merging to `main` does
 **not** publish the admin. Either:
@@ -245,7 +286,7 @@ They are baked in at build time, so changing them needs a redeploy.
 
 ---
 
-## 9. Staff app (APK)
+## 10. Staff app (APK)
 
 The nine committed `apps/employee/build-*.apk` files are **stale** — they
 predate the kiosk-PIN fix, the COMPLETED status and exchanges. Build fresh.
@@ -272,7 +313,7 @@ otherwise.
 
 ---
 
-## 10. Load your data
+## 11. Load your data
 
 A fresh install has an empty catalogue. Nothing in the repo can create your
 products — this is a human task, in the admin panel:
@@ -292,7 +333,7 @@ Until stock is on the SHELF, the staff app cannot sell anything.
 
 ---
 
-## 11. First-day smoke test
+## 12. First-day smoke test
 
 - [ ] `docker compose ps` — every service `healthy`
 - [ ] `curl https://api.shopoasis.ke/api/health` → 200
@@ -307,18 +348,18 @@ Until stock is on the SHELF, the staff app cannot sell anything.
 
 ---
 
-## 12. If something breaks
+## 13. If something breaks
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | `deploy.sh` dies at "postgres never became healthy" | init script or volume | `docker logs oasis-postgres` |
 | Migrations fail "database does not exist" | `init-databases.sql` didn't run | it's mounted from `infrastructure/docker/`; check the path, then `docker compose down -v` **only on a fresh box** and retry |
-| Migrations fail "connection refused" | Postgres not up | it should be started by `deploy.sh` §4 |
-| `prisma: not found` | `pnpm install` not run on the host | §2 |
+| Migrations fail "connection refused" | Postgres not up | it should be started by `deploy.sh` §5 |
+| `prisma: not found` | `pnpm install` not run on the host | §3 |
 | Admin loads but requests fail | API down or DNS | `curl` the health URL directly |
 | Admin loads, CORS errors in console | `CORS_ORIGIN` missing the admin origin | add it, restart gateway |
 | Certificate errors | DNS not pointing here | `dig +short api.shopoasis.ke` |
-| Can't log in, no users | bootstrap not run | §6 |
+| Can't log in, no users | bootstrap not run | §7 |
 | Staff app shows an old UI | stale bundle | uninstall, install the new APK |
 | Kiosk unlock does nothing | `EXPO_PUBLIC_KIOSK_PIN` unset at build | rebuild with it set |
 
@@ -333,7 +374,7 @@ Migrations are additive, so an older build runs against the newer schema.
 
 ---
 
-## 13. Flags
+## 14. Flags
 
 Set for a boutique launch in `config/features.json`. Defaults are OFF, with a
 per-branch override for `boutique`:
@@ -356,7 +397,7 @@ config edit on the box — no rebuild, no restart.
 
 ---
 
-## 14. What is still not built
+## 15. What is still not built
 
 - **M-Pesa** — built, never run against real Buni
 - **Card and split tender** — not built
