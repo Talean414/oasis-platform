@@ -336,15 +336,17 @@ If the certificate fails, DNS is not pointing here yet — check
 
 ## 9. Admin website on Vercel
 
-`vercel.json` has `"deploymentEnabled": false`, so merging to `main` does
-**not** publish the admin. Either:
+The project already exists: **`oasis-admin`**, linked to this GitHub repo,
+production branch `main`, with `admin.shopoasis.ke` CNAME'd to Vercel.
 
-- **re-enable it** — change to `"deploymentEnabled": true` and let merges
-  publish themselves, or
-- **manual** — Vercel dashboard → Deployments → **Redeploy**.
+`vercel.json` has `"deploymentEnabled": true`, so **pushing to `main`
+publishes the admin automatically** — no manual step after a merge.
 
-Either way, confirm these on the Vercel project (Settings → Environment
-Variables, Production):
+To publish from a branch that is not `main` (before merging, or to test),
+create a production deployment for that ref: Vercel dashboard → Deployments
+→ ⋯ → **Create Deployment**, or `vercel --prod` with the CLI.
+
+Environment variables (Settings → Environment Variables, Production):
 
 ```
 NEXT_PUBLIC_GATEWAY_URL=https://api.shopoasis.ke/api
@@ -352,6 +354,17 @@ NEXT_PUBLIC_REALTIME_URL=wss://ws.shopoasis.ke
 ```
 
 They are baked in at build time, so changing them needs a redeploy.
+
+**Set them to "Plain", not "Sensitive."** Vercel withholds Sensitive
+variables from the build step, so a `NEXT_PUBLIC_*` var marked Sensitive is
+`undefined` when Next.js inlines it — the app then silently falls back to
+its built-in defaults and the setting does nothing. `NEXT_PUBLIC_*` values
+are public by definition; marking them Sensitive buys nothing.
+
+The app also has hostname-based runtime fallbacks: a localhost build uses the
+local gateway, any deployed hostname uses `api.shopoasis.ke`. That is why a
+missing env var does not break production — but do not rely on it; set the
+vars so the intent is explicit in the dashboard.
 
 ---
 
