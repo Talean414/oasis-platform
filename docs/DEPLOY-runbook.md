@@ -75,6 +75,57 @@ which is fine at this stage.
 
 ---
 
+## 1b. Choose your TLS mode (Cloudflare proxy or not)
+
+Two supported setups. Pick one **before** deploying — both work, but the
+Caddyfile differs.
+
+### A — direct (records set to DNS only / grey cloud)
+
+Nothing to configure. Caddy gets a free Let's Encrypt certificate for both
+hostnames and renews it automatically.
+
+```
+CADDYFILE=./Caddyfile
+```
+
+### B — proxied through Cloudflare (orange cloud)
+
+More protection: Cloudflare absorbs attacks and hides the origin IP. But
+Cloudflare answers port 80 before your server does, so **Let's Encrypt cannot
+issue** — Caddy would retry forever. Use a Cloudflare Origin Certificate
+instead.
+
+1. Cloudflare dashboard → **SSL/TLS → Origin Server → Create Certificate**
+   - Hostnames: `*.shopoasis.ke`, `shopoasis.ke`
+   - Validity: 15 years, RSA
+2. Save both blobs to the box (the directory is git-ignored):
+
+   ```bash
+   sudo mkdir -p infrastructure/docker/certs
+   sudo nano infrastructure/docker/certs/origin.pem    # paste Certificate
+   sudo nano infrastructure/docker/certs/origin.key    # paste Private Key
+   sudo chmod 600 infrastructure/docker/certs/origin.key
+   ```
+
+3. Cloudflare → **SSL/TLS → Overview → Full (strict)**. "Flexible" causes a
+   redirect loop; "Full" (not strict) will not accept an Origin CA cert.
+4. Set in `.env`:
+
+   ```
+   CADDYFILE=./Caddyfile.cloudflare
+   ```
+
+Both hostnames must be proxied for this variant — an Origin CA certificate is
+only trusted by Cloudflare, so a DNS-only record would present a certificate
+no browser accepts.
+
+**Trade-off worth knowing:** proxied means the tills depend on Cloudflare as
+well as your own box. If Cloudflare has an incident, sales stop. Direct means
+one fewer dependency but exposes the origin IP. Either is defensible.
+
+---
+
 ## 2. Server prerequisites
 
 SSH in:

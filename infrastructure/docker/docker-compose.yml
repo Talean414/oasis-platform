@@ -330,7 +330,12 @@ services:
       - "443:443"
       - "443:443/udp"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # CADDYFILE selects the variant: ./Caddyfile (default, automatic HTTPS
+      # via Let's Encrypt — for DNS-only records) or ./Caddyfile.cloudflare
+      # (Origin CA certificate — for records proxied through Cloudflare).
+      - ${CADDYFILE:-./Caddyfile}:/etc/caddy/Caddyfile:ro
+      # Only used by Caddyfile.cloudflare; harmless and empty otherwise.
+      - ./certs:/etc/caddy/certs:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:
