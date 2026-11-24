@@ -7,7 +7,7 @@ export interface ReceiptData {
   orderType?: 'RETAIL' | 'WHOLESALE';
   saleDate: string;
   cashier?: string | null;
-  business: { name: string | null; kraPin: string | null; vatNumber: string | null; address: string | null; phone: string | null };
+  business: { name: string | null; kraPin: string | null; vatNumber: string | null; address: string | null; phone: string | null; vatRegistered?: boolean };
   businessDetailsComplete: boolean;
   missingBusinessDetails: string[];
   lines: { name: string; sku: string; size: string | null; quantity: number; unitPrice: string; lineTotal: string }[];
@@ -89,6 +89,9 @@ export function receiptHtml(r: ReceiptData, barcodeSvg = ''): string {
   const missing = r.businessDetailsComplete
     ? ''
     : `<div class="notice">Not a valid tax receipt yet. Missing: ${esc(r.missingBusinessDetails.join(', '))}.</div>`;
+  // A business that is not VAT-registered prints no PIN, no VAT number and no
+  // VAT breakdown — only the shop name, address and phone.
+  const vatRegistered = r.business.vatRegistered !== false;
 
   return `<!doctype html>
 <html><head><meta charset="utf-8"><title>${esc(r.receiptNo)}</title>
@@ -121,8 +124,8 @@ export function receiptHtml(r: ReceiptData, barcodeSvg = ''): string {
   <div class="center shop">${esc(b.name ?? 'SHOP NAME NOT SET')}</div>
   ${b.address ? `<div class="center muted">${esc(b.address)}</div>` : ''}
   ${b.phone ? `<div class="center muted">Tel: ${esc(b.phone)}</div>` : ''}
-  <div class="center muted">KRA PIN: ${esc(b.kraPin ?? 'not set')}</div>
-  <div class="center muted">VAT No: ${esc(b.vatNumber ?? 'not set')}</div>
+  ${vatRegistered ? `<div class="center muted">KRA PIN: ${esc(b.kraPin ?? 'not set')}</div>` : ''}
+  ${vatRegistered ? `<div class="center muted">VAT No: ${esc(b.vatNumber ?? 'not set')}</div>` : ''}
 
   <div class="kind">${tpl.title}</div>
   <div class="rule"></div>
@@ -136,8 +139,8 @@ export function receiptHtml(r: ReceiptData, barcodeSvg = ''): string {
   <div class="rule"></div>
   ${r.totals.discount && Number(r.totals.discount) > 0 ? `<div class="row"><span>Discount</span><span>-${money(r.totals.discount)}</span></div>` : ''}
   <div class="row total"><span>TOTAL</span><span>KES ${money(r.totals.total)}</span></div>
-  <div class="row vat"><span>VAT ${esc(Number(r.totals.vatRate).toFixed(0))}% included</span><span>${money(r.totals.vat)}</span></div>
-  <div class="row vat"><span>Net of VAT</span><span>${money(r.totals.net)}</span></div>
+  ${vatRegistered ? `<div class="row vat"><span>VAT ${esc(Number(r.totals.vatRate).toFixed(0))}% included</span><span>${money(r.totals.vat)}</span></div>
+  <div class="row vat"><span>Net of VAT</span><span>${money(r.totals.net)}</span></div>` : ''}
 
   <div class="rule"></div>
   ${payments}
@@ -145,7 +148,7 @@ export function receiptHtml(r: ReceiptData, barcodeSvg = ''): string {
   ${barcodeSvg ? `<div class="barcode">${barcodeSvg}<div class="muted">${esc(r.receiptNo)}</div></div>` : ''}
 
   <div class="rule"></div>
-  <div class="center muted">All prices include VAT.</div>
+  <div class="center muted">${vatRegistered ? 'All prices include VAT.' : 'Thank you for shopping with us.'}</div>
   ${tpl.policy}
   <div class="center thanks">${tpl.footer}</div>
   ${missing}

@@ -7,6 +7,13 @@ export interface ReceiptBusiness {
   vatNumber: string | null;
   address: string | null;
   phone: string | null;
+  /**
+   * False when the business is not VAT-registered. Receipts then carry the
+   * shop name, address and phone only — no PIN, no VAT number, no VAT
+   * breakdown, and no "not a valid tax receipt" warning, because none of
+   * those apply to a business that does not charge VAT.
+   */
+  vatRegistered: boolean;
 }
 
 /** Reads RECEIPT_* from the environment. Nothing is invented: missing means null. */
@@ -15,12 +22,16 @@ export function receiptBusinessFromEnv(env: NodeJS.ProcessEnv = process.env): Re
     const v = env[key]?.trim();
     return v ? v : null;
   };
+  const registered = env['RECEIPT_VAT_REGISTERED']?.trim().toLowerCase();
   return {
     name: pick('RECEIPT_BUSINESS_NAME'),
     kraPin: pick('RECEIPT_KRA_PIN'),
     vatNumber: pick('RECEIPT_VAT_NUMBER'),
     address: pick('RECEIPT_ADDRESS'),
     phone: pick('RECEIPT_PHONE'),
+    // Unset defaults to registered, which is the behaviour the system was
+    // built around (prices are VAT-inclusive and the VAT is extracted).
+    vatRegistered: registered ? !['false', '0', 'no', 'off'].includes(registered) : true,
   };
 }
 
@@ -63,8 +74,12 @@ export function buildReceipt(order: ReceiptOrder, business: ReceiptBusiness) {
 
   const missing: string[] = [];
   if (!business.name) missing.push('business name');
-  if (!business.kraPin) missing.push('KRA PIN');
-  if (!business.vatNumber) missing.push('VAT number');
+  // A business that is not VAT-registered has no PIN or VAT number to print,
+  // so their absence is not a missing detail.
+  if (business.vatRegistered) {
+    if (!business.kraPin) missing.push('KRA PIN');
+    if (!business.vatNumber) missing.push('VAT number');
+  }
 
   return {
     receiptNo: `RCT-${order.id.slice(0, 8).toUpperCase()}`,

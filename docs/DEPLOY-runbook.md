@@ -135,12 +135,25 @@ Then edit `infrastructure/docker/.env` and set the values only you have:
 
 ```bash
 RECEIPT_BUSINESS_NAME=Oasis Boutique
-RECEIPT_KRA_PIN=P123456789A
-RECEIPT_VAT_NUMBER=400123456
 RECEIPT_ADDRESS=<shop address>
 RECEIPT_PHONE=<shop phone>
-CORS_ORIGIN=http://localhost:3010,https://admin.shopoasis.ke
 ```
+
+**Now the tax question — and it is a real one, not a placeholder.** The system
+computes VAT at 16% inside every price, so it assumes a VAT-registered
+business. Whether that is true for you decides what goes in the file:
+
+| | Set | Receipt prints |
+|---|---|---|
+| **VAT-registered** | `RECEIPT_VAT_REGISTERED=true` (default) + the real `RECEIPT_KRA_PIN` and `RECEIPT_VAT_NUMBER` | KRA PIN, VAT number, and the VAT breakdown. Without them every receipt says *"Not a valid tax receipt yet"* — accurate, but not something to hand a customer. |
+| **Not VAT-registered** | `RECEIPT_VAT_REGISTERED=false` | Shop name, address and phone only — no PIN, no VAT number, no VAT line, no warning. |
+
+Do **not** invent a PIN or VAT number to fill the gap. A fabricated tax
+number on a receipt is a much worse problem than a missing one.
+
+If you are not sure which applies, ask your accountant before launch — it is
+a one-line change either way (`config`-only, no rebuild needed for the flag;
+the PIN itself needs the container restarted).
 
 `CORS_ORIGIN` is a comma-separated list of browser origins allowed to call
 the API. It **must** contain `https://admin.shopoasis.ke` or the admin panel

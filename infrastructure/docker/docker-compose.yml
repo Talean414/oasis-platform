@@ -175,10 +175,13 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # Shop details printed on receipts. Leave blank until the owner confirms them.
       RECEIPT_BUSINESS_NAME: ${RECEIPT_BUSINESS_NAME:-}
-      RECEIPT_KRA_PIN: ${RECEIPT_KRA_PIN:-}
-      RECEIPT_VAT_NUMBER: ${RECEIPT_VAT_NUMBER:-}
       RECEIPT_ADDRESS: ${RECEIPT_ADDRESS:-}
       RECEIPT_PHONE: ${RECEIPT_PHONE:-}
+      # false for a business that does not charge VAT: receipts then carry the
+      # shop name, address and phone only. Defaults to registered.
+      RECEIPT_VAT_REGISTERED: ${RECEIPT_VAT_REGISTERED:-true}
+      RECEIPT_KRA_PIN: ${RECEIPT_KRA_PIN:-}
+      RECEIPT_VAT_NUMBER: ${RECEIPT_VAT_NUMBER:-}
       # M-Pesa via KCB Buni (Step 4, D9) — all optional; unset means the
       # M-Pesa routes answer 503 and nothing else changes.
       KCB_BASE_URL: ${KCB_BASE_URL:-https://uat.buni.kcbgroup.com}

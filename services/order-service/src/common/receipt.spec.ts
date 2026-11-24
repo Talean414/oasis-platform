@@ -6,6 +6,7 @@ const business = {
   vatNumber: '0123456A',
   address: 'Kisii',
   phone: null,
+  vatRegistered: true,
 };
 
 const order = {
@@ -42,6 +43,24 @@ describe('buildReceipt', () => {
     expect(r.missingBusinessDetails).toEqual(['KRA PIN', 'VAT number']);
     expect(r.business.kraPin).toBeNull();
   });
+
+  it('treats a non-VAT-registered business as complete without a PIN or VAT number', () => {
+    const r = buildReceipt(order as any, {
+      ...business,
+      vatRegistered: false,
+      kraPin: null,
+      vatNumber: null,
+    });
+    expect(r.businessDetailsComplete).toBe(true);
+    expect(r.missingBusinessDetails).toEqual([]);
+    expect(r.business.vatRegistered).toBe(false);
+  });
+
+  it('still reports a missing business name even when not VAT-registered', () => {
+    const r = buildReceipt(order as any, { ...business, vatRegistered: false, name: null });
+    expect(r.businessDetailsComplete).toBe(false);
+    expect(r.missingBusinessDetails).toEqual(['business name']);
+  });
 });
 
 describe('receiptBusinessFromEnv', () => {
@@ -50,5 +69,15 @@ describe('receiptBusinessFromEnv', () => {
     expect(b.name).toBe('Oasis Boutique');
     expect(b.kraPin).toBeNull();
     expect(b.vatNumber).toBeNull();
+  });
+
+  it('defaults to VAT-registered when the flag is unset', () => {
+    expect(receiptBusinessFromEnv({} as any).vatRegistered).toBe(true);
+  });
+
+  it('reads false as not VAT-registered', () => {
+    expect(receiptBusinessFromEnv({ RECEIPT_VAT_REGISTERED: 'false' } as any).vatRegistered).toBe(false);
+    expect(receiptBusinessFromEnv({ RECEIPT_VAT_REGISTERED: 'FALSE' } as any).vatRegistered).toBe(false);
+    expect(receiptBusinessFromEnv({ RECEIPT_VAT_REGISTERED: '0' } as any).vatRegistered).toBe(false);
   });
 });

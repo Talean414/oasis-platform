@@ -78,13 +78,19 @@ CORS_ORIGIN=http://localhost:3010,https://admin.shopoasis.ke
 LOG_LEVEL=info
 
 # ── Receipts (S5) ────────────────────────────────────────────────────────────
-# Printed on every receipt. A receipt is not a valid tax receipt until the
-# KRA PIN and VAT number are filled in. Uncomment and set these before launch.
+# Printed on every receipt.
+#
+# If the business is NOT VAT-registered, set RECEIPT_VAT_REGISTERED=false:
+# receipts then carry the shop name, address and phone only — no PIN, no VAT
+# number, no VAT breakdown, and no "not a valid tax receipt" warning.
+# Leave it true (or unset) for a VAT-registered business and fill in the PIN
+# and VAT number — a receipt without them is not a valid tax receipt.
 # RECEIPT_BUSINESS_NAME=Oasis Boutique
-# RECEIPT_KRA_PIN=
-# RECEIPT_VAT_NUMBER=
 # RECEIPT_ADDRESS=
 # RECEIPT_PHONE=
+# RECEIPT_VAT_REGISTERED=true
+# RECEIPT_KRA_PIN=
+# RECEIPT_VAT_NUMBER=
 
 # ── Observability stack ─────────────────────────────────────────────────────
 GRAFANA_USER=admin
