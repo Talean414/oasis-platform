@@ -8,7 +8,7 @@ independently, so do them in order and verify each before moving on:
 
 | Part | What it is | Where it runs | How it ships |
 |---|---|---|---|
-| Backend | 7 NestJS services + Postgres + Redis | VPS `oasis-prod-1` (`65.108.48.234`), `/opt/oasis-platform` | `scripts/deploy.sh` over SSH |
+| Backend | 7 NestJS services + Postgres + Redis | VPS `oasis-prod-1` (`65.108.48.234`), `/home/ubuntu/oasis-platform` | `scripts/deploy.sh` over SSH |
 | Admin website | `apps/admin` (Next.js) | Vercel → `admin.shopoasis.ke` | Vercel build from `main` |
 | Staff app | `apps/employee` (Expo) | Cashiers' Android devices | APK built with EAS |
 
@@ -99,7 +99,7 @@ do it by hand — same script, same result:
 
 ```bash
 ssh <user>@65.108.48.234
-cd /opt/oasis-platform
+cd /home/ubuntu/oasis-platform
 git fetch origin && git checkout main && git pull origin main
 bash scripts/deploy.sh
 ```
@@ -111,7 +111,7 @@ bash scripts/deploy.sh
 
 ### 2.2 First deploy only: the env file
 
-Skip this if `/opt/oasis-platform/infrastructure/docker/.env` already exists —
+Skip this if `/home/ubuntu/oasis-platform/infrastructure/docker/.env` already exists —
 **do not regenerate it**, that rotates every secret and invalidates the
 Postgres password against the existing volume.
 
@@ -174,7 +174,7 @@ docker exec oasis-postgres pg_dump -U oasis_admin -d oasis_inventory \
 
 ```bash
 ssh <user>@65.108.48.234
-cd /opt/oasis-platform
+cd /home/ubuntu/oasis-platform
 
 docker compose -f infrastructure/docker/docker-compose.yml \
   -f infrastructure/docker/docker-compose.observability.yml \
@@ -333,7 +333,7 @@ config edit on the VPS — no rebuild, no restart:
 
 ```bash
 ssh <user>@65.108.48.234
-cd /opt/oasis-platform
+cd /home/ubuntu/oasis-platform
 $EDITOR config/features.json      # mounted read-only into the containers
 ```
 
