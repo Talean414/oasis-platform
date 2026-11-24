@@ -7,16 +7,25 @@
       "description": "S4: cash, card and split tender at checkout"
     },
     "pos.discounts": {
-      "default": true,
-      "description": "S6: line and order discounts with branch manager approval"
+      "default": false,
+      "branches": {
+        "boutique": true
+      },
+      "description": "S6: line and order discounts with branch manager approval. ON for boutique only (A1); Kisii/Oyugis stay off until their pilot."
     },
     "pos.returns": {
       "default": false,
-      "description": "S7: returns, exchanges and refunds"
+      "branches": {
+        "boutique": true
+      },
+      "description": "S7: exchange-only returns (D11: never a refund, not even for defects). ON for boutique only. Gates the gateway exchange route and the Exchange button in the employee app."
     },
     "pos.receipts": {
-      "default": true,
-      "description": "S5: printable and digital receipts"
+      "default": false,
+      "branches": {
+        "boutique": true
+      },
+      "description": "S5: printable and digital receipts. ON for boutique only (A2). Receipts flag missingBusinessDetails until RECEIPT_KRA_PIN / RECEIPT_VAT_NUMBER are set."
     },
     "pos.z_report": {
       "default": false,

@@ -5,6 +5,7 @@ import type { RootStackParamList } from '../app';
 import { Card } from '../components/Card';
 import { Input } from '../components/Input';
 import { fetchMyOrders, OrderHistoryItem, summarizeOrders } from '../services/employee.service';
+import { useFeaturesStore } from '../store/features.store';
 import { useSettingsStore } from '../store/settings.store';
 import { colors, fontSize, getAccent, radii, spacing } from '../theme';
 
@@ -20,7 +21,6 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'ON_HOLD', label: 'On hold' },
   { value: 'CANCELLED', label: 'Cancelled' },
-  { value: 'COMPLETED', label: 'Completed' },
 ];
 
 const statusTone: Record<OrderHistoryItem['status'], { bg: string; border: string; text: string }> = {
@@ -30,7 +30,6 @@ const statusTone: Record<OrderHistoryItem['status'], { bg: string; border: strin
   REJECTED: { bg: colors.redDim, border: colors.redBorder, text: colors.red },
   CANCELLED: { bg: colors.redDim, border: colors.redBorder, text: colors.red },
   ON_HOLD: { bg: colors.amberDim, border: colors.amberBorder, text: colors.amber },
-  COMPLETED: { bg: colors.greenDim, border: colors.greenBorder, text: colors.green },
 };
 
 function startOfTodayISO(): string {
@@ -44,6 +43,9 @@ const PAGE_SIZE = 30;
 export function OrderHistoryScreen({ navigation }: Props) {
   const accentTheme = useSettingsStore((s) => s.accentTheme);
   const accent = getAccent(accentTheme);
+  // The exchange endpoint is behind pos.returns, so the button must be too —
+  // otherwise the app offers an action the gateway answers with a 404.
+  const returnsOn = useFeaturesStore((st) => st.isOn('pos.returns'));
 
   const [orders, setOrders] = useState<OrderHistoryItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -204,6 +206,7 @@ export function OrderHistoryScreen({ navigation }: Props) {
                   ))}
                   {!!order.notes && <Text style={styles.orderNotes}>Note: {order.notes}</Text>}
                   {(order.status === 'COMPLETED' || order.status === 'APPROVED') &&
+                    returnsOn &&
                     order.items.some((item) => item.quantity - (item.exchangedQuantity ?? 0) > 0) && (
                       <TouchableOpacity
                         style={styles.exchangeBtn}

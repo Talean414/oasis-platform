@@ -432,6 +432,8 @@ export class GatewayController {
   // a refund. Identity comes from the JWT: the employee record id where the
   // caller is an employee (so the exchange is attributed like a sale), else
   // the auth user id.
+  @RequireFeature('pos.returns')
+  @UseGuards(FeatureGuard)
   @Post('orders/:orderId/exchange')
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN', 'MANAGER', 'EMPLOYEE')
   async createExchange(
