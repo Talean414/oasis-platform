@@ -25,7 +25,13 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
             set -euo pipefail
-            cd /opt/oasis-platform
+            # The checkout lives wherever this box keeps it. VPS_DEPLOY_PATH
+            # exists so the path is configuration, not a guess baked into the
+            # workflow — the old hardcoded /opt/oasis-platform did not match
+            # this server.
+            DEPLOY_PATH="${{ secrets.VPS_DEPLOY_PATH }}"
+            cd "${DEPLOY_PATH:-/opt/oasis-platform}"
+            echo "📂 Deploying from $(pwd)"
 
             # Same script used for manual deploys — pulls, checks required
             # env vars, runs migrations, then builds and restarts. Keeping
