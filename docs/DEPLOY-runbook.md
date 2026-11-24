@@ -1,131 +1,96 @@
-# Deploying Oasis — backend to frontend, by hand
+# Deploying Oasis — first deploy on a fresh VPS
 
-A runbook for one person at a laptop. Everything below is run from your
-machine; nothing here needs this repo to be deployed by anyone else.
+Written for **a brand new server with nothing on it**. If you are instead
+upgrading an existing production box, §5 is the only step that differs.
 
-**Read this first.** The deploy has three moving parts that fail
-independently, so do them in order and verify each before moving on:
+Three parts ship independently and fail independently. Do them in order and
+verify each before moving on.
 
-| Part | What it is | Where it runs | How it ships |
+| Part | What | Where | How |
 |---|---|---|---|
-| Backend | 7 NestJS services + Postgres + Redis | VPS `oasis-prod-1` (`65.108.48.234`), `/home/ubuntu/oasis-platform` | `scripts/deploy.sh` over SSH |
-| Admin website | `apps/admin` (Next.js) | Vercel → `admin.shopoasis.ke` | Vercel build from `main` |
-| Staff app | `apps/employee` (Expo) | Cashiers' Android devices | APK built with EAS |
+| Backend | 7 NestJS services + Postgres + Redis + Caddy | VPS `65.108.48.234` | `scripts/deploy.sh` |
+| Admin site | `apps/admin` (Next.js) | Vercel → `admin.shopoasis.ke` | Vercel build |
+| Staff app | `apps/employee` (Expo) | Staff Android devices | APK via EAS |
 
 ---
 
-## 0. What you need before you start
+## 0. Before you touch the server
 
-- [ ] SSH access to the VPS (`ssh <user>@65.108.48.234`) and permission to run
-      `docker` there.
-- [ ] A GitHub account that can push to `Talean414/oasis-platform`.
-- [ ] Vercel access to the project behind `admin.shopoasis.ke`.
-- [ ] An Expo account in the org that owns EAS project
-      `11d8b481-6c0c-4882-904d-af9372b0bd25` (for the APK).
-- [ ] **The business details for receipts:** KRA PIN, VAT number, shop name,
-      address, phone. Receipts are not valid tax receipts until these are set.
-- [ ] *Only if you want M-Pesa at launch:* KCB Buni consumer key/secret,
-      account number, route code, and the IPN public key. M-Pesa is OFF by
-      default and can be added later without redeploying.
+- [ ] **DNS.** Two A records must point at `65.108.48.234`:
+      `api.shopoasis.ke` and `ws.shopoasis.ke`. Without these Caddy cannot
+      get a TLS certificate and nothing can reach the backend.
+- [ ] **Firewall.** Ports `80` and `443` open to the internet (`80` is needed
+      for the ACME challenge). `22` open to you.
+- [ ] **Vercel access** to the project behind `admin.shopoasis.ke`.
+- [ ] **Expo/EAS access** for project `11d8b481-6c0c-4882-904d-af9372b0bd25`.
+- [ ] **Business details for receipts:** KRA PIN, VAT number, shop name,
+      address, phone.
+- [ ] GitHub secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_DEPLOY_PATH`
+      (all four already set).
 
-> **M-Pesa is not part of this launch.** The plumbing is built and tested
-> against a mock, but it has never been run against real Buni. Leave
-> `payments.mpesa_stk` off, launch on cash, and pilot it separately using
+> M-Pesa is **not** part of this launch. The plumbing is built but has never
+> run against real KCB Buni. Launch on cash; pilot it later with
 > `docs/MPESA-sandbox-pilot.md`.
 
 ---
 
-## 1. Get the code onto your machine
+## 1. Server prerequisites
+
+SSH in:
 
 ```bash
-git clone https://github.com/Talean414/oasis-platform.git
-cd oasis-platform
-git checkout main
+ssh ubuntu@65.108.48.234
 ```
 
-Then bring in the work. There are two branches:
-
-- `arena/7f795471-oasis-platform` — Phase 0 + Steps 1–9 (the feature trunk)
-- `arena/a88ecb4f-oasis-platform` — that trunk **plus** the COMPLETED-status
-  fixes and the deploy fixes, already merged
-
-So: **use `arena/a88ecb4f-oasis-platform`.** It contains everything.
+**Docker** (skip if `docker --version` already answers):
 
 ```bash
-git checkout arena/a88ecb4f-oasis-platform
-corepack enable && corepack prepare pnpm@10.18.3 --activate
-pnpm install --frozen-lockfile
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker ubuntu
+newgrp docker          # or log out and back in
+docker --version && docker compose version
 ```
 
-Sanity check before touching production — all four should pass:
+**Node 22 + pnpm** — needed on the host because `scripts/migrate.sh` runs
+Prisma against `localhost:5433`:
 
 ```bash
-for s in services/*/; do (cd "$s" && pnpm exec tsc --noEmit) && echo "OK $s"; done
-pnpm --filter @oasis/admin build
-cd services/order-service && pnpm exec jest && cd ../..
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt-get install -y nodejs git
+sudo corepack enable
+sudo corepack prepare pnpm@10.18.3 --activate
+node -v && pnpm -v
 ```
 
 ---
 
-## 2. Backend on the VPS
-
-### 2.1 Merge to `main` (this is the trigger)
-
-Pushing to `main` runs `.github/workflows/deploy.yml`, which SSHes into the
-VPS and runs `scripts/deploy.sh`. That script, in order:
-
-1. `git pull origin main`
-2. `bash scripts/check-env.sh` — refuses to continue if a required env var is missing
-3. `bash scripts/migrate.sh` — applies the database migrations
-4. `docker compose build` then `up -d --remove-orphans`
-5. waits for **every** container's own healthcheck, prints the last 30 log
-   lines of any service that never came up, and fails the run
-
-Steps 1–3 all happen **before** any container is touched. If migrations fail,
-production keeps running the old version and nothing is half-applied.
+## 2. Get the code
 
 ```bash
-# from your machine, on the branch
-git push origin arena/a88ecb4f-oasis-platform
-
-# then open the PR and merge it (or merge locally and push main)
-gh pr create --base main --head arena/a88ecb4f-oasis-platform \
-  --title "Boutique launch: Phase 0 + Steps 1-9 + M-Pesa plumbing"
-gh pr merge 1 --merge
+cd /home/ubuntu
+git clone https://github.com/Talean414/oasis-platform.git
+cd oasis-platform
+git checkout main
+pnpm install --frozen-lockfile
 ```
 
-**If you would rather not have GitHub deploy for you**, skip the workflow and
-do it by hand — same script, same result:
+`pnpm install` takes a few minutes — it is the same dependency tree the
+containers build from. `migrate.sh` will fail with "prisma: not found" if you
+skip it.
+
+---
+
+## 3. Create the environment file
+
+First deploy only. **Never** re-run this on a box that already has a `.env` —
+it rotates every secret.
 
 ```bash
-ssh <user>@65.108.48.234
-cd /home/ubuntu/oasis-platform
-git fetch origin && git checkout main && git pull origin main
-bash scripts/deploy.sh
-```
-
-> **The workflow needs three repository secrets**, or it fails before it
-> connects: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`
-> (Settings → Secrets and variables → Actions). If you are not sure they are
-> there, do the manual SSH route above — it needs nothing but your key.
-
-### 2.2 First deploy only: the env file
-
-Skip this if `/home/ubuntu/oasis-platform/infrastructure/docker/.env` already exists —
-**do not regenerate it**, that rotates every secret and invalidates the
-Postgres password against the existing volume.
-
-If it genuinely does not exist yet:
-
-```bash
-bash scripts/generate-env.sh          # writes .env with fresh random secrets
+bash scripts/generate-env.sh
 chmod 600 infrastructure/docker/.env
 ```
 
-### 2.3 The values only you have
-
-Open `infrastructure/docker/.env` on the VPS and set these. `check-env.sh`
-will name anything still empty.
+Then edit `infrastructure/docker/.env` and set the values only you have:
 
 ```bash
 RECEIPT_BUSINESS_NAME=Oasis Boutique
@@ -136,255 +101,257 @@ RECEIPT_PHONE=<shop phone>
 CORS_ORIGIN=http://localhost:3010,https://admin.shopoasis.ke
 ```
 
-`CORS_ORIGIN` is a comma-separated list of the browser origins allowed to
-call the API. It must contain `https://admin.shopoasis.ke` or the admin panel
-will get CORS errors while the API looks perfectly healthy.
+`CORS_ORIGIN` is a comma-separated list of browser origins allowed to call
+the API. It **must** contain `https://admin.shopoasis.ke` or the admin panel
+gets CORS errors while the API looks perfectly healthy.
 
-### 2.4 Migrations — read this once, it is the sharp edge
-
-`scripts/migrate.sh` applies each service's Prisma migrations. The inventory
-chain is special: it was squashed from 14 migrations into one baseline, and
-**production's `_prisma_migrations` table still lists the 14 old names**.
-Prisma refuses to deploy in that state ("applied to the database but missing
-from the local migrations directory").
-
-The script handles it automatically, and in this order:
-
-1. Diff the live `oasis_inventory` schema against `schema.prisma`.
-2. If there are differences, apply them — **but only if nothing is dropped**.
-   Any `DROP` in the generated SQL aborts the deploy and prints the SQL for
-   you to read. Nothing is destroyed unattended.
-3. Delete the 14 stale bookkeeping rows.
-4. `prisma migrate resolve --applied 20261118000000_inventory_baseline`.
-
-Then the normal `migrate deploy` runs and applies everything that came after
-the baseline (the shelf-stock backfill, product art number/design/colours,
-and the order-side payments / VAT / discounts / exchange / M-Pesa columns).
-
-**Before the first deploy, take a backup.** It costs one command and turns a
-bad afternoon into a non-event:
+Check it:
 
 ```bash
-ssh <user>@65.108.48.234
-docker exec oasis-postgres pg_dump -U oasis_admin -d oasis_inventory \
-  > ~/oasis_inventory_before_deploy.sql
+bash scripts/check-env.sh
 ```
 
-### 2.5 Verify
+---
+
+## 4. Deploy
 
 ```bash
-ssh <user>@65.108.48.234
-cd /home/ubuntu/oasis-platform
+bash scripts/deploy.sh
+```
 
+In order, this:
+
+1. pulls `main`
+2. `check-env.sh` — aborts if a required var is missing
+3. **starts Postgres first** and waits for it (a fresh box has nothing running)
+4. `migrate.sh` — creates every database and applies all migrations
+5. builds all images, `up -d --remove-orphans`
+6. waits for **every** container's own healthcheck, printing the last 30 log
+   lines of anything that never came up
+
+Steps 1–4 run before any application container is touched, so a migration
+failure leaves the box in a clean state.
+
+The first build takes **10–20 minutes**. Go and make tea.
+
+Then:
+
+```bash
 docker compose -f infrastructure/docker/docker-compose.yml \
   -f infrastructure/docker/docker-compose.observability.yml \
   --env-file infrastructure/docker/.env ps
 ```
 
-Every service must say `healthy`. Then, from **your** machine:
-
-```bash
-curl -s https://api.shopoasis.ke/api/health
-```
-
-You want a 200 with a JSON body. If it hangs, the reverse proxy or the
-firewall is the problem, not the app.
-
-### 2.6 If it goes wrong
-
-- **Deploy failed before "Building"** — env or migrations. Production is
-  untouched; fix the message and re-run. Do not "fix" a migration error by
-  resetting the database.
-- **A service is `unhealthy`** — `docker logs --tail 100 <container>`. The
-  deploy script already prints this for you and fails the run.
-- **Need the old version back** — the images are still on the box:
-
-  ```bash
-  git checkout <previous-commit>
-  bash scripts/deploy.sh
-  ```
-
-  Migrations are additive, so an older build runs against the newer schema.
-  Do not run a downgrade migration by hand.
+Every service should read `healthy`.
 
 ---
 
-## 3. Admin website on Vercel
+## 5. (Upgrades only) Migrations and the inventory baseline
 
-`vercel.json` currently contains `"deploymentEnabled": false`, so merging to
-`main` will **not** publish the admin panel. Pick one:
+Skip this on a first deploy — there is no old schema to reconcile.
 
-**Option A — re-enable auto-deploy (recommended).** One-line change, then
-every merge publishes itself:
+On the **second and later** deploys, `migrate.sh` handles one special case
+automatically: the inventory migration chain was squashed from 14 migrations
+into one baseline, so an older database's `_prisma_migrations` table still
+names migrations that no longer exist. Prisma refuses to deploy in that
+state. The script diffs the live schema against `schema.prisma`, applies only
+additive changes, **refuses anything containing a `DROP`** and prints the SQL
+for you, then marks the baseline applied.
 
-```json
-  "git": { "deploymentEnabled": true }
+Take a backup before any upgrade:
+
+```bash
+set -a; source infrastructure/docker/.env; set +a
+docker exec oasis-postgres pg_dump -U "$POSTGRES_USER" oasis_inventory \
+  | gzip > ~/oasis_inventory_$(date +%F_%H%M).sql.gz
 ```
 
-Commit that on the branch *before* you merge, and the same merge that deploys
-the backend also deploys the admin.
+---
 
-**Option B — manual.** Vercel dashboard → the project → Deployments →
-**Redeploy** on the latest deployment. Takes about a minute.
+## 6. Create the first admin
 
-Either way, confirm these two environment variables are set on the Vercel
-project (Settings → Environment Variables, Production):
+**Nothing works until this is done.** Registration is admin-only, and a fresh
+database has no users, so there is no way to create the first account through
+the API.
+
+```bash
+BOOTSTRAP_EMAIL=you@example.com \
+BOOTSTRAP_PASSWORD='pick-a-real-password' \
+BOOTSTRAP_FIRST_NAME='Your' \
+BOOTSTRAP_LAST_NAME='Name' \
+bash scripts/bootstrap-admin.sh
+```
+
+This creates the auth user, an employee row, an active `SUPER_ADMIN`
+assignment, and the `boutique` branch's `SHELF` + `BACK_STORE` stock
+locations. It refuses to run if a super admin already exists, so it cannot
+accidentally add one to a live system.
+
+---
+
+## 7. Verify the public entry point
+
+Caddy fronts `api.shopoasis.ke` (→ gateway) and `ws.shopoasis.ke` (→ realtime)
+with automatic HTTPS. The gateway and realtime ports are bound to `127.0.0.1`
+on the host, so this is the only way in from outside.
+
+```bash
+# from your own machine
+curl -s https://api.shopoasis.ke/api/health
+curl -s -o /dev/null -w "%{http_code}\n" https://api.shopoasis.ke/api/health
+```
+
+You want a 200 and a JSON body. Then log in:
+
+```
+https://admin.shopoasis.ke
+```
+
+If the certificate fails, DNS is not pointing here yet — check
+`dig +short api.shopoasis.ke`.
+
+---
+
+## 8. Admin website on Vercel
+
+`vercel.json` has `"deploymentEnabled": false`, so merging to `main` does
+**not** publish the admin. Either:
+
+- **re-enable it** — change to `"deploymentEnabled": true` and let merges
+  publish themselves, or
+- **manual** — Vercel dashboard → Deployments → **Redeploy**.
+
+Either way, confirm these on the Vercel project (Settings → Environment
+Variables, Production):
 
 ```
 NEXT_PUBLIC_GATEWAY_URL=https://api.shopoasis.ke/api
 NEXT_PUBLIC_REALTIME_URL=wss://ws.shopoasis.ke
 ```
 
-They are baked in at build time, so changing them requires a redeploy. If they
-are missing the app still works — it falls back to the production endpoints
-on any deployed hostname — but set them anyway so the fallback is not doing
-the work.
-
-Then check it: open `https://admin.shopoasis.ke`, log in, and confirm the
-Orders tab loads and the status pills include `completed`.
+They are baked in at build time, so changing them needs a redeploy.
 
 ---
 
-## 4. Staff app (APK)
+## 9. Staff app (APK)
 
-**The nine `apps/employee/build-*.apk` files are stale.** They predate the
-kiosk-PIN fix, the COMPLETED status, exchanges and the negotiable-price work.
-Do not hand them to staff. Build fresh.
+The nine committed `apps/employee/build-*.apk` files are **stale** — they
+predate the kiosk-PIN fix, the COMPLETED status and exchanges. Build fresh.
 
-### 4.1 What must be set before the build
-
-`apps/employee/.env.production` (git-ignored — create it):
+`apps/employee/.env.production` (git-ignored, create it):
 
 ```
-EXPO_PUBLIC_KIOSK_PIN=<a fresh pin, not 1234>
+EXPO_PUBLIC_KIOSK_PIN=<fresh pin, not 1234>
 EXPO_PUBLIC_GATEWAY_URL=https://api.shopoasis.ke/api
 EXPO_PUBLIC_REALTIME_URL=wss://ws.shopoasis.ke
 ```
-
-The kiosk PIN is inlined into the bundle, so it is a deterrent, not a secret.
-If it is unset, a release build ships with kiosk unlock **disabled entirely**
-— which is the safe failure, but it will look like a bug on the shop floor.
-
-### 4.2 Build
 
 ```bash
 cd apps/employee
 npx eas-cli@latest build --platform android --profile production --non-interactive
 ```
 
-`eas.json`'s production profile already sets the gateway and realtime URLs
-and builds an `apk`. It will print a download URL when it finishes.
+The PIN is inlined into the bundle — a deterrent, not a secret. If it is
+unset, a release build ships with kiosk unlock **disabled**, which looks like
+a bug on the shop floor.
 
-> Building locally instead of in the cloud needs JDK 17 + the Android SDK on
-> your machine. `eas build --local` uses them; the cloud build does not.
-
-### 4.3 Install and verify on a real device
-
-Do a **clean uninstall first** — Android keeps the old JS bundle otherwise.
-
-- [ ] Fresh install opens to the login screen in under ~10s
-- [ ] Login as a boutique employee
-- [ ] Search a size-grouped product, add quantities across two groups, send the order
-- [ ] Admin approves → device buzzes once and shows **Sale complete**
-- [ ] Cash tender → change correct → receipt offered
-- [ ] Airplane mode → queue two orders → restore network → they flush
-- [ ] Kiosk mode: unlock with the new PIN, and confirm the old `1234` is rejected
-
-Full checklist: `docs/PHASE0-human-runbook.md` §0.1.
-
-### 4.4 Pointing the app at a local backend instead
-
-For testing on your own machine, run the stack locally and use the dev client:
-
-```bash
-# terminal 1 — backend on your LAN address
-pnpm --filter @oasis/api-gateway dev
-
-# terminal 2
-cd apps/employee && pnpm start --dev-client
-```
-
-`apps/employee/src/services/api.ts` already falls back to
-`http://10.111.99.125:3000/api` when no `EXPO_PUBLIC_*` override is set, so a
-dev build finds the local gateway without configuration.
+Install with a **clean uninstall first**; Android keeps the old JS bundle
+otherwise.
 
 ---
 
-## 5. Flags
+## 10. Load your data
 
-Already set for a boutique launch in `config/features.json`. Defaults are
-OFF, with a per-branch override for `boutique`:
+A fresh install has an empty catalogue. Nothing in the repo can create your
+products — this is a human task, in the admin panel:
 
-| Flag | Boutique | Why |
-|---|---|---|
-| `pos.discounts` | ON | discounts with manager review (A1) |
-| `pos.receipts` | ON | compliant receipts (A2) |
-| `pos.returns` | ON | exchange-only returns, D11 |
-| `employees.lifecycle` | ON | suspend / terminate / reset password |
-| `sales.wholesale_mode` | ON | the Wholesale toggle in the staff app |
-| `sales.boutique_wholesale_free_pairing` | ON | any size combination at boutique, D2 |
-| `payments.mpesa_stk` | **OFF** | not sandbox-tested against real Buni |
-| `pos.multi_tender` | **OFF** | card + split tender not built |
-| `etax.etims` | **OFF** | deferred by owner |
-| `pos.z_report` | **OFF** | not applicable — there is no till |
+- [ ] **Inventory → Products**: create each product with its art number,
+      design, colours, and a size group per size range
+- [ ] **Prices**: wholesale *and* retail per variant (retail is negotiable
+      down to 50% at the till)
+- [ ] **Receive stock**: warehouse receive, or deliver direct to branch
+      (BACK_STORE), then crack-open onto the SHELF
+- [ ] **Employees**: onboard staff and assign them to the boutique
+      (Employees tab)
+- [ ] **Discount thresholds**: set a sensible percentage so every discount
+      doesn't need manual approval
 
-The gateway re-reads this file every 30 seconds, so flipping a flag is a
-config edit on the VPS — no rebuild, no restart:
-
-```bash
-ssh <user>@65.108.48.234
-cd /home/ubuntu/oasis-platform
-$EDITOR config/features.json      # mounted read-only into the containers
-```
-
-Kisii and Oyugis stay off until you choose to pilot them.
+Until stock is on the SHELF, the staff app cannot sell anything.
 
 ---
 
-## 6. First-day smoke test
-
-Run this the morning you open, before the first customer:
+## 11. First-day smoke test
 
 - [ ] `docker compose ps` — every service `healthy`
-- [ ] `curl https://api.shopoasis.ke/api/health` returns 200
+- [ ] `curl https://api.shopoasis.ke/api/health` → 200
 - [ ] Admin: log in, Orders tab loads, `completed` pill exists
-- [ ] Admin: Inventory shows boutique stock; a size group can be edited
-- [ ] Staff app: log in, one real product sale end to end, cash tender, receipt
+- [ ] Admin: Inventory shows boutique stock, a size group can be edited
+- [ ] Staff app: log in, one real sale end to end, cash tender, receipt
 - [ ] Receipt shows the KRA PIN and a VAT line
 - [ ] Admin: the sale appears in Audit with the right employee and amount
 - [ ] Staff app: the sale appears in Order history as **Complete**
 - [ ] Force-close and reopen the app — session resumes
-- [ ] Check `docker logs --tail 50` on order-service and api-gateway for errors
+- [ ] `docker logs --tail 50` on order-service and api-gateway — no errors
 
 ---
 
-## 7. Troubleshooting
+## 12. If something breaks
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Admin loads but every request fails | API not up, or DNS/proxy | `curl` the health URL directly |
-| Admin loads, requests blocked, CORS errors in console | `CORS_ORIGIN` missing the admin origin | add `https://admin.shopoasis.ke`, restart gateway |
-| Deploy fails at "missing required variables" | a new env var | `bash scripts/check-env.sh` names them |
-| Deploy fails with "applied but missing from local migrations" | inventory baseline not reconciled | should not happen — `migrate.sh` handles it; read its output |
-| Deploy fails with "would drop existing objects" | schema drift vs `schema.prisma` | read the printed SQL, reconcile by hand |
+| `deploy.sh` dies at "postgres never became healthy" | init script or volume | `docker logs oasis-postgres` |
+| Migrations fail "database does not exist" | `init-databases.sql` didn't run | it's mounted from `infrastructure/docker/`; check the path, then `docker compose down -v` **only on a fresh box** and retry |
+| Migrations fail "connection refused" | Postgres not up | it should be started by `deploy.sh` §4 |
+| `prisma: not found` | `pnpm install` not run on the host | §2 |
+| Admin loads but requests fail | API down or DNS | `curl` the health URL directly |
+| Admin loads, CORS errors in console | `CORS_ORIGIN` missing the admin origin | add it, restart gateway |
+| Certificate errors | DNS not pointing here | `dig +short api.shopoasis.ke` |
+| Can't log in, no users | bootstrap not run | §6 |
 | Staff app shows an old UI | stale bundle | uninstall, install the new APK |
 | Kiosk unlock does nothing | `EXPO_PUBLIC_KIOSK_PIN` unset at build | rebuild with it set |
-| Orders stuck pending | payment not recorded | check the order's payments in admin |
-| Flags seem ignored | 30s cache, or file not re-read | wait 30s; check `GET /api/features` |
+
+**Rolling back** — the previous images stay on the box:
+
+```bash
+git checkout <previous-commit>
+bash scripts/deploy.sh
+```
+
+Migrations are additive, so an older build runs against the newer schema.
 
 ---
 
-## 8. What is still not built
+## 13. Flags
 
-So "launched" does not get mistaken for "finished":
+Set for a boutique launch in `config/features.json`. Defaults are OFF, with a
+per-branch override for `boutique`:
 
-- **M-Pesa** — built, never run against real Buni. Sandbox pilot first.
-- **Card and split tender** — not built.
-- **COGS / margin, stock adjustments, colour variants** — not built (A8).
-- **eTIMS** — deferred by owner decision.
-- **SMS / email / push** — the notification service is still inert.
+| Flag | Boutique | Why |
+|---|---|---|
+| `pos.discounts` | ON | discounts with manager review |
+| `pos.receipts` | ON | compliant receipts |
+| `pos.returns` | ON | exchange-only returns |
+| `employees.lifecycle` | ON | suspend / terminate / reset password |
+| `sales.wholesale_mode` | ON | the Wholesale toggle in the staff app |
+| `sales.boutique_wholesale_free_pairing` | ON | any size combination at boutique |
+| `payments.mpesa_stk` | **OFF** | not tested against real Buni |
+| `pos.multi_tender` | **OFF** | card + split tender not built |
+| `etax.etims` | **OFF** | deferred by owner |
+| `pos.z_report` | **OFF** | not applicable — no till |
+
+The gateway re-reads this file every 30 seconds, so flipping a flag is a
+config edit on the box — no rebuild, no restart.
+
+---
+
+## 14. What is still not built
+
+- **M-Pesa** — built, never run against real Buni
+- **Card and split tender** — not built
+- **COGS / margin, stock adjustments, colour variants** — not built
+- **eTIMS** — deferred
+- **SMS / email / push** — notification service still inert
 - **Procurement, stocktake, wholesale credit, finance reports, storefront** —
-  Phase B/C, deliberately post-launch.
+  Phase B/C
 
-The authoritative list, with done-when criteria, is
-`docs/ROADMAP-boutique-launch-and-erp.md`.
+The authoritative list is `docs/ROADMAP-boutique-launch-and-erp.md`.

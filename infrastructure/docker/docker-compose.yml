@@ -7,11 +7,15 @@ networks:
     driver: bridge
 
 volumes:
-  # This points EXACTLY to your existing volume from the list
+  # Managed (not external) so Docker creates it on a fresh box. It used to be
+  # `external: true` to adopt a volume that already existed on the old server;
+  # on a new machine that makes `up` fail outright with "volume not found".
+  # The name is kept so an existing volume is still picked up.
   oasis_postgres_data:
-    external: true
     name: docker_oasis_postgres_data
   redis_data:
+  caddy_data:
+  caddy_config:
 
 services:
   postgres:
@@ -23,11 +27,17 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: oasis_auth
     ports:
-      - "5433:5432"
+      # Loopback only: migrations run on the host over localhost, and nothing
+      # outside the box should be able to reach the database directly.
+      - "127.0.0.1:5433:5432"
     volumes:
       - oasis_postgres_data:/var/lib/postgresql/data
-      # Make sure this path exists in your project or comment it out
-      - ./infrastructure/docker/init-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      # Creates every service database and enables uuid-ossp. The path is
+      # relative to THIS compose file's directory, not the repo root — it
+      # previously read `./infrastructure/docker/init-databases.sql`, which
+      # Docker silently created as an empty directory, so the init script
+      # never ran and only oasis_auth existed.
+      - ./init-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
       - internal
     healthcheck:
@@ -201,7 +211,8 @@ services:
       - internal
       - public
     ports:
-      - "3006:3006"
+      # Loopback only — the public entry point is Caddy on 443.
+      - "127.0.0.1:3006:3006"
     environment:
       NODE_ENV: production
       PORT: 3006
@@ -249,7 +260,9 @@ services:
       - internal
       - public
     ports:
-      - "3000:3000"
+      # Loopback only — the public entry point is Caddy on 443. The deploy
+      # workflow's health poll still reaches it over localhost.
+      - "127.0.0.1:3000:3000"
     depends_on:
       auth-service:
         condition: service_healthy
@@ -298,3 +311,32 @@ services:
       timeout: 5s
       retries: 3
       start_period: 40s
+
+  # ── Public entry point ─────────────────────────────────────────────────────
+  # Terminates TLS for api.shopoasis.ke and ws.shopoasis.ke and proxies to
+  # the gateway / realtime service over the compose network. The gateway and
+  # realtime ports are loopback-only on the host, so this is the only way in
+  # from outside. Automatic HTTPS requires the two DNS records to point here
+  # and ports 80/443 to be reachable (80 for the ACME challenge).
+  caddy:
+    image: caddy:2-alpine
+    container_name: oasis-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - public
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      realtime-service:
+        condition: service_healthy
+    # No healthcheck: Caddy serves no endpoint of its own until its upstreams
+    # answer, and the deploy already verifies the gateway. The runbook curls
+    # https://api.shopoasis.ke/api/health once DNS is in place.

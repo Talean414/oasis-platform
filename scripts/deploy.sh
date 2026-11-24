@@ -4,6 +4,10 @@
 # Usage:
 #   ./scripts/deploy.sh              # deploy all services
 #   ./scripts/deploy.sh auth-service # deploy one service only
+#
+# Safe to run on a fresh box (no containers, no volume, no database) and on an
+# existing one: it brings up just postgres first so migrations have something
+# to talk to, then migrates, then builds and starts everything.
 # ─────────────────────────────────────────────────────────────────────────────
 
 set -euo pipefail
@@ -15,10 +19,36 @@ COMPOSE_FILES="-f $COMPOSE_DIR/docker-compose.yml -f $COMPOSE_DIR/docker-compose
 
 if [ ! -f "$ENV_FILE" ]; then
   echo "❌ Missing $ENV_FILE"
+  echo "   First deploy: bash scripts/generate-env.sh, then fill in the TODO values."
   exit 1
 fi
 
 SERVICE=${1:-""}
+
+compose() { docker compose $COMPOSE_FILES --env-file "$ENV_FILE" "$@"; }
+
+# Health of a service's first container: healthy | starting | unhealthy |
+# missing | none (no healthcheck defined) | unknown.
+service_health() {
+  local cid
+  cid=$(compose ps -q "$1" 2>/dev/null | head -n1)
+  if [ -z "$cid" ]; then echo "missing"; return; fi
+  docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$cid" 2>/dev/null || echo unknown
+}
+
+wait_for_service() {
+  local svc=$1 attempts=${2:-40}
+  local i state
+  for i in $(seq 1 "$attempts"); do
+    state=$(service_health "$svc")
+    case "$state" in
+      healthy|none) return 0 ;;
+    esac
+    echo "   waiting for $svc ($i/$attempts, $state)..."
+    sleep 3
+  done
+  return 1
+}
 
 echo "🚀 Oasis Platform Deploy"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -31,27 +61,40 @@ git pull origin main
 echo "🔍 Checking required environment variables..."
 bash scripts/check-env.sh
 
+# Postgres has to be running before migrate.sh: it connects over
+# localhost:5433. On a fresh box nothing is up yet, so this is the difference
+# between a working first deploy and "connection refused".
+echo ""
+echo "🗄️  Starting postgres..."
+compose up -d postgres
+if ! wait_for_service postgres 30; then
+  echo "❌ postgres never became healthy"
+  docker logs --tail 30 oasis-postgres 2>&1 || true
+  exit 1
+fi
+
+echo ""
 echo "🗄️  Running database migrations..."
 bash scripts/migrate.sh
 
 if [ -n "$SERVICE" ]; then
   echo "🔨 Building $SERVICE..."
-  docker compose $COMPOSE_FILES --env-file "$ENV_FILE" build "$SERVICE"
+  compose build "$SERVICE"
   echo "♻️  Restarting $SERVICE..."
-  docker compose $COMPOSE_FILES --env-file "$ENV_FILE" up -d --no-deps "$SERVICE"
+  compose up -d --no-deps "$SERVICE"
 else
   echo "🔨 Building all services..."
-  docker compose $COMPOSE_FILES --env-file "$ENV_FILE" build
+  compose build
   echo "♻️  Starting everything..."
   # --remove-orphans clears out containers for services that have left the
   # compose file (pricing-service was decommissioned). Without it they keep
   # running on the old image, holding ports and confusing `compose ps`.
-  docker compose $COMPOSE_FILES --env-file "$ENV_FILE" up -d --remove-orphans
+  compose up -d --remove-orphans
 fi
 
 echo ""
 echo "📊 Service status:"
-docker compose $COMPOSE_FILES --env-file "$ENV_FILE" ps
+compose ps
 
 # `up -d` returns as soon as containers are created, long before the app
 # inside them has booted. The gateway health poll in deploy.yml only proves
@@ -61,25 +104,16 @@ docker compose $COMPOSE_FILES --env-file "$ENV_FILE" ps
 # comes up, so a broken release is a red workflow instead of a silent one.
 echo ""
 echo "⏳ Waiting for every service to become healthy..."
-SERVICES=$(docker compose $COMPOSE_FILES --env-file "$ENV_FILE" config --services)
+SERVICES=$(compose config --services)
 UNHEALTHY=""
 for attempt in $(seq 1 40); do
   UNHEALTHY=""
   for svc in $SERVICES; do
-    cids=$(docker compose $COMPOSE_FILES --env-file "$ENV_FILE" ps -q "$svc" 2>/dev/null || true)
-    if [ -z "$cids" ]; then
-      UNHEALTHY="$UNHEALTHY $svc(no-container)"
-      continue
-    fi
-    # A service can run more than one container; every one of them has to be
-    # up before the service counts as healthy.
-    for cid in $cids; do
-      state=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$cid" 2>/dev/null || echo unknown)
-      case "$state" in
-        healthy|none) ;;
-        *) UNHEALTHY="$UNHEALTHY $svc($state)" ;;
-      esac
-    done
+    state=$(service_health "$svc")
+    case "$state" in
+      healthy|none) ;;
+      *) UNHEALTHY="$UNHEALTHY $svc($state)" ;;
+    esac
   done
   [ -z "$UNHEALTHY" ] && break
   echo "   attempt $attempt/40 — still starting:$UNHEALTHY"
@@ -91,7 +125,7 @@ if [ -n "$UNHEALTHY" ]; then
   echo "❌ These services never became healthy:$UNHEALTHY"
   echo "   Last logs:"
   for svc in $SERVICES; do
-    cid=$(docker compose $COMPOSE_FILES --env-file "$ENV_FILE" ps -q "$svc" 2>/dev/null || true)
+    cid=$(compose ps -q "$svc" 2>/dev/null | head -n1)
     [ -z "$cid" ] && continue
     echo "--- $svc ---"
     docker logs --tail 30 "$cid" 2>&1 || true

@@ -1,0 +1,33 @@
+# Public entry point for the platform.
+#
+# Caddy terminates TLS (Let's Encrypt, automatic) and proxies to the
+# containers over the compose network. Nothing else needs to be published:
+# the gateway and realtime service are bound to 127.0.0.1 on the host, so
+# this is the only way in.
+#
+# Requires DNS A records for both names pointing at this server, and ports
+# 80 + 443 reachable from the internet (80 is used for the ACME challenge).
+
+api.shopoasis.ke {
+	encode gzip
+
+	# NestJS gateway. Strict-origin CORS is already enforced by the app
+	# using CORS_ORIGIN, so Caddy only forwards.
+	reverse_proxy api-gateway:3000
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+ws.shopoasis.ke {
+	# Socket.IO. Caddy handles the HTTP->WebSocket upgrade automatically;
+	# the realtime service speaks plain HTTP inside the compose network.
+	reverse_proxy realtime-service:3006
+
+	log {
+		output stdout
+		format console
+	}
+}
