@@ -15,6 +15,10 @@ export class InventoryProxyService extends BaseProxyService {
     this.baseUrl = this.configService.getOrThrow<string>('services.inventory');
   }
 
+  async getDeliveryPacking(variantId: string) { return this.get(`${this.baseUrl}/api/delivery-packing/${encodeURIComponent(variantId)}`); }
+  async getDeliveryPackingBatch(variantIds: string[]) { return this.post(`${this.baseUrl}/api/delivery-packing/batch`, { variantIds }); }
+  async setDeliveryPacking(variantId: string, body: unknown) { return this.put(`${this.baseUrl}/api/delivery-packing/${encodeURIComponent(variantId)}`, body); }
+
   // ── Products ──────────────────────────────────────────────────────────────
 
   async listProducts(params: { status?: string; limit?: number; offset?: number }) {

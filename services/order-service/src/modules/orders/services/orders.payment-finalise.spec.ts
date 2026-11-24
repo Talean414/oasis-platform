@@ -13,6 +13,7 @@ function build(opts: { total: string; alreadyPaid?: string; reservationIds?: str
         id: 'order-1',
         branchId: 'boutique',
         status: 'PENDING',
+        mpesaStkStatus: null,
         total: opts.total,
         reservationReference: JSON.stringify(opts.reservationIds ?? ['res-1', 'res-2']),
       })),

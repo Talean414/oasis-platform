@@ -10,6 +10,8 @@ import { HealthModule } from './modules/health/health.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { DeliveryModule } from './modules/delivery/delivery.module';
+import { CheckoutModule } from './modules/checkout/checkout.module';
 
 @Module({
   imports: [
@@ -29,7 +31,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
             config.get('NODE_ENV') !== 'production'
               ? { target: 'pino-pretty', options: { singleLine: true } }
               : undefined,
-          redact: { paths: ['req.headers.authorization'], remove: true },
+          redact: { paths: ['req.headers.authorization', 'req.body.proof'], remove: true },
         },
       }),
     }),
@@ -41,6 +43,8 @@ import { PaymentsModule } from './modules/payments/payments.module';
     HealthModule,    // was missing entirely from the original
     ApprovalsModule,
     PaymentsModule,
+    DeliveryModule,
+    CheckoutModule,
     OrdersModule,
     MetricsModule,
   ],

@@ -19,9 +19,12 @@ export async function runSerializable<T>(
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       });
     } catch (err) {
+      // With the PostgreSQL adapter, raw SQL serialization conflicts arrive
+      // as P2010 with SQLSTATE 40001 nested in driverAdapterError.cause.
+      const rawCause = (err as { meta?: { driverAdapterError?: { cause?: { originalCode?: string; kind?: string } } } })?.meta?.driverAdapterError?.cause;
       const isSerializationConflict =
         err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === 'P2034';
+        (err.code === 'P2034' || (err.code === 'P2010' && rawCause?.originalCode === '40001' && rawCause.kind === 'TransactionWriteConflict'));
       if (!isSerializationConflict || attempt >= MAX_RETRIES) throw err;
       await new Promise((resolve) => setTimeout(resolve, 25 * attempt));
     }

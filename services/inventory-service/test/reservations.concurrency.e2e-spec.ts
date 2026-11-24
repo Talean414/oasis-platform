@@ -178,6 +178,18 @@ describe('Reservations under concurrency (real Postgres)', () => {
     }
   });
 
+  it('a lapsed sale cannot consume stock reserved for another order', async () => {
+    const s = await setupShelf(3, 2);
+    const lapsed = await createReservation(s, { quantity: 2, status: ReservationStatus.EXPIRED });
+    const active = await createReservation(s, { quantity: 2, status: ReservationStatus.ACTIVE });
+    await expect(svc.completeReservation(lapsed.id)).rejects.toThrow();
+    expect(await statusOf(lapsed.id)).toBe(ReservationStatus.EXPIRED);
+    expect(await shelfRow(s.shelfId)).toMatchObject({ pairCount: 3, reservedPairs: 2 });
+    await svc.completeReservation(active.id);
+    expect(await shelfRow(s.shelfId)).toMatchObject({ pairCount: 1, reservedPairs: 0 });
+    await expect(svc.completeReservation(lapsed.id)).rejects.toThrow();
+  });
+
   // ─── Two sales of lapsed holds racing for the same pairs ────────────────
 
   it(`two sales of lapsed holds cannot oversell the shelf (${ITERATIONS}x)`, async () => {

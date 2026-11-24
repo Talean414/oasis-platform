@@ -1,3 +1,4 @@
+import { assertNoUnresolvedMpesaAttempt } from '../../../common/mpesa-attempt-guard';
 import {
   BadRequestException,
   ConflictException,
@@ -38,6 +39,9 @@ export class ApprovalsService {
     if (!order) {
       throw new NotFoundException(`Order ${orderId} not found`);
     }
+
+    // Internal web orders need whole-batch recovery, not per-reservation till transitions.
+    if (order.employeeId === 'web-checkout') throw new ConflictException('Storefront order handling is not available yet');
 
     // Only SUPER_ADMIN or the order's own branch may approve/reject it.
     if (
@@ -83,6 +87,8 @@ export class ApprovalsService {
     //    claim. The point of sale can't take a payment between the check and the approval,
     //    and an approval can't slip past a payment being recorded.
     const claim = await runSerializable(this.prisma, async (tx) => {
+      const current = await tx.order.findUniqueOrThrow({ where: { id: order.id }, select: { mpesaStkStatus: true } });
+      assertNoUnresolvedMpesaAttempt(current.mpesaStkStatus);
       const paid = await paidCents(tx, order.id);
       const totalCents = toCents(order.total.toString());
 

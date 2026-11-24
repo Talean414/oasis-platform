@@ -5,6 +5,7 @@ import { EmployeeProxyService } from '../../proxies/employee-proxy.service';
 import { InventoryProxyService } from '../../proxies/inventory-proxy.service';
 import { OrdersProxyService } from '../../proxies/orders-proxy.service';
 import { GatewayController } from './gateway.controller';
+import { StorefrontController } from './storefront.controller';
 
 @Module({
   imports: [
@@ -13,7 +14,7 @@ import { GatewayController } from './gateway.controller';
       maxRedirects: 3,
     }),
   ],
-  controllers: [GatewayController],
+  controllers: [GatewayController, StorefrontController],
   providers: [
     AuthProxyService,
     OrdersProxyService,

@@ -173,6 +173,8 @@ model ProductVariant {
   shipmentLines ShipmentLine[]
   movements     InventoryMovement[]
   reservations  InventoryReservation[]
+  packingProfile DeliveryPackingProfile?
+  storefrontBatchItems StorefrontReservationBatchItem[]
 
   // Unique per size group — allows same size in different groups.
   // NULL sizeGroupId falls back to productId uniqueness (DEFAULT variants).
@@ -335,6 +337,7 @@ model InventoryReservation {
   completedAt DateTime?
 
   createdAt DateTime @default(now())
+  storefrontBatchItem StorefrontReservationBatchItem?
 
   @@index([variantId])
   @@index([locationId])
@@ -386,4 +389,43 @@ model ShipmentLine {
   @@index([shipmentId])
   @@index([variantId])
   @@map("shipment_lines")
+}
+
+// Trusted parcel information for future storefront delivery quotes. The
+// generated client is hand-maintained; access through parameterized raw SQL.
+model DeliveryPackingProfile {
+  variantId   String         @id @db.Uuid
+  variant     ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  weightGrams Int
+  bulky       Boolean        @default(false)
+  lengthCm    Int?
+  widthCm     Int?
+  heightCm    Int?
+  updatedBy   String
+  updatedAt   DateTime       @default(now()) @db.Timestamptz
+
+  @@map("delivery_packing_profiles")
+}
+
+// Atomic internal checkout hold batches. Parameterized raw SQL for batch tables;
+// the generated client is hand-maintained and must not be regenerated.
+model StorefrontReservationBatch {
+  id          String   @id @db.Uuid
+  requestHash String?
+  state       String   @default("ACTIVE")
+  expiresAt   DateTime @db.Timestamptz
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  items       StorefrontReservationBatchItem[]
+  @@map("storefront_reservation_batches")
+}
+
+model StorefrontReservationBatchItem {
+  batchId       String @db.Uuid
+  variantId     String @db.Uuid
+  reservationId String @unique @db.Uuid
+  batch         StorefrontReservationBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  variant       ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  reservation   InventoryReservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  @@id([batchId, variantId])
+  @@map("storefront_reservation_batch_items")
 }

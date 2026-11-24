@@ -50,6 +50,19 @@ describe('buildKcbStkPushPayload', () => {
     expect(payload.callbackUrl).toBe('https://api.shopoasis.ke/api/payments/mpesa/callback');
   });
 
+  it('preserves the updated seven-digit account and complete order reference', () => {
+    const payload = buildKcbStkPushPayload({ ...base, accountNumber: '8089796', sharedShortCode: true });
+    expect(payload.orgShortCode).toBe('522522');
+    expect(payload.invoiceNumber).toBe('8089796-OAS-1A2B3C4D');
+    expect(payload.invoiceNumber).toHaveLength(20);
+  });
+
+  it('rejects invalid or overlong routing data instead of silently truncating', () => {
+    for (const patch of [{ accountNumber: '80897960' }, { accountNumber: '' }, { accountNumber: '8089 796' }, { accountReference: 'OAS-1A2B3C4D5' }, { amountKes: 0 }, { amountKes: NaN }]) {
+      expect(() => buildKcbStkPushPayload({ ...base, sharedShortCode: true, ...patch })).toThrow();
+    }
+  });
+
   it('uses the bare order reference when the shortcode is not shared', () => {
     const payload = buildKcbStkPushPayload({
       ...base,

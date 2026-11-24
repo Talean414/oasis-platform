@@ -22,6 +22,8 @@ import {
   verifyKcbSignature,
 } from '../../../common/kcb-ipn';
 import { toCents } from '../../../common/order-totals';
+import { IpnInboxService } from './ipn-inbox.service';
+import { StkObservationsService } from './stk-observations.service';
 
 export interface InitiateStkInput {
   phone: string;
@@ -52,6 +54,7 @@ export class MpesaPaymentsService {
     private readonly prisma: PrismaService,
     private readonly kcbClient: KcbMpesaClientService,
     private readonly ordersService: OrdersService,
+    private readonly ipnInbox: IpnInboxService,
   ) {}
 
   async initiateStkPush(orderId: string, input: InitiateStkInput) {
@@ -74,6 +77,9 @@ export class MpesaPaymentsService {
       if (!order) {
         throw new NotFoundException(`Order ${orderId} not found`);
       }
+      // The storefront has no payment/expiry coordination yet. Do not send a
+      // real prompt through the generic till flow for an internal web order.
+      if (order.employeeId === 'web-checkout') throw new ConflictException('Storefront payment is not available yet');
       if (
         !canActOnOrderBranch(order.branchId, input.requestingUserRole, input.requestingUserBranchId)
       ) {
@@ -102,10 +108,8 @@ export class MpesaPaymentsService {
       if (balanceCents <= 0) {
         throw new ConflictException('This order is already fully paid.');
       }
-      if (order.mpesaStkStatus === 'PENDING') {
-        throw new ConflictException(
-          'An M-Pesa prompt is already in flight for this sale. Ask the customer to enter their PIN, or wait a minute and try again.',
-        );
+      if (order.mpesaStkStatus !== null || order.mpesaCheckoutRequestId !== null) {
+        throw new ConflictException('An M-Pesa attempt already exists; reconcile it before taking another payment or sending another prompt.');
       }
 
       const amountKes = Math.ceil(balanceCents / 100);
@@ -115,53 +119,28 @@ export class MpesaPaymentsService {
           'Order balance has cents — M-Pesa prompt was rounded up to whole KES',
         );
       }
+      // Durable claim before the network call. Concurrent requests serialize
+      // on the order, and a crash leaves a visible, non-retryable state.
+      await tx.order.update({ where: { id: order.id }, data: { mpesaPhone: phone, mpesaStkStatus: 'SENDING', mpesaStkResultCode: null, mpesaStkResultDesc: null } });
       return { amountKes, branchId: order.branchId };
     });
 
     // The Buni call is deliberately outside the transaction — never hold a
     // DB transaction open across a network call.
     const orderReference = `OAS-${orderId.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-    const push = await this.kcbClient.stkPush({
-      phoneNumber: phone,
-      amountKes: ctx.amountKes,
-      orderReference,
-      // Buni caps transactionDescription at 13 chars — the reference itself is it.
-      description: orderReference,
-    });
-
-    // Compare-and-set: never resurrect an order that already reached SUCCESS
-    // from an earlier callback. If anything moved under us, the payment still
-    // went out — record loudly for support.
-    const updated = await this.prisma.order.updateMany({
-      where: {
-        id: orderId,
-        OR: [{ mpesaStkStatus: null }, { mpesaStkStatus: { in: ['FAILED', 'CANCELLED'] } }],
-      },
-      data: {
-        mpesaPhone: phone,
-        mpesaMerchantRequestId: push.merchantRequestId,
-        mpesaCheckoutRequestId: push.checkoutRequestId,
-        mpesaStkStatus: 'PENDING',
-        mpesaStkResultCode: null,
-        mpesaStkResultDesc: null,
-      },
-    });
-
-    if (updated.count !== 1) {
-      this.logger.error(
-        {
-          event: 'mpesa.persist_race',
-          orderId,
-          checkoutRequestId: push.checkoutRequestId,
-          invoiceNumber: push.invoiceNumber,
-        },
-        'M-Pesa prompt was sent but the order had already changed — checkout id recorded nowhere. ' +
-          'The money will land on the paybill; reconcile manually. Do NOT take another payment for this sale.',
-      );
-      throw new ServiceUnavailableException(
-        'The prompt was sent but could not be linked to this sale. Ask an admin to check the order logs ' +
-          `before taking any other payment. Checkout request id: ${push.checkoutRequestId}.`,
-      );
+    let push: Awaited<ReturnType<KcbMpesaClientService['stkPush']>>;
+    try {
+      push = await this.kcbClient.stkPush({ phoneNumber: phone, amountKes: ctx.amountKes, orderReference, description: orderReference });
+      const updated = await this.prisma.order.updateMany({
+        where: { id: orderId, mpesaStkStatus: 'SENDING', mpesaCheckoutRequestId: null },
+        data: { mpesaMerchantRequestId: push.merchantRequestId, mpesaCheckoutRequestId: push.checkoutRequestId, mpesaStkStatus: 'PENDING' },
+      });
+      if (updated.count !== 1) throw new Error('Could not link prompt');
+    } catch {
+      // A network or persistence error may occur after provider acceptance.
+      try { await this.prisma.order.updateMany({ where: { id: orderId, mpesaStkStatus: 'SENDING' }, data: { mpesaStkStatus: 'UNKNOWN' } }); } catch { /* SENDING remains non-retryable */ }
+      this.logger.error({ event: 'mpesa.send_unknown', orderId }, 'Prompt outcome uncertain; reconcile before any further payment');
+      throw new ServiceUnavailableException('M-Pesa outcome is uncertain. Do not retry or take another payment; ask an admin to reconcile.');
     }
 
     this.logger.info(
@@ -215,13 +194,17 @@ export class MpesaPaymentsService {
       return { acknowledged: true, recorded: false, reason: 'malformed' };
     }
 
+    // Save before lookup: a callback may arrive while the initiating request
+    // is still waiting for KCB's response. A token gates intake but does NOT
+    // authenticate the payment. Storage errors fail the request for retry.
+    if (expectedToken) await new StkObservationsService(this.prisma).record(parsed);
     const order = await this.prisma.order.findUnique({
       where: { mpesaCheckoutRequestId: parsed.checkoutRequestId },
     });
     if (!order) {
       this.logger.warn(
         { event: 'mpesa.callback_unknown_order', checkoutRequestId: parsed.checkoutRequestId },
-        'M-Pesa callback for an unknown checkout request id — ignoring',
+        'M-Pesa callback has no linked till order; token-gated observations may be available for reconciliation',
       );
       return { acknowledged: true, recorded: false, reason: 'unknown_checkout' };
     }
@@ -233,7 +216,7 @@ export class MpesaPaymentsService {
     const strict = this.kcbClient.callbackMode() === 'strict';
     const failureCallback = parsed.resultCode !== 0;
 
-    if (!failureCallback && strict) {
+    if (strict || failureCallback) {
       // Strict mode: a bare callback proves nothing. Leave the sale PENDING;
       // an admin reconciles against the KCB statement, then completes the
       // payment by hand (or flips KCB_CALLBACK_STRICT off for the pilot).
@@ -245,7 +228,7 @@ export class MpesaPaymentsService {
           amountKes: parsed.metadata.amountKes,
           receiptNumber: parsed.metadata.receiptNumber,
         },
-        'STRICT mode — callback not recorded. Reconcile against the KCB statement before completing this sale.',
+        'Unsigned callback requires reconciliation against the KCB statement before completing this sale.',
       );
       await this.prisma.order.update({
         where: { id: order.id },
@@ -304,29 +287,7 @@ export class MpesaPaymentsService {
       return { acknowledged: true, recorded: true };
     }
 
-    // Verified-shape failure callback (1032 = cancelled by user). No money
-    // moved — record the outcome against the order.
-    const resultCode = parsed.resultCode;
-    const cancelled = resultCode === 1032;
-    await this.prisma.order.updateMany({
-      where: { id: order.id, mpesaStkStatus: 'PENDING' },
-      data: {
-        mpesaStkStatus: cancelled ? 'CANCELLED' : 'FAILED',
-        mpesaStkResultCode: resultCode,
-        mpesaStkResultDesc: parsed.resultDesc || 'Payment was not completed',
-      },
-    });
-    this.logger.info(
-      {
-        event: 'mpesa.payment_not_completed',
-        orderId: order.id,
-        checkoutRequestId: parsed.checkoutRequestId,
-        resultCode,
-        cancelled,
-      },
-      'M-Pesa prompt ended without payment',
-    );
-    return { acknowledged: true, recorded: false, reason: cancelled ? 'cancelled' : 'not_completed' };
+    return { acknowledged: true, recorded: false, reason: 'verification_required' };
   }
 
   /**
@@ -392,6 +353,18 @@ export class MpesaPaymentsService {
       return accountAcknowledgement(transactionId, 1, 'Validation not supported');
     }
 
+    // Only a signature-verified account notification enters the intake ledger.
+    // This is not yet claimable: cross-channel reconciliation and atomic
+    // claim/tender still need to be implemented before money can move.
+    if (kind === 'account' && signatureValid && input.rawBody) {
+      try {
+        await this.ipnInbox.recordVerifiedAccount(input.rawBody);
+      } catch (err) {
+        this.logger.error({ event: 'mpesa.ipn_intake_failed', transactionReference: transactionId, error: (err as Error).message }, 'Verified IPN could not be safely stored');
+        return accountAcknowledgement(transactionId, 1, 'Notification could not be recorded');
+      }
+    }
+
     this.logger.info(
       {
         event: 'mpesa.ipn_received',
@@ -404,7 +377,7 @@ export class MpesaPaymentsService {
         customerMobileNumber: ipn.customerMobileNumber,
         timestamp: ipn.timestamp,
       },
-      'KCB IPN received — not auto-credited (log-only until D9 IPN semantics are decided)',
+      'KCB IPN received — never auto-credited; verified account notifications are stored for reconciliation',
     );
 
     return kind === 'till'

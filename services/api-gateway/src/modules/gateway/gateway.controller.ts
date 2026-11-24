@@ -6,6 +6,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Header,
   Headers,
   InternalServerErrorException,
   NotFoundException,
@@ -69,6 +70,155 @@ export class GatewayController {
     private readonly inventoryProxy: InventoryProxyService,
     private readonly employeeProxy: EmployeeProxyService,
   ) {}
+
+  // Storefront delivery is currently served by boutique only. Admins have the
+  // same permissions, scoped to their branch at the gateway.
+  private ensureBoutiqueAdmin(user: AuthUser) {
+    if (user.role !== 'SUPER_ADMIN' && user.branchId !== 'boutique') {
+      throw new ForbiddenException('Storefront settings are scoped to boutique');
+    }
+  }
+
+  @Get('storefront/dispatch')
+  @Header('Cache-Control', 'no-store')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  listStorefrontDispatch(@CurrentUser() user: AuthUser, @Query('cursor') cursor?: string) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.listStorefrontDispatch(cursor); }
+
+  @Get('storefront/dispatch/:orderId')
+  @Header('Cache-Control', 'no-store')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  storefrontDispatch(@CurrentUser() user: AuthUser, @Param('orderId') id: string) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.storefrontDispatch(id); }
+  @Get('storefront/dispatch/:orderId/photo')
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  storefrontDispatchPhoto(@CurrentUser() user: AuthUser, @Param('orderId') id: string) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.storefrontDispatchPhoto(id); }
+
+  @Put('storefront/dispatch/:orderId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  updateStorefrontDispatch(@CurrentUser() user: AuthUser, @Param('orderId') id: string, @Body() body: any) {
+    this.ensureBoutiqueAdmin(user);
+    return this.ordersProxy.updateStorefrontDispatch(id, { status: body?.status, waybill: body?.waybill, actualCostCents: body?.actualCostCents, version: body?.version, proof: body?.proof, updatedBy: user.userId });
+  }
+
+  @Get('storefront/reconciliation/orders/:orderId/stk-observations')
+  @Header('Cache-Control', 'no-store')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  boutiqueStkObservations(@CurrentUser() user: AuthUser, @Param('orderId') id: string) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.boutiqueStkObservations(id); }
+
+  @Get('storefront/reconciliation/unresolved-prompts')
+  @Header('Cache-Control', 'no-store')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  unresolvedBoutiquePrompts(@CurrentUser() user: AuthUser, @Query('afterOrderId') cursor?: string) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.unresolvedBoutiquePrompts(cursor); }
+
+  @Get('storefront/reconciliation/unlinked-payments')
+  @Header('Cache-Control', 'no-store')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  unlinkedStorefrontPayments(@CurrentUser() user: AuthUser, @Query('afterPaymentId') cursor?: string) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.unlinkedStorefrontPayments(cursor); }
+
+  @Get('storefront/checkout/issues')
+  @Header('Cache-Control', 'no-store')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  storefrontCheckoutIssues(@CurrentUser() user: AuthUser) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.storefrontCheckoutIssues(); }
+
+  @Get('storefront/settings')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  storefrontSettings(@CurrentUser() user: AuthUser) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.storefrontSettings(); }
+  @Put('storefront/settings')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  updateStorefrontSettings(@CurrentUser() user: AuthUser, @Body() body: any) {
+    this.ensureBoutiqueAdmin(user);
+    // Never trust the client for audit identity.
+    return this.ordersProxy.updateStorefrontSettings({ catalogueEnabled: body?.catalogueEnabled, pickupEnabled: body?.pickupEnabled, deliveryEnabled: body?.deliveryEnabled, version: body?.version, updatedBy: user.userId });
+  }
+
+  @Get('delivery/packing/:variantId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  getDeliveryPacking(@CurrentUser() user: AuthUser, @Param('variantId') id: string) { this.ensureBoutiqueAdmin(user); return this.inventoryProxy.getDeliveryPacking(id); }
+  @Put('delivery/packing/:variantId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  setDeliveryPacking(@CurrentUser() user: AuthUser, @Param('variantId') id: string, @Body() body: any) {
+    this.ensureBoutiqueAdmin(user);
+    return this.inventoryProxy.setDeliveryPacking(id, { weightGrams: body?.weightGrams, bulky: body?.bulky, ...(body?.dimensions !== undefined ? { dimensions: body.dimensions } : {}), updatedBy: user.userId });
+  }
+
+  @Get('delivery/station-options')
+  @Header('Cache-Control', 'no-store')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  stationOptions(@CurrentUser() user: AuthUser, @Query('cursor') cursor?: string) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.stationOptions(cursor); }
+  @Put('delivery/station-options/:id')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  updateStationOptions(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: any) {
+    this.ensureBoutiqueAdmin(user);
+    return this.ordersProxy.updateStationOptions(id, { active: body?.active, supportsPickup: body?.supportsPickup, supportsDoor: body?.supportsDoor, version: body?.version, actor: user.userId });
+  }
+
+  @Post('delivery/zones/import')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  importDeliveryZones(@CurrentUser() user: AuthUser, @Body() body: any) {
+    this.ensureBoutiqueAdmin(user);
+    return this.ordersProxy.importDeliveryZones({ csv: body?.csv, dryRun: body?.dryRun, previewHash: body?.previewHash, actor: user.userId });
+  }
+  @Put('delivery/routes/:id/active')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  setDeliveryRouteActive(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: any) {
+    this.ensureBoutiqueAdmin(user);
+    return this.ordersProxy.setDeliveryRouteActive(id, { active: body?.active, version: body?.version, actor: user.userId });
+  }
+  @Put('delivery/carriers/:id/active')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  setDeliveryCarrierActive(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: any) {
+    this.ensureBoutiqueAdmin(user);
+    return this.ordersProxy.setDeliveryCarrierActive(id, { active: body?.active, version: body?.version, actor: user.userId });
+  }
+
+  @Get('delivery/zone-cards')
+  @Header('Cache-Control', 'no-store')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  deliveryZoneCards(@CurrentUser() user: AuthUser) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.deliveryZoneCards(); }
+  @Put('delivery/zone-cards/:carrierId/:zone')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  replaceDeliveryZoneCard(@CurrentUser() user: AuthUser, @Param('carrierId') carrierId: string, @Param('zone') zone: string, @Body() body: any) {
+    this.ensureBoutiqueAdmin(user);
+    return this.ordersProxy.replaceDeliveryZoneCard(carrierId, zone, { version: body?.version, rates: body?.rates, actor: user.userId });
+  }
+
+  @Post('delivery/stations/import')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  importDeliveryStations(@CurrentUser() user: AuthUser, @Body() body: any) {
+    this.ensureBoutiqueAdmin(user);
+    return this.ordersProxy.importDeliveryStations({ csv: body?.csv, dryRun: body?.dryRun, previewHash: body?.previewHash, actor: user.userId });
+  }
+
+  @Get('delivery/route-rate-cards')
+  @Header('Cache-Control', 'no-store')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  routeRateCards(@CurrentUser() user: AuthUser) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.routeRateCards(); }
+  @Put('delivery/route-rate-cards/:id')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  replaceRouteRateCard(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: any) {
+    this.ensureBoutiqueAdmin(user);
+    return this.ordersProxy.replaceRouteRateCard(id, { version: body?.version, rates: body?.rates, actor: user.userId });
+  }
+
+  @Get('delivery/config')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  deliveryConfig(@CurrentUser() user: AuthUser) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.deliveryConfig(); }
+  @Post('delivery/config/channels')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  createDeliveryChannel(@CurrentUser() user: AuthUser, @Body() body: unknown) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.createDeliveryChannel(body); }
+  @Put('delivery/config/channels/:id')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  updateDeliveryChannel(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: unknown) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.updateDeliveryChannel(id, body); }
+  @Post('delivery/config/channels/:id/branches')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  createDeliveryBranch(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: unknown) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.createDeliveryBranch(id, body); }
+  @Put('delivery/config/branches/:id')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  updateDeliveryBranch(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: unknown) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.updateDeliveryBranch(id, body); }
+  @Put('delivery/config/branches/:id/tiers')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  replaceDeliveryTiers(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: unknown) { this.ensureBoutiqueAdmin(user); return this.ordersProxy.replaceDeliveryTiers(id, body); }
 
   // ── Auth ──────────────────────────────────────────────────────────────────
 

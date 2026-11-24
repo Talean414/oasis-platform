@@ -23,6 +23,7 @@ function build(opts: Opts = {}) {
     id: 'order-1',
     branchId,
     status: opts.orderStatus ?? 'PENDING',
+    mpesaStkStatus: null,
     subtotal,
     total: subtotal,
     discountTotal: '0.00',
@@ -172,7 +173,7 @@ describe('DiscountsService.decideDiscount', () => {
     orderId: 'order-1',
     requestedBy: 'emp-1',
     status: 'PENDING',
-    order: { id: 'order-1', branchId: 'boutique', status: 'PENDING' },
+    order: { id: 'order-1', branchId: 'boutique', status: 'PENDING', mpesaStkStatus: null },
     ...over,
   });
 

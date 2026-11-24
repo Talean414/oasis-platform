@@ -34,6 +34,7 @@ import { SystemModule } from './modules/system/system.module';
               'req.headers.authorization',
               'req.body.password',
               'req.body.refreshToken',
+              'req.body.proof',
             ],
             remove: true,
           },

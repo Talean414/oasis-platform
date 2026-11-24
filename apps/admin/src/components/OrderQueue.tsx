@@ -441,7 +441,10 @@ export function OrderQueue({
                       </div>
                     )}
 
-                    {showReceipts && (order.status === 'APPROVED' || order.status === 'COMPLETED') && (
+                    {showReceipts &&
+                      // Zero-value replacement orders get no receipt (owner decision, D11).
+                      !(Number(order.total) === 0 && !!order.exchangeOfOrderId) &&
+                      (order.status === 'APPROVED' || order.status === 'COMPLETED') && (
                       <div className={styles.actions}>
                         <button
                           className={styles.holdBtn}

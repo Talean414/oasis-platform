@@ -11,6 +11,7 @@ function build(
     branchId: 'boutique',
     employeeId: 'emp-1',
     status: orderStatus,
+    mpesaStkStatus: null,
     total: opts.total ?? '0',
     reservationReference: JSON.stringify(opts.reservations ?? ['res-1', 'res-2']),
   };
