@@ -15,9 +15,9 @@ interface DayBucket {
   orders: number;
 }
 
-// Sales analytics computed client-side from APPROVED orders. Order volume for
-// one retail business over 30 days is small enough that fetching and reducing
-// in the browser beats building a reporting service for it.
+// Sales analytics computed client-side from paid sales. Order volume for one
+// retail business over 30 days is small enough that fetching and reducing in
+// the browser beats building a reporting service for it.
 export function ReportsPanel() {
   const { branchId, role } = useAdminAuthStore();
   const [range, setRange] = useState<Range>(14);
@@ -30,13 +30,18 @@ export function ReportsPanel() {
     setError(null);
     try {
       const since = new Date(Date.now() - range * 24 * 3600 * 1000).toISOString();
-      const result = await fetchOrders({
+      const base = {
         branchId: role === 'SUPER_ADMIN' ? undefined : branchId ?? undefined,
-        status: 'APPROVED',
         since,
         limit: 500,
-      });
-      setOrders(result.orders);
+      };
+      // A sale is APPROVED while stock moves, then COMPLETED. Both count as
+      // revenue; filtering to APPROVED alone drops every completed sale.
+      const [approved, completed] = await Promise.all([
+        fetchOrders({ ...base, status: 'APPROVED' }),
+        fetchOrders({ ...base, status: 'COMPLETED' }),
+      ]);
+      setOrders([...approved.orders, ...completed.orders]);
     } catch (err: any) {
       setError(err?.response?.data?.message ?? 'Failed to load report data');
     } finally {
@@ -115,7 +120,7 @@ export function ReportsPanel() {
       <div className={styles.header}>
         <div>
           <h2 className={styles.title}>Sales reports</h2>
-          <p className={styles.subtitle}>Approved orders · {role === 'SUPER_ADMIN' ? 'all branches' : branchId}</p>
+          <p className={styles.subtitle}>Paid sales · {role === 'SUPER_ADMIN' ? 'all branches' : branchId}</p>
         </div>
         <div className={styles.headerActions}>
           <div className={styles.rangeTabs}>
@@ -145,7 +150,7 @@ export function ReportsPanel() {
             <div className={`${styles.kpi} ${styles.kpiHero}`}>
               <div className={styles.kpiLabel}>Revenue ({range} days)</div>
               <div className={styles.kpiValue}>{fmt(stats.revenue)}</div>
-              <div className={styles.kpiSub}>{stats.orderCount} approved orders</div>
+              <div className={styles.kpiSub}>{stats.orderCount} paid sales</div>
             </div>
             <div className={styles.kpi}>
               <div className={styles.kpiLabel}>Pairs sold</div>

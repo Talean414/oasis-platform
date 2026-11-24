@@ -55,7 +55,7 @@ export class RealtimeController {
     @Body()
     body: {
       branchId: string;
-      status: 'APPROVED' | 'REJECTED' | 'ON_HOLD';
+      status: 'APPROVED' | 'COMPLETED' | 'REJECTED' | 'CANCELLED' | 'ON_HOLD';
       payload: any;
     },
   ) {
@@ -63,8 +63,14 @@ export class RealtimeController {
       case 'APPROVED':
         this.realtimeService.emitOrderApproved(body.branchId, body.payload);
         break;
+      case 'COMPLETED':
+        this.realtimeService.emitOrderCompleted(body.branchId, body.payload);
+        break;
       case 'REJECTED':
         this.realtimeService.emitOrderRejected(body.branchId, body.payload);
+        break;
+      case 'CANCELLED':
+        this.realtimeService.emitOrderCancelled(body.branchId, body.payload);
         break;
       case 'ON_HOLD':
         this.realtimeService.emitOrderOnHold(body.branchId, body.payload);

@@ -18,7 +18,7 @@ export interface OrderPayload {
   branchId: string;
   employeeId: string;
   orderType: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'ON_HOLD' | 'CANCELLED';
+  status: 'PENDING' | 'APPROVED' | 'COMPLETED' | 'REJECTED' | 'ON_HOLD' | 'CANCELLED';
   subtotal?: number;
   total: number;
   notes?: string | null;
@@ -30,7 +30,7 @@ export interface OrderPayload {
 export interface OrderStatusPayload {
   orderId: string;
   employeeId: string;
-  status: 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'ON_HOLD';
+  status: 'APPROVED' | 'COMPLETED' | 'REJECTED' | 'CANCELLED' | 'ON_HOLD';
   reason?: string;
   items?: OrderItemPayload[];
   total?: number;
@@ -147,6 +147,7 @@ export class RealtimeService {
 
     const eventName = {
       APPROVED: 'order.approved',
+      COMPLETED: 'order.completed',
       REJECTED: 'order.rejected',
       ON_HOLD: 'order.on_hold',
       CANCELLED: 'order.cancelled',
@@ -178,8 +179,16 @@ export class RealtimeService {
     this.emitOrderStatus(branchId, { ...payload, status: 'APPROVED' });
   }
 
+  emitOrderCompleted(branchId: string, payload: OrderStatusPayload) {
+    this.emitOrderStatus(branchId, { ...payload, status: 'COMPLETED' });
+  }
+
   emitOrderRejected(branchId: string, payload: OrderStatusPayload) {
     this.emitOrderStatus(branchId, { ...payload, status: 'REJECTED' });
+  }
+
+  emitOrderCancelled(branchId: string, payload: OrderStatusPayload) {
+    this.emitOrderStatus(branchId, { ...payload, status: 'CANCELLED' });
   }
 
   emitOrderOnHold(branchId: string, payload: OrderStatusPayload) {

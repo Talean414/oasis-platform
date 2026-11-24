@@ -16,6 +16,7 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'ALL', label: 'All' },
   { value: 'PENDING', label: 'Pending' },
   { value: 'APPROVED', label: 'Approved' },
+  { value: 'COMPLETED', label: 'Complete' },
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'ON_HOLD', label: 'On hold' },
   { value: 'CANCELLED', label: 'Cancelled' },
@@ -24,6 +25,7 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 const statusTone: Record<OrderHistoryItem['status'], { bg: string; border: string; text: string }> = {
   PENDING: { bg: colors.amberDim, border: colors.amberBorder, text: colors.amber },
   APPROVED: { bg: colors.greenDim, border: colors.greenBorder, text: colors.green },
+  COMPLETED: { bg: colors.greenDim, border: colors.greenBorder, text: colors.green },
   REJECTED: { bg: colors.redDim, border: colors.redBorder, text: colors.red },
   CANCELLED: { bg: colors.redDim, border: colors.redBorder, text: colors.red },
   ON_HOLD: { bg: colors.amberDim, border: colors.amberBorder, text: colors.amber },

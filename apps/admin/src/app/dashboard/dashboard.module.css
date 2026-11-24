@@ -183,6 +183,7 @@
 }
 .orderPillPending { background: var(--amber-dim); color: var(--amber); }
 .orderPillApproved { background: var(--green-dim); color: var(--green); }
+.orderPillCompleted { background: var(--green-dim); color: var(--green); }
 .orderPillRejected { background: var(--red-dim); color: var(--red); }
 .orderProduct { flex: 1; color: var(--text); font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .orderMeta { color: var(--text-dim); font-size: 12px; white-space: nowrap; }

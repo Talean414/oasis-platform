@@ -115,7 +115,7 @@ export async function validateWholesaleBasket(
 export interface OrderHistoryItem {
   id: string;
   orderType: 'WHOLESALE' | 'RETAIL';
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'ON_HOLD';
+  status: 'PENDING' | 'APPROVED' | 'COMPLETED' | 'REJECTED' | 'CANCELLED' | 'ON_HOLD';
   total: string; // decimal as string from the API
   notes: string | null;
   createdAt: string;
@@ -146,10 +146,13 @@ export interface ShiftSummary {
   retailTotal: number;
 }
 
-// Excludes rejected/cancelled orders — a running total should reflect sales
-// that actually stand, not ones the admin turned down.
+// Excludes pending, rejected and cancelled orders — a running total should
+// reflect sales that actually stand, not ones still awaiting payment or
+// approval.
 export function summarizeOrders(orders: OrderHistoryItem[]): ShiftSummary {
-  const counted = orders.filter((o) => o.status !== 'REJECTED' && o.status !== 'CANCELLED');
+  const counted = orders.filter(
+    (o) => o.status === 'APPROVED' || o.status === 'COMPLETED',
+  );
   return {
     count: counted.length,
     totalKes: counted.reduce((sum, o) => sum + Number(o.total), 0),

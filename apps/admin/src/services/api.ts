@@ -9,9 +9,26 @@ import { useAdminAuthStore } from '../store/auth.store';
 // CONFIG
 // ─────────────────────────────────────────────────────────────
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_GATEWAY_URL ??
-  'http://10.111.99.125:3000/api';
+/**
+ * Local development talks to the LAN gateway. Any deployed hostname
+ * (admin.shopoasis.ke, a Vercel preview, a custom domain) uses the public
+ * HTTPS API, so a missing NEXT_PUBLIC_GATEWAY_URL cannot silently point the
+ * production admin at a private LAN address.
+ */
+function defaultGatewayUrl() {
+  if (typeof window === 'undefined') return 'http://10.111.99.125:3000/api';
+  const host = window.location.hostname;
+  const isLocal =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '10.111.99.125';
+  return isLocal ? 'http://10.111.99.125:3000/api' : 'https://api.shopoasis.ke/api';
+}
+
+export const GATEWAY_URL =
+  process.env.NEXT_PUBLIC_GATEWAY_URL || defaultGatewayUrl();
+
+const BASE_URL = GATEWAY_URL;
 
 export const api = axios.create({
   baseURL: BASE_URL,
@@ -307,6 +324,14 @@ export async function fetchOrders(params?: {
 }) {
   const { data } = await api.get('/orders', { params });
   return data as { orders: any[]; total: number };
+}
+
+// One order with items, payments and balance. Used to refresh a row after a
+// realtime status event, because the event itself carries only a partial
+// payload (orderId, status, total).
+export async function fetchOrder(orderId: string) {
+  const { data } = await api.get(`/orders/${orderId}`);
+  return data as import('../types').Order;
 }
 
 // Discounts waiting for a manager or branch admin to decide.

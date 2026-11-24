@@ -152,7 +152,11 @@ export function CalculatorScreen({ navigation }: Props) {
 
   // ── Socket ────────────────────────────────────────────────────────────────
   const handleOrderStatus = useCallback((payload: OrderStatusPayload) => {
-    Vibration.vibrate(payload.status === 'APPROVED' ? [0, 80] : [0, 80, 80, 80]);
+    Vibration.vibrate(
+      payload.status === 'APPROVED' || payload.status === 'COMPLETED'
+        ? [0, 80]
+        : [0, 80, 80, 80],
+    );
     setNotification({
       status: payload.status,
       reason: payload.reason,
@@ -542,6 +546,7 @@ export function CalculatorScreen({ navigation }: Props) {
   const notifConfig = notification
     ? {
         APPROVED: { color: colors.green, bg: colors.greenDim, border: colors.greenBorder, icon: '✓', label: 'Order approved' },
+        COMPLETED: { color: colors.green, bg: colors.greenDim, border: colors.greenBorder, icon: '✓', label: 'Sale complete' },
         REJECTED: { color: colors.red, bg: colors.redDim, border: colors.redBorder, icon: '✗', label: 'Order declined' },
         CANCELLED: { color: colors.red, bg: colors.redDim, border: colors.redBorder, icon: '✗', label: 'Order cancelled' },
         ON_HOLD: { color: colors.amber, bg: colors.amberDim, border: colors.amberBorder, icon: '⏸', label: 'Order on hold' },

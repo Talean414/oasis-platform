@@ -71,8 +71,10 @@ REALTIME_INTERNAL_API_KEY=$REALTIME_KEY
 EMPLOYEE_INTERNAL_API_KEY=$EMPLOYEE_KEY
 
 # ── Cross-cutting ────────────────────────────────────────────────────────────
-# Comma-separated list of allowed browser origins. Admin app dev port is 3010.
-CORS_ORIGIN=http://localhost:3010
+# Comma-separated list of allowed browser origins. Keep the dev origin and
+# the production admin so a freshly generated .env works in both. The
+# gateway and realtime socket both split this list.
+CORS_ORIGIN=http://localhost:3010,https://admin.shopoasis.ke
 LOG_LEVEL=info
 
 # ── pricing-service (legacy, kept for compatibility) ────────────────────────
@@ -80,6 +82,15 @@ LOG_LEVEL=info
 ANTHROPIC_API_KEY=not-configured
 # Branch whose wholesale prices other branches inherit. Confirm for your setup.
 PRIMARY_BRANCH_ID=kisii
+
+# ── Receipts (S5) ────────────────────────────────────────────────────────────
+# Printed on every receipt. A receipt is not a valid tax receipt until the
+# KRA PIN and VAT number are filled in. Uncomment and set these before launch.
+# RECEIPT_BUSINESS_NAME=Oasis Boutique
+# RECEIPT_KRA_PIN=
+# RECEIPT_VAT_NUMBER=
+# RECEIPT_ADDRESS=
+# RECEIPT_PHONE=
 
 # ── Observability stack ─────────────────────────────────────────────────────
 GRAFANA_USER=admin

@@ -254,8 +254,21 @@ export class GatewayController {
     @Headers('authorization') authorization: string,
   ) {
     const effectiveBranchId = user.role === 'SUPER_ADMIN' ? body.branchId : user.branchId;
+    // An employee's orders must be attributed to that employee. Trusting the
+    // body's employeeId would let a compromised client file sales under a
+    // colleague's name and pollute their history and the cash-up audit.
+    let employeeId = body.employeeId;
+    if (user.role === 'EMPLOYEE') {
+      try {
+        const employee = await this.employeeProxy.getEmployeeByAuthUserId(user.userId);
+        if (employee?.id) employeeId = employee.id;
+      } catch {
+        // An account without an employee row keeps the client-supplied id
+        // rather than blocking a live sale; order-service still validates it.
+      }
+    }
     return this.ordersProxy.createOrder(
-      { ...body, branchId: effectiveBranchId },
+      { ...body, branchId: effectiveBranchId, employeeId },
       { authorization },
     );
   }

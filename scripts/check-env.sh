@@ -29,7 +29,11 @@ fi
 # (e.g. "POSTGRES_PASSWORD=") count as required. Lines with a default already
 # filled in (e.g. "LOG_LEVEL=info", "GRAFANA_USER=admin") are optional —
 # docker-compose.yml falls back to that same default when unset.
-REQUIRED_VARS=$(grep -oE '^[A-Z_]+=$' "$EXAMPLE_FILE" | sed 's/=$//' || true)
+#
+# RECEIPT_* are deliberately optional: the receipt simply says which business
+# details are missing until the owner supplies the KRA PIN/VAT number, and a
+# blank receipt header must never block a deploy.
+REQUIRED_VARS=$(grep -oE '^[A-Z_]+=$' "$EXAMPLE_FILE" | sed 's/=$//' | grep -v '^RECEIPT_' || true)
 
 MISSING=()
 for VAR in $REQUIRED_VARS; do

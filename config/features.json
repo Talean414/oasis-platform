@@ -7,7 +7,7 @@
       "description": "S4: cash, card and split tender at checkout"
     },
     "pos.discounts": {
-      "default": false,
+      "default": true,
       "description": "S6: line and order discounts with branch manager approval"
     },
     "pos.returns": {
@@ -15,7 +15,7 @@
       "description": "S7: returns, exchanges and refunds"
     },
     "pos.receipts": {
-      "default": false,
+      "default": true,
       "description": "S5: printable and digital receipts"
     },
     "pos.z_report": {
