@@ -66,6 +66,15 @@ export class KcbMpesaClientService {
     return { configured: missing.length === 0, missing };
   }
 
+  /** Sandbox checkout is deliberately impossible against a production URL or tolerant callbacks. */
+  assertCheckoutSandboxConfigured(): void {
+    const cfg = this.config();
+    const status = this.isConfigured();
+    if (!status.configured || cfg.baseUrl !== 'https://uat.buni.kcbgroup.com' || !cfg.callbackStrict || !cfg.stkCallbackToken || cfg.stkCallbackToken.length < 32 || !cfg.routeCode) {
+      throw new ServiceUnavailableException('Checkout sandbox requires UAT URL, strict callbacks, a long callback token, route code and KCB configuration');
+    }
+  }
+
   /** True when callbacks must never be recorded without independent verification. */
   isCallbackStrict(): boolean {
     return this.config().callbackStrict;
@@ -160,6 +169,11 @@ export class KcbMpesaClientService {
     return token;
   }
 
+  async sandboxCheckoutStkPush(input: { phoneNumber: string; amountKes: number; orderReference: string; description: string }) {
+    this.assertCheckoutSandboxConfigured();
+    return this.stkPush(input);
+  }
+
   /**
    * Trigger M-Pesa STK push via KCB Buni.
    * Shared Paybill (522522): funds route by the KCB account number, so the
@@ -177,7 +191,6 @@ export class KcbMpesaClientService {
     customerMessage: string;
   }> {
     const config = this.requireConfig();
-    const token = await this.getAccessToken(config);
     const payload = buildKcbStkPushPayload({
       phoneNumber: input.phoneNumber,
       amountKes: input.amountKes,
@@ -190,6 +203,7 @@ export class KcbMpesaClientService {
       appBaseUrl: config.appBaseUrl,
       callbackToken: config.stkCallbackToken,
     });
+    const token = await this.getAccessToken(config);
 
     // Buni's M-PESA Express expects these headers (routeCode is assigned per
     // integration). Without a routeCode the request goes out as our plain

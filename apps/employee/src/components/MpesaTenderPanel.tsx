@@ -57,9 +57,7 @@ export function MpesaTenderPanel({ orderId }: Props) {
     if (mpesaOn) load();
   }, [load, mpesaOn]);
 
-  // While a prompt is in flight, poll until the money lands or the request
-  // resolves. Daraja retries its callback, and the server verifies it, so
-  // there is no "confirm" button — only watching and patience.
+  // STK callbacks are unsigned; a pending or uncertain attempt requires reconciliation.
   useEffect(() => {
     if (phase !== 'waiting') return undefined;
     const interval = setInterval(async () => {
@@ -74,13 +72,9 @@ export function MpesaTenderPanel({ orderId }: Props) {
         setPhone('');
         return;
       }
-      if (status === 'FAILED' || status === 'CANCELLED') {
+      if (status === 'FAILED' || status === 'CANCELLED' || status === 'UNKNOWN') {
         setPhase('failed');
-        setNotice(
-          status === 'CANCELLED'
-            ? 'The customer cancelled the prompt. You can send a new one.'
-            : `The payment did not go through${current.mpesaStkResultDesc ? `: ${current.mpesaStkResultDesc}` : ''}. You can send a new prompt.`,
-        );
+        setNotice('M-Pesa outcome requires reconciliation. Do not send another prompt or take another payment.');
         return;
       }
       if (waitingSince.current && Date.now() - waitingSince.current > GIVE_UP_AFTER_MS) {
@@ -95,6 +89,7 @@ export function MpesaTenderPanel({ orderId }: Props) {
   const balanceDue = order ? Number(order.balanceDue) : null;
   const fullyPaid = balanceDue !== null && balanceDue <= 0;
   const complete = order?.status === 'COMPLETED';
+  const unresolved = !!order?.mpesaStkStatus && order.mpesaStkStatus !== 'SUCCESS';
 
   async function send() {
     const trimmed = phone.trim();
@@ -111,8 +106,10 @@ export function MpesaTenderPanel({ orderId }: Props) {
       setNotice(`Prompt sent to ${trimmed} for ${formatKes(res.data?.amountKes ?? 0)}. Ask the customer to enter their M-Pesa PIN.`);
       setPhase('waiting');
     } catch (err) {
-      setPhase('idle');
-      showAlert('M-Pesa prompt not sent', describeError(err));
+      setPhase('failed');
+      setNotice('The outcome may be unknown. Do not retry or take another payment; ask an admin to reconcile.');
+      await load();
+      showAlert('M-Pesa needs review', describeError(err));
     }
   }
 
@@ -134,8 +131,9 @@ export function MpesaTenderPanel({ orderId }: Props) {
         placeholder="Customer’s phone, e.g. 0712 345 678"
         placeholderTextColor={colors.textDim}
         keyboardType="phone-pad"
-        editable={phase !== 'sending' && phase !== 'waiting'}
+        editable={!unresolved && phase !== 'sending' && phase !== 'waiting' && phase !== 'failed'}
       />
+      {unresolved && !notice && <Text style={styles.errorText}>An M-Pesa attempt exists. Do not retry or take another payment; ask an admin to reconcile.</Text>}
       {!!notice && (
         <Text style={phase === 'failed' ? styles.errorText : styles.waitText}>{notice}</Text>
       )}
@@ -148,7 +146,7 @@ export function MpesaTenderPanel({ orderId }: Props) {
         <TouchableOpacity
           style={[styles.mpesaBtn, phase === 'sending' && styles.disabled]}
           onPress={send}
-          disabled={phase === 'sending'}
+          disabled={!order || unresolved || phase === 'sending' || phase === 'failed'}
           accessibilityRole="button"
         >
           {phase === 'sending' ? (
@@ -159,7 +157,7 @@ export function MpesaTenderPanel({ orderId }: Props) {
         </TouchableOpacity>
       )}
       <Text style={styles.hint}>
-        The prompt goes straight to the customer’s phone. The sale completes itself once the PIN is entered.
+        A prompt is not proof of payment. Follow the reconciliation process before completing the sale.
       </Text>
     </View>
   );
@@ -168,7 +166,7 @@ export function MpesaTenderPanel({ orderId }: Props) {
 function describeError(err: unknown): string {
   const axiosErr = err as AxiosError<{ message?: string | string[] }>;
   if (!axiosErr.response) {
-    return 'No connection to the server. No prompt was sent. Check the connection and try again.';
+    return 'The request outcome is unknown. Do not retry or take another payment; ask an admin to reconcile.';
   }
   const message = axiosErr.response.data?.message;
   if (Array.isArray(message)) return message.join('\n');

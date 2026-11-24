@@ -1,3 +1,4 @@
+import { assertNoUnresolvedMpesaAttempt } from '../../../common/mpesa-attempt-guard';
 import {
   BadRequestException,
   ConflictException,
@@ -441,12 +442,16 @@ export class OrdersService {
       if (!order) {
         throw new NotFoundException(`Order ${orderId} not found`);
       }
+      // Web checkout has not integrated payment, stock-expiry or delivery accounting.
+      // Never let the generic till path bypass those unfinished safeguards.
+      if (order.employeeId === 'web-checkout') throw new ConflictException('Storefront payment is not available yet');
       if (
         !input.systemAction &&
         !canActOnOrderBranch(order.branchId, dto.requestingUserRole, dto.requestingUserBranchId)
       ) {
         throw new ForbiddenException('Cannot take payment on an order belonging to another branch');
       }
+      if (!input.systemAction) assertNoUnresolvedMpesaAttempt(order.mpesaStkStatus);
       if (order.status !== OrderStatus.PENDING && order.status !== OrderStatus.ON_HOLD) {
         throw new ConflictException(
           input.method === 'CASH'
@@ -792,6 +797,9 @@ export class OrdersService {
         `A receipt is issued once a sale is complete. This order is ${order.status}.`,
       );
     }
+    // The till receipt has no delivery line and cannot establish the delivery
+    // VAT treatment. Do not issue a misleading receipt for unfinished web orders.
+    if (order.employeeId === 'web-checkout') throw new ConflictException('Storefront receipts are not available yet');
     return buildReceipt(order, receiptBusinessFromEnv());
   }
 

@@ -1,3 +1,4 @@
+import { assertNoUnresolvedMpesaAttempt } from '../../common/mpesa-attempt-guard';
 import {
   BadRequestException,
   ConflictException,
@@ -73,6 +74,9 @@ export class DiscountsService {
       ) {
         throw new NotFoundException(`Order ${orderId} not found`);
       }
+      assertNoUnresolvedMpesaAttempt(order.mpesaStkStatus);
+      // POS discount recalculation omits delivery charges and is not the web rewards flow.
+      if (order.employeeId === 'web-checkout') throw new ConflictException('Storefront discounts are not available yet');
       if (!OPEN_SALE.includes(order.status)) {
         throw new ConflictException(
           `Discounts can only be added to pending or on-hold sales. This sale is ${order.status}.`,
@@ -185,7 +189,7 @@ export class DiscountsService {
     return runSerializable(this.prisma, async (tx) => {
       const found = await tx.orderDiscount.findUnique({
         where: { id: discountId },
-        include: { order: { select: { id: true, branchId: true, status: true } } },
+        include: { order: { select: { id: true, branchId: true, status: true, employeeId: true, mpesaStkStatus: true } } },
       });
       if (
         !found ||
@@ -193,12 +197,14 @@ export class DiscountsService {
       ) {
         throw new NotFoundException(`Discount ${discountId} not found`);
       }
+      if (found.order.employeeId === 'web-checkout') throw new ConflictException('Storefront discounts are not available yet');
       if (found.status !== 'PENDING') {
         throw new ConflictException(`This discount was already ${found.status.toLowerCase()}.`);
       }
       if (dto.decidedBy === found.requestedBy) {
         throw new ForbiddenException("You can't approve a discount you asked for yourself.");
       }
+      assertNoUnresolvedMpesaAttempt(found.order.mpesaStkStatus);
       if (!OPEN_SALE.includes(found.order.status)) {
         throw new ConflictException(
           `This sale is ${found.order.status}, so the discount can no longer be decided.`,

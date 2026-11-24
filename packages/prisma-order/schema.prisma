@@ -66,6 +66,7 @@ model Order {
   orderApprovals OrderApproval[]
   payments       OrderPayment[]
   discounts      OrderDiscount[]
+  storefrontOrder StorefrontOrder?
 
   @@index([branchId])
   @@index([employeeId])
@@ -124,6 +125,8 @@ model OrderPayment {
   amountApplied  Decimal       @db.Decimal(12, 2)
   changeGiven    Decimal       @db.Decimal(12, 2)
   recordedBy     String
+  storefrontIpnClaim StorefrontIpnClaim?
+  providerAllocation MpesaProviderAllocation?
 
   createdAt DateTime @default(now())
 
@@ -208,4 +211,425 @@ model BranchDiscountThreshold {
   reviewAfter Boolean @default(false)
 
   @@map("branch_discount_thresholds")
+}
+
+// Storefront rate-card foundation. Generated client is hand-maintained; do not
+// run prisma generate. No public checkout or admin management is wired yet.
+model DeliveryChannel {
+  id               String                  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name             String
+  method           String
+  enabled          Boolean                 @default(false)
+  handlingFeeCents Int                     @default(0)
+  createdAt        DateTime                @default(now()) @db.Timestamptz
+  updatedAt        DateTime                @default(now()) @db.Timestamptz
+  branches         DeliveryChannelBranch[]
+
+  @@map("delivery_channels")
+}
+
+model DeliveryChannelBranch {
+  id        String                    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  channelId String                    @db.Uuid
+  name      String
+  town      String
+  enabled   Boolean                   @default(false)
+  createdAt DateTime                  @default(now()) @db.Timestamptz
+  updatedAt DateTime                  @default(now()) @db.Timestamptz
+  channel   DeliveryChannel           @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  tiers     DeliveryChannelRateTier[]
+
+  @@unique([channelId, name, town], map: "delivery_branch_unique")
+  @@index([channelId], map: "delivery_branches_channel_idx")
+  @@map("delivery_channel_branches")
+}
+
+model DeliveryChannelRateTier {
+  id             String                @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  branchId       String                @db.Uuid
+  minWeightGrams Int
+  maxWeightGrams Int?
+  bulky          Boolean               @default(false)
+  feeCents       Int
+  createdAt      DateTime              @default(now()) @db.Timestamptz
+  updatedAt      DateTime              @default(now()) @db.Timestamptz
+  branch         DeliveryChannelBranch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([branchId], map: "delivery_tiers_branch_idx")
+  @@map("delivery_channel_rate_tiers")
+}
+
+// Signature-verified IPN intake. Claims are deliberately not implemented yet.
+// The generated Prisma client is hand-maintained; use parameterized raw SQL.
+model MpesaIpnInbox {
+  id                   String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  transactionReference String   @unique
+  amountCents          BigInt
+  customerReference    String?
+  customerName         String?
+  customerMobileNumber String?
+  providerTimestamp    String?
+  receivedAt           DateTime @default(now()) @db.Timestamptz
+  storefrontClaim      StorefrontIpnClaim?
+
+  @@index([receivedAt(sort: Desc)], map: "mpesa_ipn_inbox_received_idx")
+  @@map("mpesa_ipn_inbox")
+}
+
+// Boutique capability preferences. Checkout readiness is separately enforced.
+// Raw SQL only until the hand-maintained generated client is updated.
+model StorefrontSettings {
+  branchId         String   @id
+  catalogueEnabled Boolean  @default(false)
+  pickupEnabled    Boolean  @default(false)
+  deliveryEnabled  Boolean  @default(false)
+  version          Int      @default(1)
+  updatedBy        String?
+  updatedAt        DateTime @default(now()) @db.Timestamptz
+
+  @@map("storefront_settings")
+}
+
+// Internal-only draft intent, not an order or reservation. Public use requires
+// a retention job and safe recovery. Do not regenerate the Prisma client.
+model StorefrontCheckoutIntent {
+  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  idempotencyKey String   @unique @db.Uuid
+  requestHash    String
+  request        Json?
+  status         String   @default("DRAFT")
+  guestCapabilityHash String?
+  holdExpiresAt  DateTime? @db.Timestamptz
+  createdAt      DateTime @default(now()) @db.Timestamptz
+  expiresAt      DateTime @db.Timestamptz
+  storefrontOrder StorefrontOrder?
+
+  @@index([expiresAt], map: "storefront_checkout_intents_expires_idx")
+  @@map("storefront_checkout_intents")
+}
+
+// Internal web pickup orders; raw SQL until the hand-maintained client is patched.
+model StorefrontOrder {
+  orderId        String   @id @db.Uuid
+  intentId       String   @unique @db.Uuid
+  quoteHash      String
+  recipientName  String
+  recipientPhone String
+  addressNote    String   @default("")
+  fulfilment     String
+  deliverySnapshot Json?
+  cancellationRequestedAt DateTime? @db.Timestamptz
+  stockReleasedAt DateTime? @db.Timestamptz
+  createdAt      DateTime @default(now()) @db.Timestamptz
+  order          Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  intent         StorefrontCheckoutIntent @relation(fields: [intentId], references: [id], onDelete: Restrict)
+  dispatch       StorefrontDispatch?
+  dispatchAudit  StorefrontDispatchAudit[]
+  paymentPreparations StorefrontPaymentPreparation[]
+  ipnClaim       StorefrontIpnClaim?
+  stockSettlement StorefrontStockSettlementJob?
+  @@map("storefront_orders")
+}
+
+model StorefrontDispatch {
+  orderId String @id @db.Uuid
+  status String @default("READY")
+  waybill String?
+  actualCostCents Int?
+  version Int @default(1)
+  updatedAt DateTime @default(now()) @db.Timestamptz
+  updatedBy String
+  order StorefrontOrder @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  @@map("storefront_dispatch")
+}
+
+model StorefrontDispatchAudit {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  orderId String @db.Uuid
+  version Int
+  previous Json?
+  current Json
+  actor String
+  createdAt DateTime @default(now()) @db.Timestamptz
+  order StorefrontOrder @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  @@unique([orderId, version])
+  @@index([orderId, version])
+  @@map("storefront_dispatch_audit")
+}
+
+// Internal checkout preflight and send claim; provider integration is not wired.
+model StorefrontPaymentPreparation {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  orderId String @db.Uuid
+  requestKey String @db.Uuid
+  state String
+  balanceCents BigInt
+  promptKes BigInt
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @default(now()) @db.Timestamptz
+  order StorefrontOrder @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  @@unique([orderId, requestKey])
+  @@map("storefront_payment_preparations")
+}
+
+model StorefrontIpnClaim {
+  inboxId String @id @db.Uuid
+  orderId String @unique @db.Uuid
+  paymentId String @unique @db.Uuid
+  claimedBy String
+  claimedAt DateTime @default(now()) @db.Timestamptz
+  inbox MpesaIpnInbox @relation(fields: [inboxId], references: [id], onDelete: Restrict)
+  order StorefrontOrder @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  payment OrderPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  @@map("storefront_ipn_claims")
+}
+
+model StorefrontStockSettlementJob {
+  orderId String @id @db.Uuid
+  state String @default("PENDING")
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @default(now()) @db.Timestamptz
+  order StorefrontOrder @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  @@map("storefront_stock_settlement_jobs")
+}
+
+// Unwired cross-channel prototype; no schema generation is performed.
+model MpesaProviderTransaction {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  providerReference String @unique
+  amountCents BigInt
+  createdAt DateTime @default(now()) @db.Timestamptz
+  observations MpesaProviderObservation[]
+  allocation MpesaProviderAllocation?
+  @@map("mpesa_provider_transactions")
+}
+
+model MpesaProviderObservation {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  transactionId String @db.Uuid
+  channel String
+  eventKey String
+  createdAt DateTime @default(now()) @db.Timestamptz
+  transaction MpesaProviderTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  @@unique([channel, eventKey])
+  @@index([transactionId])
+  @@map("mpesa_provider_observations")
+}
+
+model MpesaProviderAllocation {
+  transactionId String @id @db.Uuid
+  paymentId String @unique @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz
+  transaction MpesaProviderTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  payment OrderPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  @@map("mpesa_provider_allocations")
+}
+
+// Additive delivery geography, not yet used by checkout or public estimates.
+model DeliveryCounty {
+  id Int @id @db.SmallInt
+  code String @unique
+  name String @unique
+  locations DeliveryLocation[]
+  @@map("delivery_counties")
+}
+
+model DeliveryLocation {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  countyId Int @db.SmallInt
+  name String
+  slug String @unique
+  active Boolean @default(false)
+  rateZone String?
+  county DeliveryCounty @relation(fields: [countyId], references: [id], onDelete: Restrict)
+  stations DeliveryCarrierStation[]
+  routesFrom DeliveryCarrierRoute[] @relation("DeliveryRouteOrigin")
+  routesTo DeliveryCarrierRoute[] @relation("DeliveryRouteDestination")
+  @@unique([countyId, name])
+  @@index([countyId, name])
+  @@map("delivery_locations")
+}
+
+model DeliveryCarrier {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  code String @unique
+  name String
+  type String
+  trackingMode String
+  active Boolean @default(false)
+  version Int @default(0)
+  audit DeliveryCarrierAudit[]
+  stations DeliveryCarrierStation[]
+  routes DeliveryCarrierRoute[]
+  zoneRateCards DeliveryCarrierZoneRateCard[]
+  @@map("delivery_carriers")
+}
+
+model DeliveryCarrierStation {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  carrierId String @db.Uuid
+  locationId String @db.Uuid
+  name String
+  landmark String
+  phone String?
+  supportsPickup Boolean @default(true)
+  supportsDoor Boolean @default(false)
+  active Boolean @default(false)
+  serviceVersion Int @default(0)
+  serviceAudit DeliveryStationServiceAudit[]
+  carrier DeliveryCarrier @relation(fields: [carrierId], references: [id], onDelete: Restrict)
+  location DeliveryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  routes DeliveryRouteStation[]
+  @@unique([carrierId, locationId, name])
+  @@unique([id, carrierId, locationId])
+  @@map("delivery_carrier_stations")
+}
+
+model DeliveryCarrierRoute {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  carrierId String @db.Uuid
+  originLocationId String @db.Uuid
+  destinationLocationId String @db.Uuid
+  feederFeeCents Int @default(0)
+  transitText String
+  active Boolean @default(false)
+  rateVersion Int @default(0)
+  statusVersion Int @default(0)
+  statusAudit DeliveryRouteStatusAudit[]
+  rateAudit DeliveryRouteRateAudit[]
+  carrier DeliveryCarrier @relation(fields: [carrierId], references: [id], onDelete: Restrict)
+  origin DeliveryLocation @relation("DeliveryRouteOrigin", fields: [originLocationId], references: [id], onDelete: Restrict)
+  destination DeliveryLocation @relation("DeliveryRouteDestination", fields: [destinationLocationId], references: [id], onDelete: Restrict)
+  stations DeliveryRouteStation[]
+  rates DeliveryRouteRate[]
+  @@unique([carrierId, originLocationId, destinationLocationId])
+  @@unique([id, carrierId, destinationLocationId])
+  @@index([originLocationId, destinationLocationId])
+  @@map("delivery_carrier_routes")
+}
+
+model DeliveryRouteStation {
+  routeId String @db.Uuid
+  stationId String @db.Uuid
+  carrierId String @db.Uuid
+  destinationLocationId String @db.Uuid
+  route DeliveryCarrierRoute @relation(fields: [routeId, carrierId, destinationLocationId], references: [id, carrierId, destinationLocationId], onDelete: Restrict)
+  station DeliveryCarrierStation @relation(fields: [stationId, carrierId, destinationLocationId], references: [id, carrierId, locationId], onDelete: Restrict)
+  @@id([routeId, stationId])
+  @@map("delivery_route_stations")
+}
+
+model DeliveryRouteRate {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  routeId String @db.Uuid
+  minWeightGrams Int
+  maxWeightGrams Int?
+  baseFeeCents Int
+  extraKgFeeCents Int @default(0)
+  packagingFeeCents Int @default(0)
+  route DeliveryCarrierRoute @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  @@index([routeId])
+  @@map("delivery_route_rates")
+}
+
+model DeliveryRouteRateAudit {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  routeId String @db.Uuid
+  version Int
+  actor String
+  previous Json
+  current Json
+  createdAt DateTime @default(now()) @db.Timestamptz
+  route DeliveryCarrierRoute @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  @@unique([routeId, version])
+  @@map("delivery_route_rate_audit")
+}
+
+model DeliveryStationImportAudit {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  actor String
+  createdCount Int
+  updatedCount Int
+  changes Json
+  createdAt DateTime @default(now()) @db.Timestamptz
+  @@map("delivery_station_import_audit")
+}
+
+model DeliveryCarrierZoneRateCard {
+  carrierId String @db.Uuid
+  rateZone String
+  version Int @default(0)
+  carrier DeliveryCarrier @relation(fields: [carrierId], references: [id], onDelete: Restrict)
+  rates DeliveryCarrierZoneRate[]
+  audit DeliveryCarrierZoneRateAudit[]
+  @@id([carrierId, rateZone])
+  @@map("delivery_carrier_zone_rate_cards")
+}
+
+model DeliveryCarrierZoneRate {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  carrierId String @db.Uuid
+  rateZone String
+  minWeightGrams Int
+  maxWeightGrams Int?
+  includedWeightGrams Int
+  baseFeeCents Int
+  extraKgFeeCents Int @default(0)
+  packagingFeeCents Int @default(0)
+  card DeliveryCarrierZoneRateCard @relation(fields: [carrierId, rateZone], references: [carrierId, rateZone], onDelete: Restrict)
+  @@index([carrierId, rateZone])
+  @@map("delivery_carrier_zone_rates")
+}
+
+model DeliveryCarrierZoneRateAudit {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  carrierId String @db.Uuid
+  rateZone String
+  version Int
+  actor String
+  previous Json
+  current Json
+  createdAt DateTime @default(now()) @db.Timestamptz
+  card DeliveryCarrierZoneRateCard @relation(fields: [carrierId, rateZone], references: [carrierId, rateZone], onDelete: Restrict)
+  @@unique([carrierId, rateZone, version])
+  @@map("delivery_carrier_zone_rate_audit")
+}
+
+model DeliveryCarrierAudit {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  carrierId String @db.Uuid
+  version Int
+  actor String
+  previousActive Boolean
+  currentActive Boolean
+  createdAt DateTime @default(now()) @db.Timestamptz
+  carrier DeliveryCarrier @relation(fields: [carrierId], references: [id], onDelete: Restrict)
+  @@unique([carrierId, version])
+  @@map("delivery_carrier_audit")
+}
+
+model DeliveryRouteStatusAudit {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  routeId String @db.Uuid
+  version Int
+  actor String
+  previousActive Boolean
+  currentActive Boolean
+  createdAt DateTime @default(now()) @db.Timestamptz
+  route DeliveryCarrierRoute @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  @@unique([routeId, version])
+  @@map("delivery_route_status_audit")
+}
+
+model DeliveryStationServiceAudit {
+  id String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  stationId String @db.Uuid
+  version Int
+  actor String
+  previous Json
+  current Json
+  createdAt DateTime @default(now()) @db.Timestamptz
+  station DeliveryCarrierStation @relation(fields: [stationId], references: [id], onDelete: Restrict)
+  @@unique([stationId, version])
+  @@map("delivery_station_service_audit")
 }

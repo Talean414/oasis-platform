@@ -266,11 +266,11 @@ export class ReservationsService {
         return tx.inventoryReservation.findUniqueOrThrow({ where: { id: reservationId } });
       }
 
-      const sold = await tx.shelfStock.updateMany({
-        where: { id: shelfStock.id, pairCount: { gte: quantity } },
-        data: { pairCount: { decrement: quantity } },
-      });
-      if (sold.count === 0) {
+      // Lapsed orders may consume only unreserved stock. A simple pairCount
+      // check can take pairs already held by someone else. Keep the check and
+      // decrement in one row-locked SQL statement under concurrent holds.
+      const sold = await tx.$executeRaw`UPDATE "shelf_stock" SET "pairCount" = "pairCount" - ${quantity}, "updatedAt" = clock_timestamp() WHERE "id"=${shelfStock.id}::uuid AND "pairCount" - "reservedPairs" >= ${quantity}`;
+      if (sold === 0) {
         const current = await tx.shelfStock.findUniqueOrThrow({ where: { id: shelfStock.id } });
         const available = current.pairCount - current.reservedPairs;
         // Throwing rolls back the COMPLETED claim above.

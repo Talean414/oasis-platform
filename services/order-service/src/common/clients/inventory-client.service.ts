@@ -22,6 +22,32 @@ export class InventoryClientService {
     this.baseUrl = this.configService.getOrThrow<string>('services.inventory');
   }
 
+  async storefrontPrices(variantIds: string[]): Promise<{ variantId: string; productId: string; name: string; sku: string; size: string; retailPrice: string; wholesalePrice: string }[]> {
+    const response = await firstValueFrom(this.httpService.post(`${this.baseUrl}/internal/storefront-pricing/batch`, { variantIds }, { timeout: TIMEOUT_MS }).pipe(catchError((err) => this.handleError(err, 'storefrontPrices'))));
+    return response.data;
+  }
+  async storefrontPacking(variantIds: string[]): Promise<{ variantId: string; weightGrams: number | null; bulky: boolean | null; lengthCm: number | null; widthCm: number | null; heightCm: number | null }[]> {
+    const response = await firstValueFrom(this.httpService.post(`${this.baseUrl}/delivery-packing/batch`, { variantIds }, { timeout: TIMEOUT_MS }).pipe(catchError((err) => this.handleError(err, 'storefrontPacking'))));
+    return response.data;
+  }
+
+  async reserveStorefrontBatch(payload: { batchId: string; items: { variantId: string; quantity: number }[] }): Promise<{ batchId: string; expiresAt: string; reservations: { variantId: string; reservationId: string }[] }> {
+    const response = await firstValueFrom(this.httpService.post(`${this.baseUrl}/internal/storefront-holds`, payload, { timeout: TIMEOUT_MS }).pipe(catchError((err) => this.handleError(err, 'reserveStorefrontBatch'))));
+    return response.data;
+  }
+  async verifyStorefrontBatch(batchId: string, items: { variantId: string; quantity: number }[]): Promise<{ batchId: string; expiresAt: string; reservations: { variantId: string; reservationId: string }[] }> {
+    const response = await firstValueFrom(this.httpService.post(`${this.baseUrl}/internal/storefront-holds/${encodeURIComponent(batchId)}/verify`, { items }, { timeout: TIMEOUT_MS }).pipe(catchError((err) => this.handleError(err, 'verifyStorefrontBatch'))));
+    return response.data;
+  }
+  async completeStorefrontBatch(batchId: string, items: { variantId: string; quantity: number }[]): Promise<{ batchId: string; status: string; alreadyCompleted: boolean }> {
+    const response = await firstValueFrom(this.httpService.post(`${this.baseUrl}/internal/storefront-holds/${encodeURIComponent(batchId)}/complete`, { items }, { timeout: TIMEOUT_MS }).pipe(catchError((err) => this.handleError(err, 'completeStorefrontBatch'))));
+    return response.data;
+  }
+  async cancelStorefrontBatch(batchId: string): Promise<{ batchId: string; released: number }> {
+    const response = await firstValueFrom(this.httpService.post(`${this.baseUrl}/internal/storefront-holds/${encodeURIComponent(batchId)}/cancel`, {}, { timeout: TIMEOUT_MS }).pipe(catchError((err) => this.handleError(err, 'cancelStorefrontBatch'))));
+    return response.data;
+  }
+
   async reserveInventory(payload: any): Promise<{ id: string }> {
     const response = await firstValueFrom(
       this.httpService

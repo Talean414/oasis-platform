@@ -15,6 +15,37 @@ export class OrdersProxyService extends BaseProxyService {
     this.baseUrl = this.configService.getOrThrow<string>('services.orders');
   }
 
+  async listStorefrontDispatch(cursor?: string) { return this.get(`${this.baseUrl}/api/storefront/dispatch${cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`}`); }
+  async storefrontDispatch(id: string) { return this.get(`${this.baseUrl}/api/storefront/dispatch/${encodeURIComponent(id)}`); }
+  async storefrontDispatchPhoto(id: string) { return this.get(`${this.baseUrl}/api/storefront/dispatch/${encodeURIComponent(id)}/photo`); }
+  async updateStorefrontDispatch(id: string, body: unknown) { return this.put(`${this.baseUrl}/api/storefront/dispatch/${encodeURIComponent(id)}`, body); }
+  async boutiqueStkObservations(orderId: string) { return this.get(`${this.baseUrl}/api/storefront/reconciliation/orders/${encodeURIComponent(orderId)}/stk-observations`); }
+  async unresolvedBoutiquePrompts(cursor?: string) { return this.get(`${this.baseUrl}/api/storefront/reconciliation/unresolved-prompts${cursor === undefined ? '' : `?afterOrderId=${encodeURIComponent(cursor)}`}`); }
+  async unlinkedStorefrontPayments(cursor?: string) { return this.get(`${this.baseUrl}/api/storefront/reconciliation/unlinked-payments${cursor === undefined ? '' : `?afterPaymentId=${encodeURIComponent(cursor)}`}`); }
+  async storefrontCheckoutIssues() { return this.get(`${this.baseUrl}/api/storefront/checkout/issues`); }
+  async storefrontSettings() { return this.get(`${this.baseUrl}/api/storefront/settings`); }
+  async updateStorefrontSettings(body: unknown) { return this.put(`${this.baseUrl}/api/storefront/settings`, body); }
+  async estimateDeliveryZone(body: unknown) { return this.post(`${this.baseUrl}/api/delivery/route-engine/zone-estimate`, body); }
+  async stationOptions(cursor?: string) { return this.get(`${this.baseUrl}/api/delivery/route-engine/station-options${cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`}`); }
+  async updateStationOptions(id: string, body: unknown) { return this.put(`${this.baseUrl}/api/delivery/route-engine/station-options/${encodeURIComponent(id)}`, body); }
+  async importDeliveryZones(body: unknown) { return this.post(`${this.baseUrl}/api/delivery/route-engine/zone-import`, body); }
+  async setDeliveryRouteActive(id: string, body: unknown) { return this.put(`${this.baseUrl}/api/delivery/route-engine/routes/${encodeURIComponent(id)}/active`, body); }
+  async setDeliveryCarrierActive(id: string, body: unknown) { return this.put(`${this.baseUrl}/api/delivery/route-engine/carriers/${encodeURIComponent(id)}/active`, body); }
+  async deliveryZoneCards() { return this.get(`${this.baseUrl}/api/delivery/route-engine/zone-cards`); }
+  async replaceDeliveryZoneCard(carrierId: string, zone: string, body: unknown) { return this.put(`${this.baseUrl}/api/delivery/route-engine/zone-cards/${encodeURIComponent(carrierId)}/${encodeURIComponent(zone)}`, body); }
+  async routeLocations() { return this.get(`${this.baseUrl}/api/delivery/route-engine/locations`); }
+  async routeStations(id: string) { return this.get(`${this.baseUrl}/api/delivery/route-engine/locations/${encodeURIComponent(id)}/stations`); }
+  async importDeliveryStations(body: unknown) { return this.post(`${this.baseUrl}/api/delivery/route-engine/stations/import`, body); }
+  async routeRateCards() { return this.get(`${this.baseUrl}/api/delivery/route-engine/rate-cards`); }
+  async replaceRouteRateCard(id: string, body: unknown) { return this.put(`${this.baseUrl}/api/delivery/route-engine/rate-cards/${encodeURIComponent(id)}`, body); }
+  async deliveryConfig() { return this.get(`${this.baseUrl}/api/delivery/config`); }
+  async estimateDelivery(body: unknown) { return this.post(`${this.baseUrl}/api/delivery/config/estimate`, body); }
+  async createDeliveryChannel(body: unknown) { return this.post(`${this.baseUrl}/api/delivery/config/channels`, body); }
+  async updateDeliveryChannel(id: string, body: unknown) { return this.put(`${this.baseUrl}/api/delivery/config/channels/${encodeURIComponent(id)}`, body); }
+  async createDeliveryBranch(id: string, body: unknown) { return this.post(`${this.baseUrl}/api/delivery/config/channels/${encodeURIComponent(id)}/branches`, body); }
+  async updateDeliveryBranch(id: string, body: unknown) { return this.put(`${this.baseUrl}/api/delivery/config/branches/${encodeURIComponent(id)}`, body); }
+  async replaceDeliveryTiers(id: string, body: unknown) { return this.put(`${this.baseUrl}/api/delivery/config/branches/${encodeURIComponent(id)}/tiers`, body); }
+
   async createOrder(body: any, headers?: Record<string, string>) {
     return this.post(`${this.baseUrl}/api/orders`, body, headers);
   }

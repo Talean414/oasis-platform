@@ -50,10 +50,15 @@ export function buildKcbStkPushPayload(input: {
   /** Capability token for the unsigned STK callback route (KCB_STK_CALLBACK_TOKEN). */
   callbackToken?: string;
 }): KcbStkPushRequest {
-  const reference = input.accountReference; // OAS-XXXXXXXX (12 chars)
-  const invoiceNumber = input.sharedShortCode
-    ? `${input.accountNumber}-${reference}`.slice(0, 20)
-    : reference.slice(0, 20);
+  const reference = input.accountReference;
+  if (!Number.isFinite(input.amountKes) || input.amountKes <= 0 || !Number.isSafeInteger(Math.ceil(input.amountKes))) throw new Error('Invalid M-Pesa amount');
+  if (!/^[A-Za-z0-9-]+$/.test(reference)) throw new Error('Invalid M-Pesa order reference');
+  if (!/^\d+$/.test(input.paybillShortcode)) throw new Error('Invalid M-Pesa shortcode');
+  if (input.sharedShortCode && !/^\d+$/.test(input.accountNumber)) throw new Error('Invalid KCB account number');
+  const invoiceNumber = input.sharedShortCode ? `${input.accountNumber}-${reference}` : reference;
+  // Never truncate a routing/account reference: it could route funds wrongly or
+  // collapse distinct orders. Configuration needs correction before any send.
+  if (invoiceNumber.length > 20) throw new Error('KCB invoice number exceeds 20 characters');
   const base = input.appBaseUrl.replace(/\/+$/, '');
   const callbackUrl = input.callbackToken
     ? `${base}/api/payments/mpesa/callback?token=${encodeURIComponent(input.callbackToken)}`

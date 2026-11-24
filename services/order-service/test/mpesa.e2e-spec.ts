@@ -16,7 +16,11 @@ import { DEFAULT_VAT_RATE_PERCENT, vatFromInclusiveCents } from '../src/common/v
 import { toCents } from '../src/common/order-totals';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { OrdersService } from '../src/modules/orders/services/orders.service';
+import { DiscountsService } from '../src/modules/orders/discounts.service';
+import { ApprovalsService } from '../src/modules/approvals/services/approvals.service';
 import { MpesaPaymentsService } from '../src/modules/payments/services/mpesa-payments.service';
+import { IpnInboxService } from '../src/modules/payments/services/ipn-inbox.service';
+import { StkObservationsService } from '../src/modules/payments/services/stk-observations.service';
 
 jest.setTimeout(120_000);
 
@@ -81,7 +85,7 @@ describe('M-Pesa STK push (real Postgres)', () => {
       getIpnPublicKey: jest.fn().mockReturnValue(undefined),
       getStkCallbackToken: jest.fn().mockReturnValue(undefined),
     };
-    mpesa = new MpesaPaymentsService(logger as any, prisma, mpesaClient as any, orders);
+    mpesa = new MpesaPaymentsService(logger as any, prisma, mpesaClient as any, orders, new IpnInboxService(prisma));
   });
 
   afterAll(async () => {
@@ -89,6 +93,10 @@ describe('M-Pesa STK push (real Postgres)', () => {
   });
 
   beforeEach(async () => {
+    // Later checkout migrations reference the inbox. The guarded test database
+    // is isolated; clear its dependent test rows as well.
+    await prisma.$executeRaw`TRUNCATE "mpesa_ipn_inbox" CASCADE`;
+    await prisma.$executeRaw`TRUNCATE "mpesa_stk_observations"`;
     await prisma.$executeRawUnsafe(
       'TRUNCATE "order_payments", "order_approvals", "order_items", "orders" RESTART IDENTITY CASCADE',
     );
@@ -132,6 +140,19 @@ describe('M-Pesa STK push (real Postgres)', () => {
     } as any);
 
   describe('initiateStkPush', () => {
+    it('blocks unfinished web orders from both till payment paths', async () => {
+      const order = await createOrder('1500.00');
+      await prisma.order.update({ where: { id: order.id }, data: { employeeId: 'web-checkout' } });
+      await expect(initiate(order.id)).rejects.toBeInstanceOf(ConflictException);
+      await expect(orders.recordTender(order.id, { method: 'CASH', tenderedCents: 100, recordedBy: 'emp-1', requestingUserRole: 'EMPLOYEE', requestingUserBranchId: 'boutique' })).rejects.toBeInstanceOf(ConflictException);
+      expect(mpesaClient.stkPush).not.toHaveBeenCalled();
+      expect(await prisma.orderPayment.count({ where: { orderId: order.id } })).toBe(0);
+      const discounts = new DiscountsService(logger as any, prisma);
+      await expect(discounts.requestDiscount(order.id, { scope: 'ORDER', kind: 'PERCENT', value: '10', reason: 'test discount', requestedBy: 'emp-1', requestingUserRole: 'EMPLOYEE', requestingUserBranchId: 'boutique' })).rejects.toBeInstanceOf(ConflictException);
+      expect(await prisma.orderDiscount.count({ where: { orderId: order.id } })).toBe(0);
+      await prisma.order.update({ where: { id: order.id }, data: { status: 'COMPLETED' } });
+      await expect(orders.getReceipt(order.id, { requestingUserRole: 'BRANCH_ADMIN', requestingUserBranchId: 'boutique' })).rejects.toBeInstanceOf(ConflictException);
+    });
     it('sends a prompt for the balance and records the checkout id', async () => {
       const order = await createOrder('1500.00');
       const res = await initiate(order.id);
@@ -155,6 +176,45 @@ describe('M-Pesa STK push (real Postgres)', () => {
       await initiate(order.id);
       await expect(initiate(order.id)).rejects.toBeInstanceOf(ConflictException);
       expect(mpesaClient.stkPush).toHaveBeenCalledTimes(1);
+    });
+
+    it('retains a token-gated callback that arrives before the provider response, without crediting', async () => {
+      const order = await createOrder('1500.00');
+      mpesaClient.callbackMode.mockReturnValue('strict'); mpesaClient.getStkCallbackToken.mockReturnValue('test-token');
+      mpesaClient.stkPush.mockImplementationOnce(async () => {
+        expect(await mpesa.handleStkCallback(CALLBACK_SUCCESS, 'wrong')).toMatchObject({ reason: 'bad_token' });
+        expect((await prisma.$queryRaw<any[]>`SELECT * FROM "mpesa_stk_observations"`)).toHaveLength(0);
+        expect(await mpesa.handleStkCallback(CALLBACK_SUCCESS, 'test-token')).toMatchObject({ reason: 'unknown_checkout' });
+        await mpesa.handleStkCallback(CALLBACK_SUCCESS, 'test-token');
+        return { checkoutRequestId: 'ws_CO_TEST_1', merchantRequestId: 'merchant-1', invoiceNumber: 'test', customerMessage: 'accepted' };
+      });
+      await initiate(order.id);
+      const observations = await new StkObservationsService(prisma).listForBoutiqueOrder(order.id);
+      expect(observations).toMatchObject({ verified: false, hasMore: false, items: [{ checkoutRequestId: 'ws_CO_TEST_1', receiptNumber: 'ABC123XYZ', amountCents: '150000', resultCode: 0 }] });
+      expect(await prisma.orderPayment.count({ where: { orderId: order.id } })).toBe(0);
+      await prisma.order.update({ where: { id: order.id }, data: { branchId: 'other' } });
+      await expect(new StkObservationsService(prisma).listForBoutiqueOrder(order.id)).rejects.toThrow('Order not found');
+    });
+    it('serializes concurrent sends before the provider is called', async () => {
+      const order = await createOrder('1500.00');
+      const results = await Promise.allSettled([initiate(order.id), initiate(order.id)]);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      expect(mpesaClient.stkPush).toHaveBeenCalledTimes(1);
+      expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).mpesaStkStatus).toBe('PENDING');
+    });
+
+    it('blocks resends, cash, discount and cancellation when a send outcome is unknown', async () => {
+      const order = await createOrder('1500.00');
+      mpesaClient.stkPush.mockRejectedValueOnce(new Error('connection lost after possible acceptance'));
+      await expect(initiate(order.id)).rejects.toThrow('outcome is uncertain');
+      expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).mpesaStkStatus).toBe('UNKNOWN');
+      await expect(initiate(order.id)).rejects.toBeInstanceOf(ConflictException);
+      await expect(orders.recordTender(order.id, { method: 'CASH', tenderedCents: 150000, recordedBy: 'emp-1', requestingUserRole: 'EMPLOYEE', requestingUserBranchId: 'boutique' })).rejects.toBeInstanceOf(ConflictException);
+      await expect(new DiscountsService(logger as any, prisma).requestDiscount(order.id, { scope: 'ORDER', kind: 'PERCENT', value: '10', reason: 'test discount', requestedBy: 'emp-1', requestingUserRole: 'EMPLOYEE', requestingUserBranchId: 'boutique' })).rejects.toBeInstanceOf(ConflictException);
+      const approvals = new ApprovalsService(logger as any, prisma, {} as any, {} as any);
+      await expect(approvals.updateOrderStatus(order.id, { status: OrderStatus.CANCELLED, reason: 'test', requestingUserRole: 'BRANCH_ADMIN', requestingUserBranchId: 'boutique', approvedBy: 'admin' } as any)).rejects.toBeInstanceOf(ConflictException);
+      expect(mpesaClient.stkPush).toHaveBeenCalledTimes(1);
+      expect(await prisma.orderPayment.count({ where: { orderId: order.id } })).toBe(0);
     });
 
     it('refuses when the server is not configured — no request leaves', async () => {
@@ -217,7 +277,7 @@ describe('M-Pesa STK push (real Postgres)', () => {
       return order;
     }
 
-    it('records the payment and completes the sale on a verified success', async () => {
+    it('records an unsigned success in tolerant mode (not independent verification)', async () => {
       const order = await pendingOrder('1500.00');
       const res = await mpesa.handleStkCallback(CALLBACK_SUCCESS);
       expect(res).toEqual({ acknowledged: true, recorded: true });
@@ -269,7 +329,7 @@ describe('M-Pesa STK push (real Postgres)', () => {
       expect(Number(payment.changeGiven.toString())).toBe(0);
     });
 
-    it('marks the prompt CANCELLED on a 1032 and records no payment', async () => {
+    it('keeps an unsigned cancellation unresolved and records no payment', async () => {
       const order = await pendingOrder('1500.00');
       const body = JSON.parse(JSON.stringify(CALLBACK_SUCCESS));
       body.Body.stkCallback.ResultCode = 1032;
@@ -277,9 +337,9 @@ describe('M-Pesa STK push (real Postgres)', () => {
       delete body.Body.stkCallback.CallbackMetadata;
       const res = await mpesa.handleStkCallback(body);
       expect(res.recorded).toBe(false);
-      expect(res.reason).toBe('cancelled');
+      expect(res.reason).toBe('verification_required');
       const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
-      expect(after.mpesaStkStatus).toBe('CANCELLED');
+      expect(after.mpesaStkStatus).toBe('PENDING');
       expect(after.mpesaStkResultCode).toBe(1032);
       expect(await prisma.orderPayment.count({ where: { orderId: order.id } })).toBe(0);
     });
@@ -305,7 +365,7 @@ describe('M-Pesa STK push (real Postgres)', () => {
       expect(await prisma.orderPayment.count({ where: { orderId: order.id, method: 'MPESA' } })).toBe(0);
     });
 
-    it('tolerant mode records a 1037 failure as FAILED with no payment', async () => {
+    it('keeps an unsigned timeout unresolved even in tolerant mode', async () => {
       const order = await pendingOrder('1500.00');
       const body = JSON.parse(JSON.stringify(CALLBACK_SUCCESS));
       body.Body.stkCallback.ResultCode = 1037;
@@ -313,9 +373,9 @@ describe('M-Pesa STK push (real Postgres)', () => {
       delete body.Body.stkCallback.CallbackMetadata;
       const res = await mpesa.handleStkCallback(body);
       expect(res.recorded).toBe(false);
-      expect(res.reason).toBe('not_completed');
+      expect(res.reason).toBe('verification_required');
       const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
-      expect(after.mpesaStkStatus).toBe('FAILED');
+      expect(after.mpesaStkStatus).toBe('PENDING');
       expect(await prisma.orderPayment.count({ where: { orderId: order.id } })).toBe(0);
     });
 
@@ -331,6 +391,8 @@ describe('M-Pesa STK push (real Postgres)', () => {
       const res = await mpesa.handleIpn({ rawBody: Buffer.from(JSON.stringify(body)), body });
       expect(res).toEqual({ transactionID: 'ABC123XYZ', statusCode: 0, statusMessage: 'Notification received' });
       expect(await prisma.orderPayment.count()).toBe(0);
+      const rows = await prisma.$queryRaw<{ count: bigint }[]>`SELECT count(*) AS count FROM "mpesa_ipn_inbox"`;
+      expect(Number(rows[0].count)).toBe(0);
     });
 
     it('refuses an IPN whose signature does not verify (when a key is configured)', async () => {
@@ -365,6 +427,18 @@ describe('M-Pesa STK push (real Postgres)', () => {
       const res = await mpesa.handleIpn({ rawBody, signature, body });
       expect(res.statusCode).toBe(0);
       expect(await prisma.orderPayment.count()).toBe(0);
+      const inbox = await prisma.$queryRaw<{ count: bigint }[]>`SELECT count(*) AS count FROM "mpesa_ipn_inbox"`;
+      expect(Number(inbox[0].count)).toBe(1);
+      // A replay is harmless, while the same reference with a different amount
+      // is rejected instead of overwriting a previously recorded transaction.
+      expect((await mpesa.handleIpn({ rawBody, signature, body })).statusCode).toBe(0);
+      const altered = { ...body, transactionAmount: '1600.00' };
+      const alteredRaw = Buffer.from(JSON.stringify(altered));
+      const alteredSignature = sign('RSA-SHA256', alteredRaw, privateKey).toString('base64');
+      expect((await mpesa.handleIpn({ rawBody: alteredRaw, signature: alteredSignature, body: altered })).statusCode).toBe(1);
+      const rows = await prisma.$queryRaw<{ amountCents: bigint }[]>`SELECT "amountCents" FROM "mpesa_ipn_inbox"`;
+      expect(rows).toHaveLength(1);
+      expect(Number(rows[0].amountCents)).toBe(150000);
     });
 
     it('refuses the unsigned validation kind outright', async () => {

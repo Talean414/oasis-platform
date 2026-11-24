@@ -38,6 +38,10 @@ export interface Order {
   balanceDue?: string;
   // VAT contained in the VAT-inclusive total. Decimal string.
   vatAmount?: string;
+  // Set on zero-value replacement orders created by the exchange flow
+  // (Step 8, D11). Print is suppressed for those — no receipt for a
+  // zero-value exchange.
+  exchangeOfOrderId?: string | null;
 }
 
 export interface KioskEmployee {

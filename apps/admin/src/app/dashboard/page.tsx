@@ -13,6 +13,7 @@ import { LowStockBanner } from '../../components/LowStockBanner';
 import { OrderQueue } from '../../components/OrderQueue';
 import { ReportsPanel } from '../../components/ReportsPanel';
 import { SystemPanel } from '../../components/SystemPanel';
+import { DeliveryPanel } from '../../components/DeliveryPanel';
 import { Icon } from '../../components/ui/Icon';
 import { useAdminSocket } from '../../hooks/useAdminSocket';
 import {
@@ -42,8 +43,8 @@ function Sparkline({ data }: { data: number[] }) {
   );
 }
 
-type Tab = 'home' | 'orders' | 'inventory' | 'kiosk' | 'employees' | 'reports' | 'audit' | 'system';
-const ALL_TABS: Tab[] = ['home', 'orders', 'inventory', 'kiosk', 'employees', 'reports', 'audit', 'system'];
+type Tab = 'home' | 'orders' | 'inventory' | 'kiosk' | 'employees' | 'reports' | 'audit' | 'system' | 'delivery';
+const ALL_TABS: Tab[] = ['home', 'orders', 'inventory', 'kiosk', 'employees', 'reports', 'audit', 'system', 'delivery'];
 type StatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'ON_HOLD';
 
 export default function DashboardPage() {
@@ -224,6 +225,9 @@ export default function DashboardPage() {
     // GET /employees and /health/services are only gateway-routed for
     // SUPER_ADMIN/BRANCH_ADMIN — hide those tabs for MANAGER so the UI
     // never shows a screen that 403s.
+    ...(isAdmin && (role === 'SUPER_ADMIN' || branchId === 'boutique')
+      ? [{ key: 'delivery', label: 'Delivery settings', icon: 'orders', section: 'Operations' }]
+      : []),
     ...(isAdmin
       ? [
           { key: 'audit', label: 'Audit', icon: 'clock', section: 'Administration' },
@@ -363,6 +367,7 @@ export default function DashboardPage() {
         {tab === 'audit' && <AuditPanel />}
         {tab === 'reports' && <ReportsPanel />}
         {tab === 'system' && <SystemPanel />}
+        {tab === 'delivery' && isAdmin && (role === 'SUPER_ADMIN' || branchId === 'boutique') && <DeliveryPanel />}
     </AdminShell>
   );
 }
