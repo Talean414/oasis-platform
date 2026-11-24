@@ -77,11 +77,14 @@ fi
 [ -n "$HASH" ] || { echo "❌ Could not hash the password"; echo "   Output: ${HASH:-<empty>}"; exit 1; }
 
 # ── 1. Auth user ─────────────────────────────────────────────────────────────
+# "updatedAt" is written explicitly: Prisma's @updatedAt is applied by the
+# client, not by the database, so the column has no default and a raw INSERT
+# that omits it fails the NOT NULL constraint. Same for employees below.
 echo "👤 Creating auth user $EMAIL..."
 USER_ID=$(psql_db oasis_auth \
   -v email="$EMAIL" -v phone="$PHONE" -v hash="$HASH" <<'SQL'
-INSERT INTO users (email, "phoneNumber", "passwordHash", status)
-VALUES (:'email', NULLIF(:'phone', ''), :'hash', 'ACTIVE')
+INSERT INTO users (email, "phoneNumber", "passwordHash", status, "updatedAt")
+VALUES (:'email', NULLIF(:'phone', ''), :'hash', 'ACTIVE', now())
 RETURNING id;
 SQL
 )
@@ -94,8 +97,9 @@ psql_db oasis_employee \
   -v uid="$USER_ID" -v first="$FIRST" -v last="$LAST" -v phone="$PHONE" \
   -v branch="$BRANCH" <<'SQL'
 WITH new_employee AS (
-  INSERT INTO employees ("authUserId", "firstName", "lastName", "phoneNumber", status)
-  VALUES (:'uid', :'first', :'last', NULLIF(:'phone', ''), 'ACTIVE')
+  INSERT INTO employees
+    ("authUserId", "firstName", "lastName", "phoneNumber", status, "updatedAt")
+  VALUES (:'uid', :'first', :'last', NULLIF(:'phone', ''), 'ACTIVE', now())
   RETURNING id
 )
 INSERT INTO branch_assignments
