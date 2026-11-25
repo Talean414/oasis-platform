@@ -2,6 +2,7 @@ import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BaseProxyService } from '../common/base-proxy.service';
+import FormData from 'form-data';
 
 @Injectable()
 export class InventoryProxyService extends BaseProxyService {
@@ -43,6 +44,17 @@ export class InventoryProxyService extends BaseProxyService {
 
   async updateProduct(id: string, data: any) {
     return this.patch(`${this.baseUrl}/api/products/${id}`, data);
+  }
+
+  async uploadProductImage(id: string, file: Express.Multer.File, replaceImageId?: string) {
+    const form = new FormData();
+    form.append('file', file.buffer, { filename: 'product-image', contentType: file.mimetype || 'application/octet-stream' });
+    const query = replaceImageId ? `?replaceImageId=${encodeURIComponent(replaceImageId)}` : '';
+    return this.postMultipart(`${this.baseUrl}/api/products/${encodeURIComponent(id)}/images${query}`, form, form.getHeaders());
+  }
+
+  async deleteProductImage(id: string, imageId: string) {
+    return this.delete(`${this.baseUrl}/api/products/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}`);
   }
 
   async updateVariantPrice(variantId: string, data: any) {

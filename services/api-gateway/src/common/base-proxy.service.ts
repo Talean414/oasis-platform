@@ -42,6 +42,15 @@ export class BaseProxyService {
     return response.data;
   }
 
+  protected async postMultipart(url: string, body: any, headers: Record<string, string>) {
+    const response = await firstValueFrom(
+      this.httpService
+        .post(url, body, { headers, timeout: 45_000, maxBodyLength: 11 * 1024 * 1024 })
+        .pipe(catchError((error) => this.handleAxiosError(error))),
+    );
+    return response.data;
+  }
+
   protected async post(
     url: string,
     body: any,

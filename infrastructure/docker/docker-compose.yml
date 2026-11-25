@@ -142,11 +142,19 @@ services:
       REALTIME_INTERNAL_API_KEY: ${REALTIME_INTERNAL_API_KEY}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       FEATURE_OVERRIDES_FILE: /app/feature-data/overrides.json
+      MEDIA_DRIVER: ${MEDIA_DRIVER:-local}
+      MEDIA_LOCAL_ROOT: /var/lib/oasis/media
+      MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:-https://media.shopoasis.ke}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
     # Base flags remain read-only. Gateway is the only writer of runtime
     # overrides; inventory reads that shared, persistent file read-only.
     volumes:
       - ../../config:/app/config:ro
       - ../../feature-data:/app/feature-data:ro
+      - ${MEDIA_HOST_ROOT:-/var/lib/oasis/media}:/var/lib/oasis/media:rw
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3003/api/health || exit 1"]
       interval: 15s
@@ -340,6 +348,7 @@ services:
       - ${CADDYFILE:-./Caddyfile}:/etc/caddy/Caddyfile:ro
       # Only used by Caddyfile.cloudflare; harmless and empty otherwise.
       - ./certs:/etc/caddy/certs:ro
+      - ${MEDIA_HOST_ROOT:-/var/lib/oasis/media}:/srv/oasis-media:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:

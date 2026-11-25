@@ -17,7 +17,11 @@ import {
   Query,
   Req,
   UseGuards,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import 'multer';
 import { FeatureGuard } from '../../features/feature.guard';
 import { RequireFeature } from '../../features/feature.decorator';
 import { AuthProxyService } from '../../proxies/auth-proxy.service';
@@ -897,6 +901,20 @@ export class GatewayController {
   @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
   async updateProduct(@Param('id') id: string, @Body() body: any) {
     return this.inventoryProxy.updateProduct(id, body);
+  }
+
+  @Post('products/:id/images')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
+  async uploadProductImage(@Param('id') id: string, @UploadedFile() file: Express.Multer.File, @Query('replaceImageId') replaceImageId?: string) {
+    if (!file) throw new BadRequestException('Image file is required');
+    return this.inventoryProxy.uploadProductImage(id, file, replaceImageId);
+  }
+
+  @Delete('products/:id/images/:imageId')
+  @Roles('SUPER_ADMIN', 'BRANCH_ADMIN')
+  async deleteProductImage(@Param('id') id: string, @Param('imageId') imageId: string) {
+    return this.inventoryProxy.deleteProductImage(id, imageId);
   }
 
   @Patch('products/variants/:variantId/price')

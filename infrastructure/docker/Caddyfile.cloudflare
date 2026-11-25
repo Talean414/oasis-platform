@@ -53,3 +53,19 @@ ws.shopoasis.ke {
 		format console
 	}
 }
+
+media.shopoasis.ke {
+	tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key
+	root * /srv/oasis-media
+
+	# No browse directive: directory listings stay disabled.
+	@images path_regexp images \.(?i:avif|gif|jpe?g|png|webp)$
+	header @images Cache-Control "public, max-age=31536000, immutable"
+	header -Set-Cookie
+	file_server
+
+	log {
+		output stdout
+		format console
+	}
+}

@@ -29,6 +29,8 @@ import {
   transferPackagedUnits,
   transferToBranch,
   updateProduct,
+  uploadProductImage,
+  deleteProductImage,
   updateSizeGroup,
   updateSizeGroupPrice,
   type GlobalInventoryItem,
@@ -77,6 +79,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     artNumber: '', design: '', colours: '', images: '',
   });
   const [editingProduct, setEditingProduct] = useState<ProductWithPrice | null>(null);
+  const [uploadingProductImage, setUploadingProductImage] = useState(false);
   // Price editing — per size group
   const [editingPriceFor, setEditingPriceFor] = useState<string | null>(null); // sizeGroup.id
   const [editingWholesaleVal, setEditingWholesaleVal] = useState('');
@@ -319,6 +322,45 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
       flash('Failed to update product', true);
     } finally {
       setActionLoading(false);
+    }
+  }
+
+  async function handleUploadProductImage(productId: string, file?: File, replaceImageId?: string) {
+    if (!file) return;
+    setUploadingProductImage(true);
+    try {
+      const uploaded = await uploadProductImage(productId, file, replaceImageId);
+      setEditingProduct((current) => {
+        if (current?.id !== productId) return current;
+        const currentImages = (current.images || '').split(',').map((url) => url.trim()).filter(Boolean);
+        const marker = replaceImageId ? `/${productId}/${replaceImageId}/` : null;
+        const nextImages = marker && currentImages.some((url) => url.includes(marker))
+          ? currentImages.map((url) => url.includes(marker) ? uploaded.medium : url)
+          : [...currentImages, uploaded.medium];
+        return { ...current, images: nextImages.join(',') };
+      });
+      flash('Image uploaded and optimized');
+      loadProducts();
+    } catch (e: any) {
+      flash(e?.response?.data?.message ?? 'Image upload failed', true);
+    } finally {
+      setUploadingProductImage(false);
+    }
+  }
+
+  async function handleDeleteProductImage(productId: string, imageId: string, imageUrl: string) {
+    setUploadingProductImage(true);
+    try {
+      await deleteProductImage(productId, imageId);
+      setEditingProduct((current) => current?.id === productId
+        ? { ...current, images: (current.images || '').split(',').map((url) => url.trim()).filter((url) => url && url !== imageUrl).join(',') || null }
+        : current);
+      flash('Image removed');
+      loadProducts();
+    } catch (e: any) {
+      flash(e?.response?.data?.message ?? 'Could not remove image', true);
+    } finally {
+      setUploadingProductImage(false);
     }
   }
 
@@ -1584,6 +1626,22 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                   value={editingProduct.images ?? ''}
                                   onChange={(e) => setEditingProduct((p) => p ? { ...p, images: e.target.value } : p)}
                                 />
+                                <label className={styles.inlineInput} style={{ cursor: uploadingProductImage ? 'wait' : 'pointer' }}>
+                                  {uploadingProductImage ? 'Processing image…' : 'Upload image (JPEG, PNG, WebP or AVIF; max 10 MB)'}
+                                  <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploadingProductImage} style={{ display: 'block', marginTop: 6 }} onChange={(e) => { const file = e.currentTarget.files?.[0]; void handleUploadProductImage(editingProduct.id, file); e.currentTarget.value = ''; }} />
+                                </label>
+                                {(editingProduct.images || '').split(',').map((url) => url.trim()).filter(Boolean).map((url) => {
+                                  const imageId = url.match(/\/products\/[0-9a-f-]{36}\/([0-9a-f-]{36})\/(?:medium|thumb|full)-[a-f0-9]{8}\.webp/i)?.[1];
+                                  return <div key={url} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: 6, border: '1px solid #ddd', borderRadius: 8 }}>
+                                    <img src={url} alt="Product image preview" width={64} height={64} style={{ objectFit: 'cover', borderRadius: 5 }} />
+                                    {imageId && <>
+                                      <label style={{ fontSize: 12, cursor: uploadingProductImage ? 'wait' : 'pointer' }}>Replace
+                                        <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploadingProductImage} style={{ display: 'block', width: 150 }} onChange={(e) => { const file = e.currentTarget.files?.[0]; void handleUploadProductImage(editingProduct.id, file, imageId); e.currentTarget.value = ''; }} />
+                                      </label>
+                                      <button type="button" className={styles.inlineConfirmBtn} disabled={uploadingProductImage} onClick={() => void handleDeleteProductImage(editingProduct.id, imageId, url)}>Remove</button>
+                                    </>}
+                                  </div>;
+                                })}
                                 <textarea
                                   className={styles.inlineInput}
                                   placeholder="Description"

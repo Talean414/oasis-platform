@@ -6,11 +6,14 @@ import { DeliveryPackingController } from './controllers/delivery-packing.contro
 import { DeliveryPackingService } from './services/delivery-packing.service';
 import { StorefrontPricingService } from './services/storefront-pricing.service';
 import { StorefrontPricingController } from './controllers/storefront-pricing.controller';
+import { ProductMediaController } from './controllers/product-media.controller';
+import { ProductMediaService } from './services/product-media.service';
+import { MediaStorageProvider } from './services/media-storage.provider';
 
 @Module({
   imports: [GlobalInventoryModule],
-  controllers: [ProductsController, DeliveryPackingController, StorefrontPricingController],
-  providers: [ProductsService, DeliveryPackingService, StorefrontPricingService],
+  controllers: [ProductsController, ProductMediaController, DeliveryPackingController, StorefrontPricingController],
+  providers: [ProductsService, ProductMediaService, MediaStorageProvider, DeliveryPackingService, StorefrontPricingService],
   exports: [ProductsService],
 })
 export class ProductsModule {}

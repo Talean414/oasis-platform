@@ -481,6 +481,22 @@ export async function updateProduct(
   return data as Product;
 }
 
+export async function uploadProductImage(productId: string, file: File, replaceImageId?: string) {
+  const form = new FormData();
+  form.append('file', file);
+  const { data } = await api.post(`/products/${productId}/images`, form, {
+    params: replaceImageId ? { replaceImageId } : undefined,
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 45_000,
+  });
+  return data as { id: string; thumb: string; medium: string; full: string; width?: number; height?: number };
+}
+
+export async function deleteProductImage(productId: string, imageId: string) {
+  const { data } = await api.delete(`/products/${productId}/images/${imageId}`);
+  return data as { deleted: boolean; imageId: string };
+}
+
 export async function updateVariantPrice(
   variantId: string,
   prices: { wholesalePrice?: number; retailPrice?: number },
