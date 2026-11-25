@@ -4,11 +4,11 @@ Goal: one real low-value STK sale at boutique, end to end, on the **sandbox**
 (`https://uat.buni.kcbgroup.com`) — before any production traffic. Everything
 here happens on the box, not in dev branches. Secrets never enter this repo.
 
-> **Do not launch or run a real payment yet.** The till sender now claims an attempt before sending and blocks further action on uncertain outcomes, but early token-gated callbacks are retained for later review but are not verified, there is no admin resolution workflow, and cross-channel attribution is not wired. Unsigned STK callbacks are not proof of payment. The boutique flag in the current branch is set for a future deploy; do not deploy it as a payment launch. An STK timeout or restart is an unknown outcome, never permission to retry automatically.
+> **Do not launch or run a real payment yet.** The till sender now claims an attempt before sending and blocks further action on uncertain outcomes, but early token-gated callbacks are retained for later review but are not verified, there is no admin resolution workflow, and cross-channel attribution is not wired. Unsigned STK callbacks are not proof of payment. The checked-in boutique flag is OFF, and the gateway/inventory resolvers hard-lock payment enablement; this runbook does not authorize removing those locks or enabling payments. An STK timeout or restart is an unknown outcome, never permission to retry automatically.
 
 ## 0. What the code already guarantees
 
-- `payments.mpesa_stk` is OFF by default, with a boutique-only override set for the next deploy. The public callback and IPN endpoints are separate from the flag-protected STK initiation route.
+- `payments.mpesa_stk` is OFF in the checked-in config and hard-locked OFF at runtime. The public callback and IPN endpoints are separate from the flag-protected STK initiation route.
 - STK route: JWT + `RequireFeature('payments.mpesa_stk')` + branch scope.
 - IPN route: RSA-SHA256 verified when `KCB_IPN_PUBLIC_KEY` is set. Verified account IPNs enter the intake ledger; other IPNs remain log-only. Nothing is auto-credited or claimable yet. STK callback route: unsigned by design, gated
   by `KCB_STK_CALLBACK_TOKEN` (`?token=`) when set, plus tolerant/strict
@@ -49,9 +49,7 @@ a formality; it exists to catch typos in names).
 - Verify after deploy: `docker compose logs -f oasis-order` shows order-service healthy;
   `docker compose exec postgres psql -U "$POSTGRES_USER" -d oasis_order -c "\d orders"` shows
   the six `mpesa*` columns.
-- Enable the flag for boutique ONLY in `config/features.json`:
-  `"payments.mpesa_stk": { "default": false, "branches": { "boutique": true } }`
-  (takes effect within ~30s of the file being re-read — no rebuild).
+- The payment flag cannot be enabled through the manager UI or a runtime override. Production payment enablement is out of scope until the production provider approval, verified callback handling, and reconciliation safeguards are complete; do not remove the server-side lock as part of a catalogue launch.
 
 ## 4. The pilot sale
 
@@ -80,10 +78,7 @@ a formality; it exists to catch typos in names).
 
 ## 7. Rollback
 
-- Set `"boutique": false` (or `default: false`) for `payments.mpesa_stk` —
-  the panel disappears within ~30s. No data cleanup needed: pending prompts
-  settle on their own and are refused for recording once the sale leaves
-  PENDING/ON_HOLD… (they do not rewrite history; reconcile by statement).
+- Payment enablement is hard-locked OFF in code and the checked-in Boutique override is false. Do not rely on a UI toggle, file edit, or stale runtime override to control payment activation. No data cleanup needed for the flag itself; pending prompts still require reconciliation against KCB statements.
 
 ## 8. Go live (not now — needs owner's go)
 

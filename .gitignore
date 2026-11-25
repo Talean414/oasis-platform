@@ -31,3 +31,7 @@ oasis_backup.sql
 # Build artifacts
 *.tsbuildinfo
 apps/employee/build-*.apk
+
+# Persistent runtime feature overrides are host data, not source config.
+feature-data/overrides.json
+feature-data/*.tmp

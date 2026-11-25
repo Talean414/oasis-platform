@@ -55,9 +55,9 @@
     "payments.mpesa_stk": {
       "default": false,
       "branches": {
-        "boutique": true
+        "boutique": false
       },
-      "description": "S10: M-Pesa via KCB Buni (STK push). Sandbox pilot 2026-11-22: boutique only, requires sandbox KCB_* in the box .env (see docs/MPESA-sandbox-pilot.md). Other branches OFF."
+      "description": "S10: M-Pesa via KCB Buni (STK push). OFF for the boutique-only catalogue launch; do not enable until production approval, callback security, and reconciliation safeguards are complete."
     },
     "payments.mpesa_c2b": {
       "default": false,

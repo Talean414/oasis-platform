@@ -141,10 +141,12 @@ services:
       REALTIME_SERVICE_URL: http://realtime-service:3006
       REALTIME_INTERNAL_API_KEY: ${REALTIME_INTERNAL_API_KEY}
       LOG_LEVEL: ${LOG_LEVEL:-info}
-    # Feature flags: read-only, so edits to config/features.json reach the
-    # running inventory-service within ~30s without an image rebuild.
+      FEATURE_OVERRIDES_FILE: /app/feature-data/overrides.json
+    # Base flags remain read-only. Gateway is the only writer of runtime
+    # overrides; inventory reads that shared, persistent file read-only.
     volumes:
       - ../../config:/app/config:ro
+      - ../../feature-data:/app/feature-data:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3003/api/health || exit 1"]
       interval: 15s
@@ -293,6 +295,7 @@ services:
       NOTIFICATION_SERVICE_URL: http://notification-service:3007
       CORS_ORIGIN: ${CORS_ORIGIN}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      FEATURE_OVERRIDES_FILE: /app/feature-data/overrides.json
     # Host Docker socket — powers the admin System tab's service restart/stop
     # controls (SUPER_ADMIN-only endpoints in system-control.controller.ts).
     # NOTE: this grants the gateway container control over the host Docker
@@ -300,9 +303,10 @@ services:
     # endpoints then degrade to 503 and the UI hides the buttons).
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      # Feature flags: read-only, so edits to config/features.json reach the
-      # running gateway within ~30s without an image rebuild.
+      # Version-controlled defaults stay read-only; runtime overrides persist
+      # on the host and are writable only by the Super Admin gateway API.
       - ../../config:/app/config:ro
+      - ../../feature-data:/app/feature-data
     # The gateway process runs as a non-root user; joining the host docker
     # group is what actually grants it socket access. Override DOCKER_GID if
     # the host's docker group differs (getent group docker | cut -d: -f3).

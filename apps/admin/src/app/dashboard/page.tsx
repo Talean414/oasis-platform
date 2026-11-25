@@ -14,6 +14,7 @@ import { OrderQueue } from '../../components/OrderQueue';
 import { ReportsPanel } from '../../components/ReportsPanel';
 import { SystemPanel } from '../../components/SystemPanel';
 import { DeliveryPanel } from '../../components/DeliveryPanel';
+import { FeatureFlagsPanel } from '../../components/FeatureFlagsPanel';
 import { Icon } from '../../components/ui/Icon';
 import { useAdminSocket } from '../../hooks/useAdminSocket';
 import {
@@ -44,8 +45,8 @@ function Sparkline({ data }: { data: number[] }) {
   );
 }
 
-type Tab = 'home' | 'orders' | 'inventory' | 'kiosk' | 'employees' | 'reports' | 'audit' | 'system' | 'delivery';
-const ALL_TABS: Tab[] = ['home', 'orders', 'inventory', 'kiosk', 'employees', 'reports', 'audit', 'system', 'delivery'];
+type Tab = 'home' | 'orders' | 'inventory' | 'kiosk' | 'employees' | 'reports' | 'audit' | 'system' | 'delivery' | 'features';
+const ALL_TABS: Tab[] = ['home', 'orders', 'inventory', 'kiosk', 'employees', 'reports', 'audit', 'system', 'delivery', 'features'];
 type StatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'COMPLETED' | 'REJECTED' | 'ON_HOLD';
 
 export default function DashboardPage() {
@@ -280,6 +281,9 @@ export default function DashboardPage() {
           { key: 'audit', label: 'Audit', icon: 'clock', section: 'Administration' },
           { key: 'employees', label: 'Employees', icon: 'employees', section: 'Administration' },
           { key: 'system', label: 'System', icon: 'system', section: 'Administration' },
+          ...(role === 'SUPER_ADMIN'
+            ? [{ key: 'features', label: 'Feature flags', icon: 'system', section: 'Administration' }]
+            : []),
         ]
       : []),
   ];
@@ -415,6 +419,7 @@ export default function DashboardPage() {
         {tab === 'audit' && <AuditPanel />}
         {tab === 'reports' && <ReportsPanel />}
         {tab === 'system' && <SystemPanel />}
+        {tab === 'features' && role === 'SUPER_ADMIN' && <FeatureFlagsPanel />}
         {tab === 'delivery' && isAdmin && (role === 'SUPER_ADMIN' || branchId === 'boutique') && <DeliveryPanel />}
     </AdminShell>
   );
