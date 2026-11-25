@@ -6,8 +6,6 @@ export type FeatureBranch = (typeof FEATURE_BRANCHES)[number];
 
 /** Guardrails for capabilities that are not approved/ready to enable live. */
 export const FEATURE_FLAG_LOCKS: Record<string, string> = {
-  'storefront.enabled':
-    'Online storefront and checkout remain disabled for the boutique-only launch.',
   'payments.mpesa_stk':
     'Locked until KCB production approval and payment-reconciliation safeguards are complete.',
   'payments.mpesa_c2b':

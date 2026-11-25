@@ -2,7 +2,7 @@ import { applyFeatureOverrides } from './feature-overrides';
 import { parseFeatureFile, resolveFlag } from './feature-flags';
 
 describe('inventory runtime feature overrides', () => {
-  it('merges branch overrides but keeps storefront and payment locks fail-closed', () => {
+  it('merges branch overrides and keeps online payment locks fail-closed', () => {
     const base = parseFeatureFile({
       version: 1,
       flags: {
@@ -24,7 +24,7 @@ describe('inventory runtime feature overrides', () => {
     expect(resolveFlag(effective, 'inventory.cogs', 'boutique')).toBe(false);
     expect(resolveFlag(effective, 'inventory.cogs', 'kisii')).toBe(true);
     expect(resolveFlag(effective, 'storefront.enabled', 'boutique')).toBe(
-      false,
+      true,
     );
     expect(resolveFlag(effective, 'payments.mpesa_stk', 'boutique')).toBe(
       false,

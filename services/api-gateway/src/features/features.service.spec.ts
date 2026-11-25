@@ -96,7 +96,7 @@ describe('FeatureFlagsService runtime overrides', () => {
     expect(persisted.audit).toHaveLength(2);
   });
 
-  it('keeps storefront and online payment flags off despite stale enabled runtime overrides', () => {
+  it('allows Boutique catalogue activation but keeps online payments off despite stale overrides', () => {
     writeFileSync(
       process.env.FEATURE_OVERRIDES_FILE!,
       JSON.stringify({
@@ -109,18 +109,8 @@ describe('FeatureFlagsService runtime overrides', () => {
       }),
     );
     const service = new FeatureFlagsService();
-    expect(service.isEnabled('storefront.enabled', 'boutique')).toBe(false);
+    expect(service.isEnabled('storefront.enabled', 'boutique')).toBe(true);
     expect(service.isEnabled('payments.mpesa_stk', 'boutique')).toBe(false);
-    expect(() =>
-      service.updateBranchOverride(
-        'storefront.enabled',
-        'boutique',
-        true,
-        'user-123',
-        'admin@example.test',
-        null,
-      ),
-    ).toThrow(ForbiddenException);
     expect(() =>
       service.updateBranchOverride(
         'payments.mpesa_stk',

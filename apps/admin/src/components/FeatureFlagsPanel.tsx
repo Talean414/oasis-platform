@@ -126,9 +126,10 @@ export function FeatureFlagsPanel() {
       <div className={styles.guardrail}>
         <strong>Launch safety</strong>
         <span>
-          Checkout, the online storefront, and online payments are locked off
-          for the boutique-only launch. Other branches cannot be newly enabled
-          here.
+          Boutique catalogue visibility can be enabled here; it only exposes
+          product browsing and estimates. Online checkout/order submission is
+          not available, and online payment flags are locked off. Other
+          branches cannot be newly enabled here.
         </span>
       </div>
 

@@ -15,7 +15,6 @@ const overrideSchema = z
 // Keep the same fail-closed list as the gateway. Runtime data is shared, so
 // each service that resolves flags must independently enforce these locks.
 const LOCKED_FLAGS = new Set([
-  'storefront.enabled',
   'payments.mpesa_stk',
   'payments.mpesa_c2b',
   'pos.multi_tender',

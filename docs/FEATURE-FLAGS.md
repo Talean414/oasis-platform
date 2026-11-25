@@ -6,7 +6,8 @@ Only `SUPER_ADMIN` can read the manager snapshot or write overrides. A `null` ov
 
 ## Launch safety
 
-- `storefront.enabled` is locked OFF in the gateway and inventory resolver. This prevents online checkout/storefront activation while the launch is catalogue-only.
+- `storefront.enabled` is the Boutique catalogue flag and may be enabled for catalogue browsing and price/delivery estimates. It does not create orders: customer checkout/order submission is not available in the storefront.
+- Online payment flags remain locked OFF in both the gateway and inventory resolver, even if a stale runtime override or base config says `true`.
 - `payments.mpesa_stk`, `payments.mpesa_c2b`, `pos.multi_tender`, `pos.z_report`, and `etax.etims` are locked OFF even if a stale runtime override or base config says `true`.
 - New feature enablements through the management API are restricted to `boutique`; other branches may be explicitly turned off or returned to inheritance.
 - The admin asks for confirmation before every enable action. These UX safeguards do not replace the server-side locks.
