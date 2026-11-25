@@ -24,9 +24,16 @@ export interface AdminAuthState {
 
 function decodeJwt(token: string): Record<string, any> {
   try {
-    return JSON.parse(
-      atob(token.split('.')[1]),
-    );
+    // JWTs use base64url (- and _), while atob expects standard base64
+    // (+ and /) with padding. Without this conversion any payload containing
+    // those characters throws, leaving branchId/role null and hiding the
+    // admin's own tabs.
+    const base64 = token
+      .split('.')[1]
+      .replace(/-/g, '+')
+      .replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    return JSON.parse(atob(padded));
   } catch {
     return {};
   }

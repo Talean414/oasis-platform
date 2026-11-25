@@ -13,7 +13,7 @@
       "gridPos": { "h": 4, "w": 24, "x": 0, "y": 0 },
       "targets": [
         {
-          "expr": "up{job=~\"auth-service|api-gateway|employee-service|inventory-service|order-service|pricing-service|realtime-service|notification-service\"}",
+          "expr": "up{job=~\"auth-service|api-gateway|employee-service|inventory-service|order-service|realtime-service|notification-service\"}",
           "legendFormat": "{{job}}"
         }
       ],

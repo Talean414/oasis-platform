@@ -6,17 +6,21 @@ import { formatDistanceToNow } from 'date-fns';
 
 import { AdminShell, NavItem } from '../../components/AdminShell';
 import { EmployeesPanel } from '../../components/EmployeesPanel';
+import { AuditPanel } from '../../components/AuditPanel';
 import { InventoryPanel, InventoryPanelHandle } from '../../components/InventoryPanel';
 import { KioskPanel } from '../../components/KioskPanel';
 import { LowStockBanner } from '../../components/LowStockBanner';
 import { OrderQueue } from '../../components/OrderQueue';
 import { ReportsPanel } from '../../components/ReportsPanel';
 import { SystemPanel } from '../../components/SystemPanel';
+import { DeliveryPanel } from '../../components/DeliveryPanel';
+import { FeatureFlagsPanel } from '../../components/FeatureFlagsPanel';
 import { Icon } from '../../components/ui/Icon';
 import { useAdminSocket } from '../../hooks/useAdminSocket';
 import {
   adminLogout,
   fetchLowStockAlerts,
+  fetchOrder,
   fetchOrders,
   updateOrderStatus,
   updateShelfThreshold,
@@ -27,6 +31,7 @@ import { useAdminAuthStore } from '../../store/auth.store';
 import { toast } from '../../store/toast.store';
 import { Order } from '../../types';
 import styles from './dashboard.module.css';
+import { useFeaturesStore } from '../../store/features.store';
 
 // Tiny 7-point revenue sparkline for the home hero metric.
 function Sparkline({ data }: { data: number[] }) {
@@ -40,9 +45,9 @@ function Sparkline({ data }: { data: number[] }) {
   );
 }
 
-type Tab = 'home' | 'orders' | 'inventory' | 'kiosk' | 'employees' | 'reports' | 'system';
-const ALL_TABS: Tab[] = ['home', 'orders', 'inventory', 'kiosk', 'employees', 'reports', 'system'];
-type StatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'ON_HOLD';
+type Tab = 'home' | 'orders' | 'inventory' | 'kiosk' | 'employees' | 'reports' | 'audit' | 'system' | 'delivery' | 'features';
+const ALL_TABS: Tab[] = ['home', 'orders', 'inventory', 'kiosk', 'employees', 'reports', 'audit', 'system', 'delivery', 'features'];
+type StatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'COMPLETED' | 'REJECTED' | 'ON_HOLD';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -79,6 +84,7 @@ export default function DashboardPage() {
   }
 
   useEffect(() => { hydrate(); }, [hydrate]);
+  useEffect(() => { useFeaturesStore.getState().load(); }, []);
   useEffect(() => {
     if (!hydrated) return;
     if (!accessToken) router.push('/login');
@@ -89,22 +95,27 @@ export default function DashboardPage() {
     localStorage.setItem('admin_theme', theme);
   }, [theme]);
 
-  // Home hero metrics: approved revenue today + 7-day sparkline.
+  // Home hero metrics: paid revenue today + 7-day sparkline. A sale is
+  // APPROVED while stock is being moved and COMPLETED once it has moved, so
+  // both must be counted or today's revenue reads zero right after a sale.
   const loadSales = useCallback(async () => {
     if (!accessToken) return;
     try {
       const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
-      const result = await fetchOrders({
+      const base = {
         branchId: role === 'SUPER_ADMIN' ? undefined : branchId ?? undefined,
-        status: 'APPROVED',
         since,
         limit: 500,
-      });
+      };
+      const [approved, completed] = await Promise.all([
+        fetchOrders({ ...base, status: 'APPROVED' }),
+        fetchOrders({ ...base, status: 'COMPLETED' }),
+      ]);
       const days: number[] = Array(7).fill(0);
       const todayKey = new Date().toISOString().slice(0, 10);
       let today = 0;
       let week = 0;
-      for (const o of result.orders) {
+      for (const o of [...approved.orders, ...completed.orders]) {
         const total = Number(o.total ?? 0);
         week += total;
         const key = String(o.createdAt).slice(0, 10);
@@ -171,9 +182,38 @@ export default function DashboardPage() {
       setOrders((prev) => filter !== 'ALL' && filter !== 'PENDING' ? prev : [o, ...prev]);
       setPendingCount((n) => n + 1);
     },
-    onOrderUpdated: (order) => {
-      const o = { ...order, items: Array.isArray(order.items) ? order.items : [] };
-      setOrders((prev) => prev.map((x) => x.id === o.id ? o : x));
+    onOrderUpdated: async (patch) => {
+      // Status events carry a partial row keyed by orderId. Fetch the real
+      // order so the queue keeps its items and payment summary, and so an
+      // order moving into the active filter (PENDING -> COMPLETED while
+      // viewing COMPLETED) appears instead of being silently dropped.
+      const id = patch.id ?? patch.orderId;
+      if (!id) return;
+      try {
+        const fresh = await fetchOrder(id);
+        setOrders((prev) => {
+          if (filter !== 'ALL' && filter !== fresh.status) {
+            return prev.filter((x) => x.id !== id);
+          }
+          const exists = prev.some((x) => x.id === id);
+          return exists
+            ? prev.map((x) => (x.id === id ? fresh : x))
+            : [fresh, ...prev];
+        });
+        // The pending badge is a count, not a list; refresh it instead of
+        // guessing whether this event added or removed a pending order.
+        const pending = await fetchOrders({
+          branchId: branchId ?? undefined,
+          status: 'PENDING',
+          limit: 1,
+        });
+        setPendingCount(pending.total);
+        // A completed sale changes today's revenue; refresh the hero metric.
+        loadSales();
+      } catch {
+        // A missed live refresh is not a money problem; the next manual
+        // refresh or filter change reloads the queue.
+      }
     },
     onInventoryUpdated: () => { inventoryRef.current?.refreshGlobal(); loadAlerts(); },
   });
@@ -181,8 +221,20 @@ export default function DashboardPage() {
   async function handleAction(orderId: string, status: 'APPROVED' | 'REJECTED' | 'ON_HOLD', reason?: string) {
     try {
       const updated = await updateOrderStatus(orderId, { status, reason });
-      setOrders((prev) => prev.map((o) => o.id === orderId ? updated : o));
-      if (status !== 'ON_HOLD') setPendingCount((n) => Math.max(0, n - 1));
+      setOrders((prev) => {
+        // Remove the row when the action moves it out of the active filter
+        // (e.g. voiding a PENDING order while the PENDING filter is on).
+        if (filter !== 'ALL' && filter !== updated.status) {
+          return prev.filter((o) => o.id !== orderId);
+        }
+        return prev.map((o) => o.id === orderId ? updated : o);
+      });
+      const pending = await fetchOrders({
+        branchId: branchId ?? undefined,
+        status: 'PENDING',
+        limit: 1,
+      });
+      setPendingCount(pending.total);
     } catch (err: any) { toast.error(err?.response?.data?.message ?? 'Action failed.'); }
   }
 
@@ -221,10 +273,17 @@ export default function DashboardPage() {
     // GET /employees and /health/services are only gateway-routed for
     // SUPER_ADMIN/BRANCH_ADMIN — hide those tabs for MANAGER so the UI
     // never shows a screen that 403s.
+    ...(isAdmin && (role === 'SUPER_ADMIN' || branchId === 'boutique')
+      ? [{ key: 'delivery', label: 'Delivery settings', icon: 'orders', section: 'Operations' }]
+      : []),
     ...(isAdmin
       ? [
+          { key: 'audit', label: 'Audit', icon: 'clock', section: 'Administration' },
           { key: 'employees', label: 'Employees', icon: 'employees', section: 'Administration' },
           { key: 'system', label: 'System', icon: 'system', section: 'Administration' },
+          ...(role === 'SUPER_ADMIN'
+            ? [{ key: 'features', label: 'Feature flags', icon: 'system', section: 'Administration' }]
+            : []),
         ]
       : []),
   ];
@@ -331,6 +390,7 @@ export default function DashboardPage() {
                     <span className={`${styles.orderPill} ${
                       order.status === 'PENDING' ? styles.orderPillPending :
                       order.status === 'APPROVED' ? styles.orderPillApproved :
+                      order.status === 'COMPLETED' ? styles.orderPillCompleted :
                       styles.orderPillRejected
                     }`}>{order.status.toLowerCase()}</span>
                     <span className={styles.orderProduct}>{orderSummary(order)} · {order.orderType?.toLowerCase()}</span>
@@ -356,8 +416,11 @@ export default function DashboardPage() {
         {tab === 'inventory' && <InventoryPanel ref={inventoryRef} />}
         {tab === 'kiosk' && <KioskPanel onPushKioskMode={pushKioskMode} />}
         {tab === 'employees' && <EmployeesPanel />}
+        {tab === 'audit' && <AuditPanel />}
         {tab === 'reports' && <ReportsPanel />}
         {tab === 'system' && <SystemPanel />}
+        {tab === 'features' && role === 'SUPER_ADMIN' && <FeatureFlagsPanel />}
+        {tab === 'delivery' && isAdmin && (role === 'SUPER_ADMIN' || branchId === 'boutique') && <DeliveryPanel />}
     </AdminShell>
   );
 }

@@ -24,5 +24,20 @@ export default () => {
       inventory: env.INVENTORY_SERVICE_URL,
       realtime: env.REALTIME_SERVICE_URL,
     },
+    kcb: {
+      baseUrl: env.KCB_BASE_URL,
+      consumerKey: env.KCB_CONSUMER_KEY,
+      consumerSecret: env.KCB_CONSUMER_SECRET,
+      sharedShortCode: env.KCB_SHARED_SHORTCODE,
+      paybillShortcode: env.KCB_PAYBILL_SHORTCODE,
+      accountNumber: env.KCB_ACCOUNT_NUMBER,
+      orgPassKey: env.KCB_ORG_PASSKEY,
+      appBaseUrl: env.APP_BASE_URL,
+      callbackStrict: env.KCB_CALLBACK_STRICT,
+      routeCode: env.KCB_ROUTE_CODE,
+      operation: env.KCB_OPERATION,
+      stkCallbackToken: env.KCB_STK_CALLBACK_TOKEN,
+      ipnPublicKey: env.KCB_IPN_PUBLIC_KEY,
+    },
   };
 };

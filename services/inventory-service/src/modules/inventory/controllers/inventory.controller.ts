@@ -62,13 +62,19 @@ export class InventoryController {
   @Post('back-store/:branchId/crack-open')
   async crackOpen(
     @Param('branchId') branchId: string,
-    @Body() body: { stockId: string; unitsToCrack: number; performedBy?: string },
+    @Body() body: {
+      stockId: string;
+      unitsToCrack: number;
+      performedBy?: string;
+      sizeBreakdown?: { variantId: string; pairs: number }[];
+    },
   ) {
     return this.inventoryService.crackOpenUnits({
       branchId,
       stockId: body.stockId,
       unitsToCrack: body.unitsToCrack,
       performedBy: body.performedBy ?? 'admin',
+      sizeBreakdown: body.sizeBreakdown,
     });
   }
 }

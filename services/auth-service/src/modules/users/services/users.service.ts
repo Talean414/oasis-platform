@@ -62,4 +62,26 @@ export class UsersService {
       },
     });
   }
+
+  async findById(userId: string) {
+    return this.prisma.user.findUnique({ where: { id: userId } });
+  }
+
+  async setStatus(userId: string, status: 'ACTIVE' | 'SUSPENDED' | 'INVITED' | 'DISABLED') {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { status },
+    });
+  }
+
+  async setPassword(userId: string, passwordHash: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        passwordHash,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      },
+    });
+  }
 }

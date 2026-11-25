@@ -49,7 +49,9 @@ export class RealtimeClientService {
     branchId: string,
     status:
       | 'APPROVED'
+      | 'COMPLETED'
       | 'REJECTED'
+      | 'CANCELLED'
       | 'ON_HOLD',
     payload: any,
   ): Promise<void> {

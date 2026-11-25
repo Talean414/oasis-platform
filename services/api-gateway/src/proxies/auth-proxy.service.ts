@@ -16,6 +16,26 @@ export class AuthProxyService extends BaseProxyService {
     this.baseUrl = this.configService.getOrThrow<string>('services.auth');
   }
 
+  private get internalHeaders(): Record<string, string> {
+    return {
+      'x-internal-api-key': this.configService.getOrThrow<string>(
+        'internalApiKeys.auth',
+      ),
+    };
+  }
+
+  async internalSetUserStatus(userId: string, status: 'ACTIVE' | 'SUSPENDED' | 'INVITED' | 'DISABLED') {
+    return this.post(`${this.baseUrl}/api/internal/users/${userId}/status`, { status }, this.internalHeaders);
+  }
+
+  async internalRevokeSessions(userId: string) {
+    return this.post(`${this.baseUrl}/api/internal/users/${userId}/revoke-sessions`, {}, this.internalHeaders);
+  }
+
+  async internalResetPassword(userId: string, newPassword: string) {
+    return this.post(`${this.baseUrl}/api/internal/users/${userId}/password`, { newPassword }, this.internalHeaders);
+  }
+
   async register(dto: any) {
     return this.post(`${this.baseUrl}/api/auth/register`, dto);
   }

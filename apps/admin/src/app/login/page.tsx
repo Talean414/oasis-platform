@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { adminLogin } from '../../services/api';
+import { adminLogin, GATEWAY_URL } from '../../services/api';
 
 import styles from './login.module.css';
 
@@ -79,11 +79,7 @@ export default function LoginPage() {
           'ERR_NETWORK' ||
         err?.code ===
           'ECONNREFUSED'
-          ? `Cannot reach gateway at ${
-              process.env
-                .NEXT_PUBLIC_GATEWAY_URL ??
-              'unknown URL'
-            }`
+          ? `Cannot reach gateway at ${GATEWAY_URL}`
           : null;
 
       const statusMessage =

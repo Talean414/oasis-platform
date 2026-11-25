@@ -18,6 +18,33 @@ export class ProductsService {
   ) {}
 
   // ─── Create product ───────────────────────────────────────────────────────
+  // Normalize the optional text fields: trimmed, empty → null (the unique
+  // index on artNumber must not see '').
+  private static normalizeTextFields<T extends {
+    artNumber?: string | null;
+    design?: string | null;
+    colours?: string | null;
+    images?: string | null;
+  }>(dto: T): T {
+    const out: Record<string, unknown> = { ...dto };
+    for (const key of ['artNumber', 'design', 'colours', 'images'] as const) {
+      const v = out[key];
+      if (v !== undefined) {
+        out[key] = typeof v === 'string' ? v.trim() || null : v;
+      }
+    }
+    return out as T;
+  }
+
+  private async assertArtNumberFree(artNumber: string | null | undefined, excludeProductId?: string) {
+    if (!artNumber) return;
+    const existing = await this.prisma.product.findUnique({ where: { artNumber } });
+    if (existing && existing.id !== excludeProductId) {
+      throw new ConflictException(
+        `Art number ${artNumber} is already assigned to "${existing.name}"`,
+      );
+    }
+  }
 
   async createProduct(dto: CreateProductDto) {
     const existingVariant = await this.prisma.productVariant.findUnique({
@@ -29,6 +56,9 @@ export class ProductsService {
       );
     }
 
+    const fields = ProductsService.normalizeTextFields(dto);
+    await this.assertArtNumberFree(fields.artNumber);
+
     const product = await this.prisma.$transaction(async (tx) => {
       const created = await tx.product.create({
         data: {
@@ -37,6 +67,10 @@ export class ProductsService {
           category: dto.category ?? ProductCategory.SHOES,
           sizeRunMin: dto.sizeRunMin ?? null,
           sizeRunMax: dto.sizeRunMax ?? null,
+          artNumber: fields.artNumber ?? null,
+          design: fields.design ?? null,
+          colours: fields.colours ?? null,
+          images: fields.images ?? null,
         },
       });
 
@@ -351,11 +385,17 @@ export class ProductsService {
       sizeRunMax?: number;
       pairingRuleApplies?: boolean;
       pairingLeniencyEnabled?: boolean;
+      artNumber?: string | null;
+      design?: string | null;
+      colours?: string | null;
+      images?: string | null;
     },
   ) {
     const product = await this.findById(id);
     if (!product) throw new NotFoundException('Product not found');
-    return this.prisma.product.update({ where: { id }, data: dto });
+    const data = ProductsService.normalizeTextFields(dto);
+    await this.assertArtNumberFree(data.artNumber, id);
+    return this.prisma.product.update({ where: { id }, data });
   }
 
   async updateVariantPrice(

@@ -78,6 +78,12 @@ model Session {
   refreshTokenHash      String
   tokenVersion          Int           @default(1)
 
+  // Grace window for lost refresh replies: the hash of the token that was
+  // rotated out, and when. Lets a retry with that exact token succeed for a
+  // short time instead of revoking the session.
+  previousRefreshTokenHash String?
+  rotatedAt             DateTime?
+
   ipAddress             String?
   userAgent             String?
 

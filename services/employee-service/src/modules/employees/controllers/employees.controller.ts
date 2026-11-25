@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -48,5 +49,25 @@ export class EmployeesController {
     return this.employeesService.findEmployeeById(
       id,
     );
+  }
+
+  // Lifecycle — suspend / reactivate / terminate. Internal-only: the gateway
+  // enforces admin roles, branch scoping and revokes auth sessions afterwards.
+  @Patch(':id/status')
+  async setEmployeeStatus(
+    @Param('id') id: string,
+    @Body() body: { status?: string; reason?: string },
+  ) {
+    return this.employeesService.setEmployeeStatus(id, body?.status ?? '', body?.reason);
+  }
+
+  // Edit role on the primary active assignment. The gateway revokes sessions
+  // afterwards because the role travels inside the JWT.
+  @Patch(':id/role')
+  async setPrimaryRole(
+    @Param('id') id: string,
+    @Body() body: { role?: string; reason?: string },
+  ) {
+    return this.employeesService.setPrimaryRole(id, body?.role ?? '', body?.reason);
   }
 }

@@ -5,6 +5,7 @@ import type { RootStackParamList } from '../app';
 import { Card } from '../components/Card';
 import { Input } from '../components/Input';
 import { fetchMyOrders, OrderHistoryItem, summarizeOrders } from '../services/employee.service';
+import { useFeaturesStore } from '../store/features.store';
 import { useSettingsStore } from '../store/settings.store';
 import { colors, fontSize, getAccent, radii, spacing } from '../theme';
 
@@ -16,6 +17,7 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'ALL', label: 'All' },
   { value: 'PENDING', label: 'Pending' },
   { value: 'APPROVED', label: 'Approved' },
+  { value: 'COMPLETED', label: 'Complete' },
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'ON_HOLD', label: 'On hold' },
   { value: 'CANCELLED', label: 'Cancelled' },
@@ -24,6 +26,7 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 const statusTone: Record<OrderHistoryItem['status'], { bg: string; border: string; text: string }> = {
   PENDING: { bg: colors.amberDim, border: colors.amberBorder, text: colors.amber },
   APPROVED: { bg: colors.greenDim, border: colors.greenBorder, text: colors.green },
+  COMPLETED: { bg: colors.greenDim, border: colors.greenBorder, text: colors.green },
   REJECTED: { bg: colors.redDim, border: colors.redBorder, text: colors.red },
   CANCELLED: { bg: colors.redDim, border: colors.redBorder, text: colors.red },
   ON_HOLD: { bg: colors.amberDim, border: colors.amberBorder, text: colors.amber },
@@ -40,6 +43,9 @@ const PAGE_SIZE = 30;
 export function OrderHistoryScreen({ navigation }: Props) {
   const accentTheme = useSettingsStore((s) => s.accentTheme);
   const accent = getAccent(accentTheme);
+  // The exchange endpoint is behind pos.returns, so the button must be too —
+  // otherwise the app offers an action the gateway answers with a 404.
+  const returnsOn = useFeaturesStore((st) => st.isOn('pos.returns'));
 
   const [orders, setOrders] = useState<OrderHistoryItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -199,6 +205,16 @@ export function OrderHistoryScreen({ navigation }: Props) {
                     </View>
                   ))}
                   {!!order.notes && <Text style={styles.orderNotes}>Note: {order.notes}</Text>}
+                  {(order.status === 'COMPLETED' || order.status === 'APPROVED') &&
+                    returnsOn &&
+                    order.items.some((item) => item.quantity - (item.exchangedQuantity ?? 0) > 0) && (
+                      <TouchableOpacity
+                        style={styles.exchangeBtn}
+                        onPress={() => navigation.navigate('Exchange', { orderId: order.id })}
+                      >
+                        <Text style={[styles.exchangeBtnText, { color: accent.accent }]}>Exchange…</Text>
+                      </TouchableOpacity>
+                    )}
                 </View>
               )}
             </Card>
@@ -256,6 +272,17 @@ const styles = StyleSheet.create({
   itemName: { color: colors.text, fontSize: fontSize.body, fontWeight: '600' },
   itemMeta: { color: colors.textDim, fontSize: fontSize.caption },
   orderNotes: { color: colors.textMid, fontSize: fontSize.caption, fontStyle: 'italic', marginTop: spacing.xs },
+  exchangeBtn: {
+    marginTop: spacing.sm,
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceHigh,
+  },
+  exchangeBtnText: { fontSize: fontSize.body, fontWeight: '700' },
   loadMoreBtn: { alignItems: 'center', paddingVertical: spacing.md },
   loadMoreText: { fontSize: fontSize.bodyLg, fontWeight: '700' },
 });

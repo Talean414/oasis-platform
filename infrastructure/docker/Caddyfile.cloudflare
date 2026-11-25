@@ -1,0 +1,55 @@
+# Public entry point — Cloudflare-proxied variant.
+#
+# Use this when api.shopoasis.ke and ws.shopoasis.ke are proxied (orange
+# cloud). Cloudflare answers port 80 before this server does, so Let's
+# Encrypt's HTTP-01 challenge can never complete — Caddy would retry forever
+# and never serve a certificate.
+#
+# Instead, Cloudflare issues an Origin CA certificate (15-year validity, only
+# trusted by Cloudflare) and Caddy serves that. Cloudflare terminates TLS at
+# the edge and connects here over HTTPS with "Full (strict)".
+#
+# Setup:
+#   1. Cloudflare dashboard → SSL/TLS → Origin Server → Create Certificate
+#      - Hostnames: *.shopoasis.ke, shopoasis.ke
+#      - Validity: 15 years, RSA
+#   2. Save the certificate and private key to this box:
+#        infrastructure/docker/certs/origin.pem
+#        infrastructure/docker/certs/origin.key
+#      (the directory is git-ignored — never commit them)
+#   3. Cloudflare → SSL/TLS → Overview → set encryption mode to
+#      "Full (strict)". "Flexible" causes a redirect loop.
+#   4. Set CADDYFILE=./Caddyfile.cloudflare in infrastructure/docker/.env
+
+api.shopoasis.ke {
+	encode gzip
+
+	# Cloudflare Origin CA certificate — see header.
+	tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key
+
+	# Trust Cloudflare's client IP header so the gateway logs the real
+	# visitor, not Cloudflare's edge.
+	reverse_proxy api-gateway:3000 {
+		header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+ws.shopoasis.ke {
+	# Socket.IO over WebSocket. Cloudflare proxies WebSockets on every plan;
+	# Caddy handles the HTTP->WebSocket upgrade automatically.
+	tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key
+
+	reverse_proxy realtime-service:3006 {
+		header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

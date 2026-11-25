@@ -6,6 +6,7 @@ import { LoggerModule } from 'nestjs-pino';
 import configuration from './config/configuration';
 import { MetricsModule } from './metrics.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { FeaturesModule } from './features/features.module';
 import { GatewayModule } from './modules/gateway/gateway.module';
 import { HealthModule } from './modules/health/health.module';
 import { SystemModule } from './modules/system/system.module';
@@ -33,6 +34,7 @@ import { SystemModule } from './modules/system/system.module';
               'req.headers.authorization',
               'req.body.password',
               'req.body.refreshToken',
+              'req.body.proof',
             ],
             remove: true,
           },
@@ -43,6 +45,7 @@ import { SystemModule } from './modules/system/system.module';
     // 3. Global rate limiting
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
 
+    FeaturesModule,
     AuthModule,
     GatewayModule,
     HealthModule,

@@ -7,11 +7,15 @@ networks:
     driver: bridge
 
 volumes:
-  # This points EXACTLY to your existing volume from the list
+  # Managed (not external) so Docker creates it on a fresh box. It used to be
+  # `external: true` to adopt a volume that already existed on the old server;
+  # on a new machine that makes `up` fail outright with "volume not found".
+  # The name is kept so an existing volume is still picked up.
   oasis_postgres_data:
-    external: true
     name: docker_oasis_postgres_data
   redis_data:
+  caddy_data:
+  caddy_config:
 
 services:
   postgres:
@@ -23,11 +27,17 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: oasis_auth
     ports:
-      - "5433:5432"
+      # Loopback only: migrations run on the host over localhost, and nothing
+      # outside the box should be able to reach the database directly.
+      - "127.0.0.1:5433:5432"
     volumes:
       - oasis_postgres_data:/var/lib/postgresql/data
-      # Make sure this path exists in your project or comment it out
-      - ./infrastructure/docker/init-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      # Creates every service database and enables uuid-ossp. The path is
+      # relative to THIS compose file's directory, not the repo root — it
+      # previously read `./infrastructure/docker/init-databases.sql`, which
+      # Docker silently created as an empty directory, so the init script
+      # never ran and only oasis_auth existed.
+      - ./init-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
       - internal
     healthcheck:
@@ -79,6 +89,7 @@ services:
       REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL}
       EMPLOYEE_SERVICE_URL: http://employee-service:3002
       EMPLOYEE_INTERNAL_API_KEY: ${EMPLOYEE_INTERNAL_API_KEY}
+      AUTH_INTERNAL_API_KEY: ${AUTH_INTERNAL_API_KEY:-}
       CORS_ORIGIN: ${CORS_ORIGIN}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     healthcheck:
@@ -130,6 +141,12 @@ services:
       REALTIME_SERVICE_URL: http://realtime-service:3006
       REALTIME_INTERNAL_API_KEY: ${REALTIME_INTERNAL_API_KEY}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      FEATURE_OVERRIDES_FILE: /app/feature-data/overrides.json
+    # Base flags remain read-only. Gateway is the only writer of runtime
+    # overrides; inventory reads that shared, persistent file read-only.
+    volumes:
+      - ../../config:/app/config:ro
+      - ../../feature-data:/app/feature-data:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3003/api/health || exit 1"]
       interval: 15s
@@ -158,33 +175,32 @@ services:
       REALTIME_SERVICE_URL: http://realtime-service:3006/api
       REALTIME_INTERNAL_API_KEY: ${REALTIME_INTERNAL_API_KEY}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Shop details printed on receipts. Leave blank until the owner confirms them.
+      RECEIPT_BUSINESS_NAME: ${RECEIPT_BUSINESS_NAME:-}
+      RECEIPT_ADDRESS: ${RECEIPT_ADDRESS:-}
+      RECEIPT_PHONE: ${RECEIPT_PHONE:-}
+      # false for a business that does not charge VAT: receipts then carry the
+      # shop name, address and phone only. Defaults to registered.
+      RECEIPT_VAT_REGISTERED: ${RECEIPT_VAT_REGISTERED:-true}
+      RECEIPT_KRA_PIN: ${RECEIPT_KRA_PIN:-}
+      RECEIPT_VAT_NUMBER: ${RECEIPT_VAT_NUMBER:-}
+      # M-Pesa via KCB Buni (Step 4, D9) — all optional; unset means the
+      # M-Pesa routes answer 503 and nothing else changes.
+      KCB_BASE_URL: ${KCB_BASE_URL:-https://uat.buni.kcbgroup.com}
+      KCB_CONSUMER_KEY: ${KCB_CONSUMER_KEY:-}
+      KCB_CONSUMER_SECRET: ${KCB_CONSUMER_SECRET:-}
+      KCB_SHARED_SHORTCODE: ${KCB_SHARED_SHORTCODE:-true}
+      KCB_PAYBILL_SHORTCODE: ${KCB_PAYBILL_SHORTCODE:-522522}
+      KCB_ACCOUNT_NUMBER: ${KCB_ACCOUNT_NUMBER:-}
+      KCB_ORG_PASSKEY: ${KCB_ORG_PASSKEY:-}
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      KCB_CALLBACK_STRICT: ${KCB_CALLBACK_STRICT:-false}
+      KCB_ROUTE_CODE: ${KCB_ROUTE_CODE:-}
+      KCB_OPERATION: ${KCB_OPERATION:-STKPush}
+      KCB_STK_CALLBACK_TOKEN: ${KCB_STK_CALLBACK_TOKEN:-}
+      KCB_IPN_PUBLIC_KEY: ${KCB_IPN_PUBLIC_KEY:-}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3004/api/health || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
-
-  pricing-service:
-    build:
-      context: ../..
-      dockerfile: services/pricing-service/Dockerfile
-    container_name: oasis-pricing
-    restart: unless-stopped
-    networks:
-      - internal
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      NODE_ENV: production
-      PORT: 3005
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/oasis_pricing
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
-      PRIMARY_BRANCH_ID: ${PRIMARY_BRANCH_ID}
-      LOG_LEVEL: ${LOG_LEVEL:-info}
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3005/api/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -200,7 +216,8 @@ services:
       - internal
       - public
     ports:
-      - "3006:3006"
+      # Loopback only — the public entry point is Caddy on 443.
+      - "127.0.0.1:3006:3006"
     environment:
       NODE_ENV: production
       PORT: 3006
@@ -248,7 +265,9 @@ services:
       - internal
       - public
     ports:
-      - "3000:3000"
+      # Loopback only — the public entry point is Caddy on 443. The deploy
+      # workflow's health poll still reaches it over localhost.
+      - "127.0.0.1:3000:3000"
     depends_on:
       auth-service:
         condition: service_healthy
@@ -257,8 +276,6 @@ services:
       inventory-service:
         condition: service_healthy
       order-service:
-        condition: service_healthy
-      pricing-service:
         condition: service_healthy
       realtime-service:
         condition: service_healthy
@@ -271,13 +288,14 @@ services:
       AUTH_SERVICE_URL: http://auth-service:3001
       EMPLOYEE_SERVICE_URL: http://employee-service:3002
       EMPLOYEE_INTERNAL_API_KEY: ${EMPLOYEE_INTERNAL_API_KEY}
+      AUTH_INTERNAL_API_KEY: ${AUTH_INTERNAL_API_KEY:-}
       INVENTORY_SERVICE_URL: http://inventory-service:3003
       ORDER_SERVICE_URL: http://order-service:3004
-      PRICING_SERVICE_URL: http://pricing-service:3005
       REALTIME_SERVICE_URL: http://realtime-service:3006
       NOTIFICATION_SERVICE_URL: http://notification-service:3007
       CORS_ORIGIN: ${CORS_ORIGIN}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      FEATURE_OVERRIDES_FILE: /app/feature-data/overrides.json
     # Host Docker socket — powers the admin System tab's service restart/stop
     # controls (SUPER_ADMIN-only endpoints in system-control.controller.ts).
     # NOTE: this grants the gateway container control over the host Docker
@@ -285,6 +303,10 @@ services:
     # endpoints then degrade to 503 and the UI hides the buttons).
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      # Version-controlled defaults stay read-only; runtime overrides persist
+      # on the host and are writable only by the Super Admin gateway API.
+      - ../../config:/app/config:ro
+      - ../../feature-data:/app/feature-data
     # The gateway process runs as a non-root user; joining the host docker
     # group is what actually grants it socket access. Override DOCKER_GID if
     # the host's docker group differs (getent group docker | cut -d: -f3).
@@ -296,3 +318,37 @@ services:
       timeout: 5s
       retries: 3
       start_period: 40s
+
+  # ── Public entry point ─────────────────────────────────────────────────────
+  # Terminates TLS for api.shopoasis.ke and ws.shopoasis.ke and proxies to
+  # the gateway / realtime service over the compose network. The gateway and
+  # realtime ports are loopback-only on the host, so this is the only way in
+  # from outside. Automatic HTTPS requires the two DNS records to point here
+  # and ports 80/443 to be reachable (80 for the ACME challenge).
+  caddy:
+    image: caddy:2-alpine
+    container_name: oasis-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # CADDYFILE selects the variant: ./Caddyfile (default, automatic HTTPS
+      # via Let's Encrypt — for DNS-only records) or ./Caddyfile.cloudflare
+      # (Origin CA certificate — for records proxied through Cloudflare).
+      - ${CADDYFILE:-./Caddyfile}:/etc/caddy/Caddyfile:ro
+      # Only used by Caddyfile.cloudflare; harmless and empty otherwise.
+      - ./certs:/etc/caddy/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - public
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      realtime-service:
+        condition: service_healthy
+    # No healthcheck: Caddy serves no endpoint of its own until its upstreams
+    # answer, and the deploy already verifies the gateway. The runbook curls
+    # https://api.shopoasis.ke/api/health once DNS is in place.

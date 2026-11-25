@@ -29,13 +29,13 @@ export default () => {
     },
     internalApiKeys: {
       employees: env.EMPLOYEE_INTERNAL_API_KEY,
+      auth: env.AUTH_INTERNAL_API_KEY || env.EMPLOYEE_INTERNAL_API_KEY,
     },
     services: {
       auth: env.AUTH_SERVICE_URL,
       employees: env.EMPLOYEE_SERVICE_URL,
       inventory: env.INVENTORY_SERVICE_URL,
       orders: env.ORDER_SERVICE_URL,
-      pricing: env.PRICING_SERVICE_URL,
       realtime: env.REALTIME_SERVICE_URL,
       notifications: env.NOTIFICATION_SERVICE_URL,
     },

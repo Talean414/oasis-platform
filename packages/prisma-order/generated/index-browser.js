@@ -128,8 +128,18 @@ exports.Prisma.OrderScalarFieldEnum = {
   status: 'status',
   subtotal: 'subtotal',
   total: 'total',
+  vatRate: 'vatRate',
+  vatAmount: 'vatAmount',
+  discountTotal: 'discountTotal',
   notes: 'notes',
   reservationReference: 'reservationReference',
+  exchangeOfOrderId: 'exchangeOfOrderId',
+  mpesaPhone: 'mpesaPhone',
+  mpesaMerchantRequestId: 'mpesaMerchantRequestId',
+  mpesaCheckoutRequestId: 'mpesaCheckoutRequestId',
+  mpesaStkStatus: 'mpesaStkStatus',
+  mpesaStkResultCode: 'mpesaStkResultCode',
+  mpesaStkResultDesc: 'mpesaStkResultDesc',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -140,11 +150,27 @@ exports.Prisma.OrderItemScalarFieldEnum = {
   productId: 'productId',
   productSku: 'productSku',
   productName: 'productName',
+  variantId: 'variantId',
+  variantSku: 'variantSku',
+  overrideReason: 'overrideReason',
+  exchangedQuantity: 'exchangedQuantity',
+  size: 'size',
   quantity: 'quantity',
   wholesalePrice: 'wholesalePrice',
   retailPrice: 'retailPrice',
   selectedPrice: 'selectedPrice',
   total: 'total',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.OrderPaymentScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  method: 'method',
+  amountTendered: 'amountTendered',
+  amountApplied: 'amountApplied',
+  changeGiven: 'changeGiven',
+  recordedBy: 'recordedBy',
   createdAt: 'createdAt'
 };
 
@@ -156,6 +182,36 @@ exports.Prisma.OrderApprovalScalarFieldEnum = {
   newStatus: 'newStatus',
   reason: 'reason',
   createdAt: 'createdAt'
+};
+
+exports.Prisma.OrderDiscountScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  orderItemId: 'orderItemId',
+  scope: 'scope',
+  kind: 'kind',
+  value: 'value',
+  amount: 'amount',
+  status: 'status',
+  withinThreshold: 'withinThreshold',
+  reason: 'reason',
+  requestedBy: 'requestedBy',
+  decidedBy: 'decidedBy',
+  decidedAt: 'decidedAt',
+  decisionNote: 'decisionNote',
+  reviewedBy: 'reviewedBy',
+  reviewedAt: 'reviewedAt',
+  reviewNote: 'reviewNote',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.BranchDiscountThresholdScalarFieldEnum = {
+  branchId: 'branchId',
+  maxPercent: 'maxPercent',
+  maxAmount: 'maxAmount',
+  updatedBy: 'updatedBy',
+  updatedAt: 'updatedAt',
+  reviewAfter: 'reviewAfter'
 };
 
 exports.Prisma.SortOrder = {
@@ -186,10 +242,34 @@ exports.OrderStatus = exports.$Enums.OrderStatus = {
   CANCELLED: 'CANCELLED'
 };
 
+exports.PaymentMethod = exports.$Enums.PaymentMethod = {
+  CASH: 'CASH',
+  MPESA: 'MPESA'
+};
+
+exports.DiscountScope = exports.$Enums.DiscountScope = {
+  LINE: 'LINE',
+  ORDER: 'ORDER'
+};
+
+exports.DiscountKind = exports.$Enums.DiscountKind = {
+  PERCENT: 'PERCENT',
+  AMOUNT: 'AMOUNT'
+};
+
+exports.DiscountStatus = exports.$Enums.DiscountStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED'
+};
+
 exports.Prisma.ModelName = {
   Order: 'Order',
   OrderItem: 'OrderItem',
-  OrderApproval: 'OrderApproval'
+  OrderPayment: 'OrderPayment',
+  OrderApproval: 'OrderApproval',
+  OrderDiscount: 'OrderDiscount',
+  BranchDiscountThreshold: 'BranchDiscountThreshold'
 };
 
 /**

@@ -1,5 +1,6 @@
 'use client';
 
+import { useFeaturesStore } from '../store/features.store';
 import React, {
   forwardRef,
   useCallback,
@@ -22,6 +23,7 @@ import {
   crackOpenUnits,
   fetchBackStoreStock,
   fetchWarehousePackagedStock,
+  listSizeGroups,
   reactivateProduct,
   receiveWarehouseStock,
   transferPackagedUnits,
@@ -34,9 +36,11 @@ import {
   type PackagingUnit,
   type Product,
   type ProductSizeGroup,
+  type ProductVariant,
   type ShelfStockItem,
   type ShelfStockGroup,
-  type WarehousePackagedStockProduct
+  type WarehousePackagedStockProduct,
+  fetchPriceRecommendation,
 } from '../services/api';
 
 import { useAdminAuthStore } from '../store/auth.store';
@@ -70,6 +74,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [newProduct, setNewProduct] = useState({
     sku: '', name: '', description: '',
     wholesalePrice: '', retailPrice: '', sizeRunMin: '', sizeRunMax: '',
+    artNumber: '', design: '', colours: '', images: '',
   });
   const [editingProduct, setEditingProduct] = useState<ProductWithPrice | null>(null);
   // Price editing — per size group
@@ -107,9 +112,10 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   const [receivingFor, setReceivingFor] = useState<{ productId: string; groupId: string; groupName: string; productName: string } | null>(null);
   const [transferPackagedFor, setTransferPackagedFor] = useState<{ productId: string; groupId: string; groupName: string; productName: string; packagingUnitId: string; unitName: string; available: number } | null>(null);
   const [transferPackagedForm, setTransferPackagedForm] = useState({ unitCount: '', destinationBranchId: '', reason: '' });
-  const [receiveForm, setReceiveForm] = useState({ packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
+  const isFeatureOn = useFeaturesStore((st) => st.isOn);
+  const [receiveForm, setReceiveForm] = useState({ packagingUnitId: '', unitCount: '', supplierRef: '', notes: '', destinationBranchId: '' });
   const [showReceiveNew, setShowReceiveNew] = useState(false);
-  const [receiveNewForm, setReceiveNewForm] = useState({ productId: '', sizeGroupId: '', packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
+  const [receiveNewForm, setReceiveNewForm] = useState({ productId: '', sizeGroupId: '', packagingUnitId: '', unitCount: '', supplierRef: '', notes: '', destinationBranchId: '' });
   const [receiveNewPackaging, setReceiveNewPackaging] = useState<PackagingUnit[]>([]);
   const [addStockFor, setAddStockFor] = useState<GlobalInventoryVariant & { productName: string } | null>(null);
   const [addStockQty, setAddStockQty] = useState('');
@@ -122,8 +128,13 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
   // ── Back store state ────────────────────────────────────────────────────
   const [backStoreItems, setBackStoreItems] = useState<any[]>([]);
   const [loadingBackStore, setLoadingBackStore] = useState(false);
-  const [crackingFor, setCrackingFor] = useState<{ stockId: string; unitName: string; available: number; pairsPerUnit: number; productName: string; groupName: string } | null>(null);
+  const [crackingFor, setCrackingFor] = useState<{ stockId: string; unitName: string; available: number; pairsPerUnit: number; productName: string; groupName: string; productId: string; groupId: string } | null>(null);
   const [crackQty, setCrackQty] = useState('');
+  // Per-size override ("lopsided sack"): when customSplit is on, the operator
+  // types exact pair counts per size instead of the default even split.
+  const [customSplit, setCustomSplit] = useState(false);
+  const [splitVariants, setSplitVariants] = useState<ProductVariant[] | null>(null);
+  const [splitPairs, setSplitPairs] = useState<Record<string, string>>({});
 
   // ── Branch shelf state ──────────────────────────────────────────────────
   const [shelfItems, setShelfItems] = useState<ShelfStockItem[]>([]);
@@ -272,9 +283,13 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
         retailPrice: parseFloat(newProduct.retailPrice),
         sizeRunMin: newProduct.sizeRunMin ? parseInt(newProduct.sizeRunMin, 10) : undefined,
         sizeRunMax: newProduct.sizeRunMax ? parseInt(newProduct.sizeRunMax, 10) : undefined,
+        artNumber: newProduct.artNumber.trim() || undefined,
+        design: newProduct.design.trim() || undefined,
+        colours: newProduct.colours.trim() || undefined,
+        images: newProduct.images.trim() || undefined,
       });
       setShowAddProduct(false);
-      setNewProduct({ sku: '', name: '', description: '', wholesalePrice: '', retailPrice: '', sizeRunMin: '', sizeRunMax: '' });
+      setNewProduct({ sku: '', name: '', description: '', wholesalePrice: '', retailPrice: '', sizeRunMin: '', sizeRunMax: '', artNumber: '', design: '', colours: '', images: '' });
       flash('Product created');
       loadProducts();
       loadGlobal();
@@ -291,7 +306,11 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     try {
       await updateProduct(editingProduct.id, {
         name: editingProduct.name,
-        description: editingProduct.description,
+        description: editingProduct.description ?? null,
+        artNumber: editingProduct.artNumber ?? null,
+        design: editingProduct.design ?? null,
+        colours: editingProduct.colours ?? null,
+        images: editingProduct.images ?? null,
       });
       setEditingProduct(null);
       flash('Product updated');
@@ -409,6 +428,22 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
 
   // ── Price actions ──────────────────────────────────────────────────────
 
+  // One-tap AI suggestion (advisory): fills the target retail field from the
+  // entered wholesale price via GET /pricing/recommend. The admin can still
+  // type any price — the suggestion is a starting point, never a lock.
+  async function applySuggestedRetail(wholesale: string, apply: (retail: number) => void) {
+    const w = parseFloat(wholesale);
+    if (!w || w <= 0) { flash('Enter a wholesale price first', true); return; }
+    try {
+      const rec = await fetchPriceRecommendation(w);
+      apply(rec.suggestedRetail);
+      flash(`Suggested retail KES ${rec.suggestedRetail.toLocaleString()} applied (×${rec.multiplier}) — adjust freely`);
+    } catch (e: any) {
+      flash(e?.response?.data?.message ?? 'Could not fetch a suggestion', true);
+    }
+  }
+
+
   function openGroupPriceEdit(group: ProductSizeGroup) {
     // Use the first variant's prices as the current group prices.
     const wholesale = group.variants[0]?.wholesalePrice;
@@ -519,10 +554,14 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
         unitCount: qty,
         supplierRef: receiveForm.supplierRef || undefined,
         notes: receiveForm.notes || undefined,
+        destinationBranchId: receiveForm.destinationBranchId || undefined,
       });
-      flash(`Received ${qty} ${receiveForm.packagingUnitId} of ${receivingFor.productName} (${receivingFor.groupName})`);
+      flash(receiveForm.destinationBranchId
+        ? `Received ${qty} ${receiveForm.packagingUnitId} of ${receivingFor.productName} (${receivingFor.groupName}) — direct to ${receiveForm.destinationBranchId} back store (skipped warehouse)`
+        : `Received ${qty} ${receiveForm.packagingUnitId} of ${receivingFor.productName} (${receivingFor.groupName})`);
+      if (receiveForm.destinationBranchId && receiveForm.destinationBranchId === branchId) loadBackStore();
       setReceivingFor(null);
-      setReceiveForm({ packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
+      setReceiveForm({ packagingUnitId: '', unitCount: '', supplierRef: '', notes: '', destinationBranchId: '' });
       loadPackaged();
     } catch (e: any) {
       flash(e?.response?.data?.message ?? 'Failed to receive stock', true);
@@ -536,15 +575,36 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     const qty = parseInt(crackQty, 10);
     if (!qty || qty < 1) { flash('Enter a valid quantity', true); return; }
     if (qty > crackingFor.available) { flash(`Only ${crackingFor.available} available`, true); return; }
+
+    let sizeBreakdown: { variantId: string; pairs: number }[] | undefined;
+    if (customSplit) {
+      if (!splitVariants) { flash('Size list still loading — try again', true); return; }
+      const entries = splitVariants.map((v) => ({ variantId: v.id, pairs: parseInt(splitPairs[v.id] ?? '', 10) }));
+      for (const e of entries) {
+        if (!Number.isInteger(e.pairs) || e.pairs < 0) {
+          flash('Every size needs a whole number ≥ 0', true); return;
+        }
+      }
+      const sum = entries.reduce((acc, e) => acc + e.pairs, 0);
+      const expected = qty * crackingFor.pairsPerUnit;
+      if (sum !== expected) {
+        flash(`Custom split sums to ${sum} pairs, expected ${expected} (${qty} × ${crackingFor.pairsPerUnit})`, true); return;
+      }
+      sizeBreakdown = entries;
+    }
     setActionLoading(true);
     try {
       const result = await crackOpenUnits(branchId ?? '', {
         stockId: crackingFor.stockId,
         unitsToCrack: qty,
+        sizeBreakdown,
       });
       flash(`Cracked open ${qty} ${crackingFor.unitName} → ${result.pairsAdded} pairs added to shelf`);
       setCrackingFor(null);
       setCrackQty('');
+      setCustomSplit(false);
+      setSplitVariants(null);
+      setSplitPairs({});
       loadBackStore();
       loadShelf();
     } catch (e: any) {
@@ -593,10 +653,13 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
     if (!qty || qty < 1) { flash('Enter a valid quantity', true); return; }
     setActionLoading(true);
     try {
-      await receiveWarehouseStock({ productId, sizeGroupId, packagingUnitId, unitCount: qty, supplierRef: supplierRef || undefined, notes: notes || undefined });
-      flash(`Stock received successfully`);
+      await receiveWarehouseStock({ productId, sizeGroupId, packagingUnitId, unitCount: qty, supplierRef: supplierRef || undefined, notes: notes || undefined, destinationBranchId: receiveNewForm.destinationBranchId || undefined });
+      flash(receiveNewForm.destinationBranchId
+        ? `Stock received — direct to ${receiveNewForm.destinationBranchId} back store (skipped warehouse)`
+        : `Stock received successfully`);
+      if (receiveNewForm.destinationBranchId && receiveNewForm.destinationBranchId === branchId) loadBackStore();
       setShowReceiveNew(false);
-      setReceiveNewForm({ productId: '', sizeGroupId: '', packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' });
+      setReceiveNewForm({ productId: '', sizeGroupId: '', packagingUnitId: '', unitCount: '', supplierRef: '', notes: '', destinationBranchId: '' });
       setReceiveNewPackaging([]);
       loadPackaged();
     } catch (e: any) {
@@ -656,7 +719,9 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
           </p>
         </div>
         <div className={styles.tabs}>
-          {(['global', 'backstore', 'branch', 'products'] as const).map((t) => (
+          {(['global', 'backstore', 'branch', 'products'] as const)
+            .filter((t) => t !== 'global' || isFeatureOn('warehouse.global_ui'))
+            .map((t) => (
             <button
               key={t}
               className={`${styles.tab} ${tab === t ? styles.tabActive : ''}`}
@@ -748,6 +813,16 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                   value={receiveNewForm.supplierRef}
                   onChange={(e) => setReceiveNewForm((p) => ({ ...p, supplierRef: e.target.value }))}
                 />
+                <select
+                  className={styles.inlineInput}
+                  value={receiveNewForm.destinationBranchId}
+                  onChange={(e) => setReceiveNewForm((p) => ({ ...p, destinationBranchId: e.target.value }))}
+                >
+                  <option value="">Deliver to: Global warehouse (default)</option>
+                  {(role === 'SUPER_ADMIN' ? ['kisii', 'oyugis', 'boutique'] : (branchId ? [branchId] : [])).map((b) => (
+                    <option key={b} value={b}>Deliver direct to: {b} back store</option>
+                  ))}
+                </select>
                 <button
                   className={styles.inlineConfirmBtn}
                   onClick={handleReceiveNew}
@@ -755,12 +830,13 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                 >
                   {actionLoading ? '…' : 'Confirm'}
                 </button>
-                <button className={styles.inlineCancelBtn} onClick={() => { setShowReceiveNew(false); setReceiveNewForm({ productId: '', sizeGroupId: '', packagingUnitId: '', unitCount: '', supplierRef: '', notes: '' }); setReceiveNewPackaging([]); }}>
+                <button className={styles.inlineCancelBtn} onClick={() => { setShowReceiveNew(false); setReceiveNewForm({ productId: '', sizeGroupId: '', packagingUnitId: '', unitCount: '', supplierRef: '', notes: '', destinationBranchId: '' }); setReceiveNewPackaging([]); }}>
                   Cancel
                 </button>
               </div>
               <p className={styles.inlineHint}>
                 Configure packaging units in Products & prices first (e.g. sack × 5 dozens, dozen × 12 pairs).
+                Choosing a branch destination records a rare direct-to-branch delivery (back store) instead of the warehouse.
               </p>
             </div>
           )}
@@ -868,6 +944,7 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                             className={styles.inlineInput}
                                             placeholder="Destination branch e.g. kisii"
                                             value={transferPackagedForm.destinationBranchId}
+                                            readOnly={!isFeatureOn('branches.multi_branch_ui') && !isSuperAdmin}
                                             onChange={(e) => setTransferPackagedForm((p) => ({ ...p, destinationBranchId: e.target.value }))}
                                           />
                                           <input
@@ -921,13 +998,23 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                               value={receiveForm.notes}
                               onChange={(e) => setReceiveForm((p) => ({ ...p, notes: e.target.value }))}
                             />
+                            <select
+                              className={styles.inlineInput}
+                              value={receiveForm.destinationBranchId}
+                              onChange={(e) => setReceiveForm((p) => ({ ...p, destinationBranchId: e.target.value }))}
+                            >
+                              <option value="">Deliver to: Global warehouse (default)</option>
+                              {(role === 'SUPER_ADMIN' ? ['kisii', 'oyugis', 'boutique'] : (branchId ? [branchId] : [])).map((b) => (
+                                <option key={b} value={b}>Deliver direct to: {b} back store</option>
+                              ))}
+                            </select>
                             <button className={styles.inlineConfirmBtn} onClick={handleReceive} disabled={actionLoading || !receiveForm.unitCount}>
                               {actionLoading ? '…' : 'Confirm'}
                             </button>
-                            <button className={styles.inlineCancelBtn} onClick={() => setReceivingFor(null)}>Cancel</button>
+                            <button className={styles.inlineCancelBtn} onClick={() => { setReceivingFor(null); setReceiveForm({ packagingUnitId: '', unitCount: '', supplierRef: '', notes: '', destinationBranchId: '' }); }}>Cancel</button>
                           </div>
                           <p className={styles.inlineHint}>
-                            Use the packaging config in Products & prices to define unit sizes.
+                            Direct branch delivery skips the warehouse — stock lands in the branch back store, then crack it open to the shelf as usual. Packaging config lives in Products & prices.
                           </p>
                         </div>
                       )}
@@ -986,6 +1073,10 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                         <tbody>
                           {group.units.map((u: any) => {
                             const isCracking = crackingFor?.stockId === u.stockId;
+                            const crackTotalPairs = (parseInt(crackQty, 10) || 0) * u.pairsPerUnit;
+                            const splitSum = splitVariants
+                              ? splitVariants.reduce((acc, v) => acc + (parseInt(splitPairs[v.id] ?? '', 10) || 0), 0)
+                              : 0;
                             return (
                               <React.Fragment key={u.stockId}>
                                 <tr className={isCracking ? styles.rowHighlight : ''}>
@@ -1001,6 +1092,9 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                         if (isCracking) {
                                           setCrackingFor(null);
                                           setCrackQty('');
+                                          setCustomSplit(false);
+                                          setSplitVariants(null);
+                                          setSplitPairs({});
                                         } else {
                                           setCrackingFor({
                                             stockId: u.stockId,
@@ -1009,8 +1103,13 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                             pairsPerUnit: u.pairsPerUnit,
                                             productName: prod.productName,
                                             groupName: group.groupName,
+                                            productId: prod.productId,
+                                            groupId: group.groupId,
                                           });
                                           setCrackQty('');
+                                          setCustomSplit(false);
+                                          setSplitVariants(null);
+                                          setSplitPairs({});
                                         }
                                       }}
                                     >
@@ -1026,9 +1125,75 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                           Crack open {u.unitName}s — {prod.productName} ({group.groupName})
                                         </p>
                                         <p className={styles.inlineHint}>
-                                          1 {u.unitName} = {u.pairsPerUnit} pairs distributed evenly across {group.sizeRunMax - group.sizeRunMin + 1} sizes
-                                          ({Math.floor(u.pairsPerUnit / (group.sizeRunMax - group.sizeRunMin + 1))} pairs per size)
+                                          {customSplit
+                                            ? <>Exact per-size split — every pair in the packed unit must be assigned. Server rejects totals that don't add up.</>
+                                            : <>1 {u.unitName} = {u.pairsPerUnit} pairs distributed evenly across {group.sizeRunMax - group.sizeRunMin + 1} sizes
+                                              ({Math.floor(u.pairsPerUnit / (group.sizeRunMax - group.sizeRunMin + 1))} pairs per size)</>}
                                         </p>
+                                        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-mid)', margin: '4px 0 8px', cursor: 'pointer' }}>
+                                          <input
+                                            type="checkbox"
+                                            checked={customSplit}
+                                            onChange={async (e) => {
+                                              const on = e.target.checked;
+                                              setCustomSplit(on);
+                                              if (!on) { setSplitVariants(null); setSplitPairs({}); return; }
+                                              if (!crackingFor) return;
+                                              try {
+                                                const groups = await listSizeGroups(crackingFor.productId);
+                                                const g = groups.find((x) => x.id === crackingFor.groupId);
+                                                const variants = [...(g?.variants ?? [])].sort((a, b) => parseInt(a.size, 10) - parseInt(b.size, 10));
+                                                setSplitVariants(variants);
+                                                const q = parseInt(crackQty, 10) || 0;
+                                                const total = q * crackingFor.pairsPerUnit;
+                                                const base = Math.floor(total / variants.length);
+                                                const rem = total % variants.length;
+                                                const rec: Record<string, string> = {};
+                                                variants.forEach((v, i) => { rec[v.id] = String(base + (i < rem ? 1 : 0)); });
+                                                setSplitPairs(rec);
+                                              } catch {
+                                                flash('Failed to load sizes for this group', true);
+                                                setCustomSplit(false);
+                                              }
+                                            }}
+                                          />
+                                          Custom size split (lopsided sack)
+                                        </label>
+                                        {customSplit && splitVariants && (
+                                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', marginBottom: 8 }}>
+                                            {splitVariants.map((v) => (
+                                              <label key={v.id} style={{ display: 'flex', flexDirection: 'column', fontSize: 11, color: 'var(--text-dim)', gap: 2 }}>
+                                                <span>Size {v.size}</span>
+                                                <input
+                                                  className={styles.inlineInput}
+                                                  style={{ width: 64 }}
+                                                  type="number"
+                                                  min={0}
+                                                  value={splitPairs[v.id] ?? ''}
+                                                  onChange={(e) => setSplitPairs((p) => ({ ...p, [v.id]: e.target.value }))}
+                                                />
+                                              </label>
+                                            ))}
+                                            <button
+                                              type="button"
+                                              className={styles.inlineCancelBtn}
+                                              onClick={() => {
+                                                const q = parseInt(crackQty, 10) || 0;
+                                                const total = q * u.pairsPerUnit;
+                                                const base = Math.floor(total / splitVariants.length);
+                                                const rem = total % splitVariants.length;
+                                                const rec: Record<string, string> = {};
+                                                splitVariants.forEach((v, i) => { rec[v.id] = String(base + (i < rem ? 1 : 0)); });
+                                                setSplitPairs(rec);
+                                              }}
+                                            >
+                                              ↺ Even split
+                                            </button>
+                                            <span style={{ fontSize: 13, fontWeight: 600, color: splitSum === crackTotalPairs ? 'var(--accent)' : 'var(--danger, #e5484d)' }}>
+                                              {splitSum} / {crackTotalPairs} pairs
+                                            </span>
+                                          </div>
+                                        )}
                                         <div className={styles.inlineRow2}>
                                           <input
                                             className={styles.inlineInput}
@@ -1046,11 +1211,11 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                           <button
                                             className={styles.inlineConfirmBtn}
                                             onClick={handleCrackOpen}
-                                            disabled={actionLoading || !crackQty}
+                                            disabled={actionLoading || !crackQty || (customSplit && (!splitVariants || splitSum !== crackTotalPairs))}
                                           >
                                             {actionLoading ? '…' : 'Confirm'}
                                           </button>
-                                          <button className={styles.inlineCancelBtn} onClick={() => { setCrackingFor(null); setCrackQty(''); }}>Cancel</button>
+                                          <button className={styles.inlineCancelBtn} onClick={() => { setCrackingFor(null); setCrackQty(''); setCustomSplit(false); setSplitVariants(null); setSplitPairs({}); }}>Cancel</button>
                                         </div>
                                       </div>
                                     </td>
@@ -1222,6 +1387,14 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                   value={newProduct.retailPrice}
                   onChange={(e) => setNewProduct((p) => ({ ...p, retailPrice: e.target.value }))}
                 />
+                <button
+                  type="button"
+                  className={styles.suggestBtn}
+                  title="Suggest a retail price from the wholesale price (advisory)"
+                  onClick={() => applySuggestedRetail(newProduct.wholesalePrice, (retail) => setNewProduct((p) => ({ ...p, retailPrice: String(retail) })))}
+                >
+                  ✨ Suggest
+                </button>
                 <input
                   className={styles.inlineInput}
                   type="number"
@@ -1245,9 +1418,36 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                   Cancel
                 </button>
               </div>
+              <div className={styles.inlineRow2} style={{ marginTop: 8 }}>
+                <input
+                  className={styles.inlineInput}
+                  placeholder="Art number e.g. TN 190 (optional)"
+                  value={newProduct.artNumber}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, artNumber: e.target.value }))}
+                />
+                <input
+                  className={styles.inlineInput}
+                  placeholder="Design e.g. TN Requin (optional)"
+                  value={newProduct.design}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, design: e.target.value }))}
+                />
+                <input
+                  className={styles.inlineInput}
+                  placeholder="Colours, comma-separated e.g. Black/White, Red"
+                  value={newProduct.colours}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, colours: e.target.value }))}
+                />
+                <input
+                  className={styles.inlineInput}
+                  placeholder="Image URLs, comma-separated (optional)"
+                  value={newProduct.images}
+                  onChange={(e) => setNewProduct((p) => ({ ...p, images: e.target.value }))}
+                />
+              </div>
               <p className={styles.inlineHint}>
                 Providing a size run generates variants automatically (e.g. 36–45 → 10 sizes).
                 Leave blank to create the product with no sizes — add a size group afterwards to make it sellable.
+                Art number is the company-issued product-level number; SKU stays the internal per-variant fcode.
               </p>
             </div>
           )}
@@ -1282,12 +1482,15 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                               autoFocus
                             />
                           ) : (
-                            <button
-                              className={styles.expandBtn}
-                              onClick={() => setExpandedProduct(expandedProduct === product.id ? null : product.id)}
-                            >
-                              {expandedProduct === product.id ? '▾' : '▸'} {product.name}
-                            </button>
+                            <>
+                              <button
+                                className={styles.expandBtn}
+                                onClick={() => setExpandedProduct(expandedProduct === product.id ? null : product.id)}
+                              >
+                                {expandedProduct === product.id ? '▾' : '▸'} {product.name}
+                              </button>
+                              {product.artNumber && <span className={styles.artNumBadge}>{product.artNumber}</span>}
+                            </>
                           )}
                         </td>
 
@@ -1349,6 +1552,56 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                           </div>
                         </td>
                       </tr>
+
+                      {/* Edit product details — art number / design / colours / images */}
+                      {editingProduct?.id === product.id && (
+                        <tr className={styles.inlineRow}>
+                          <td colSpan={5}>
+                            <div className={styles.inlinePanel}>
+                              <p className={styles.inlinePanelTitle}>Product details — {editingProduct.name}</p>
+                              <div className={styles.inlineRow2}>
+                                <input
+                                  className={styles.inlineInput}
+                                  placeholder="Art number e.g. TN 190"
+                                  value={editingProduct.artNumber ?? ''}
+                                  onChange={(e) => setEditingProduct((p) => p ? { ...p, artNumber: e.target.value } : p)}
+                                />
+                                <input
+                                  className={styles.inlineInput}
+                                  placeholder="Design e.g. TN Requin"
+                                  value={editingProduct.design ?? ''}
+                                  onChange={(e) => setEditingProduct((p) => p ? { ...p, design: e.target.value } : p)}
+                                />
+                                <input
+                                  className={styles.inlineInput}
+                                  placeholder="Colours, comma-separated"
+                                  value={editingProduct.colours ?? ''}
+                                  onChange={(e) => setEditingProduct((p) => p ? { ...p, colours: e.target.value } : p)}
+                                />
+                                <input
+                                  className={styles.inlineInput}
+                                  placeholder="Image URLs, comma-separated (first = primary)"
+                                  value={editingProduct.images ?? ''}
+                                  onChange={(e) => setEditingProduct((p) => p ? { ...p, images: e.target.value } : p)}
+                                />
+                                <textarea
+                                  className={styles.inlineInput}
+                                  placeholder="Description"
+                                  value={editingProduct.description ?? ''}
+                                  onChange={(e) => setEditingProduct((p) => p ? { ...p, description: e.target.value } : p)}
+                                  rows={2}
+                                  style={{ flexBasis: '100%' }}
+                                />
+                              </div>
+                              <p className={styles.inlineHint}>
+                                Art number is company-issued and product-level (unique). SKU stays the internal per-variant fcode.
+                                Colours/images are comma-separated for now — they promote to their own tables with the storefront.
+                                Save with the Save button above.
+                              </p>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
 
                       {/* Expanded variant list */}
                       {expandedProduct === product.id && (
@@ -1416,6 +1669,14 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                       value={newSizeGroup.retailPrice}
                                       onChange={(e) => setNewSizeGroup((p) => ({ ...p, retailPrice: e.target.value }))}
                                     />
+                                    <button
+                                      type="button"
+                                      className={styles.suggestBtn}
+                                      title="Suggest a retail price from the wholesale price (advisory)"
+                                      onClick={() => applySuggestedRetail(newSizeGroup.wholesalePrice, (retail) => setNewSizeGroup((p) => ({ ...p, retailPrice: String(retail) })))}
+                                    >
+                                      ✨ Suggest
+                                    </button>
                                     <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-mid)', fontSize: 13 }}>
                                       <input
                                         type="checkbox"
@@ -1545,6 +1806,14 @@ export const InventoryPanel = forwardRef<InventoryPanelHandle>((_, ref) => {
                                             value={editingRetailVal}
                                             onChange={(e) => setEditingRetailVal(e.target.value)}
                                           />
+                                          <button
+                                            type="button"
+                                            className={styles.suggestBtn}
+                                            title="Suggest a retail price from the wholesale price (advisory)"
+                                            onClick={() => applySuggestedRetail(editingWholesaleVal, (retail) => setEditingRetailVal(String(retail)))}
+                                          >
+                                            ✨ Suggest
+                                          </button>
                                           <button
                                             className={styles.inlineConfirmBtn}
                                             onClick={() => handleSaveGroupPrice(group)}

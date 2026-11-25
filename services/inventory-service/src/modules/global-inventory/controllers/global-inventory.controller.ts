@@ -56,6 +56,8 @@ export class GlobalInventoryController {
   }
 
   // Receive packaged stock from supplier.
+  // Default: the global warehouse. Pass destinationBranchId to record a
+  // direct-to-branch delivery (lands in the branch back store).
   // e.g. "received 50 sacks of TN 370 (36-41)"
   @Post('receive')
   async receiveStock(
@@ -67,6 +69,7 @@ export class GlobalInventoryController {
       supplierRef?: string;
       notes?: string;
       performedBy?: string;
+      destinationBranchId?: string;
     },
   ) {
     return this.globalInventoryService.receivePackagedStock({

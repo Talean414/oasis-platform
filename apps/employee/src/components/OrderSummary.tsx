@@ -2,8 +2,12 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { CartItem, Mode } from '../types/order';
 import { useSettingsStore } from '../store/settings.store';
+import { useFeaturesStore } from '../store/features.store';
 import { colors, fontSize, getFontSize, radii, spacing } from '../theme';
 import { Input } from './Input';
+import { CashTenderPanel } from './CashTenderPanel';
+import { MpesaTenderPanel } from './MpesaTenderPanel';
+import { DiscountPanel } from './DiscountPanel';
 
 interface SentOrder {
   items: CartItem[];
@@ -11,6 +15,11 @@ interface SentOrder {
   mode: Mode;
   sentAt: string;
   queued?: boolean;
+  // Server id of the created order. Only present once the order has synced,
+  // because payments are recorded against it.
+  orderId?: string;
+  // VAT contained in the (VAT-inclusive) total, from the server. Decimal string.
+  vatAmount?: string;
 }
 
 interface OrderSummaryProps {
@@ -44,6 +53,8 @@ export function OrderSummary({
 }: OrderSummaryProps) {
   const fontScale = useSettingsStore((s) => s.fontScale);
   const fs = getFontSize(fontScale);
+  // VAT line on the receipt is part of the S5 receipts feature, behind its flag.
+  const showVat = useFeaturesStore((st) => st.isOn('pos.receipts'));
 
   return (
     <>
@@ -123,6 +134,20 @@ export function OrderSummary({
               KES {sentOrder.total.toLocaleString()}
             </Text>
           </View>
+          {showVat && !sentOrder.queued && sentOrder.vatAmount !== undefined && (
+            <Text style={styles.receiptHint}>
+              Includes VAT 16%: KES {Number(sentOrder.vatAmount).toLocaleString('en-KE', { minimumFractionDigits: 2 })}
+            </Text>
+          )}
+          {!sentOrder.queued && sentOrder.orderId && (
+            <DiscountPanel orderId={sentOrder.orderId} />
+          )}
+          {!sentOrder.queued && sentOrder.orderId && (
+            <CashTenderPanel orderId={sentOrder.orderId} />
+          )}
+          {!sentOrder.queued && sentOrder.orderId && (
+            <MpesaTenderPanel orderId={sentOrder.orderId} />
+          )}
           <TouchableOpacity style={styles.newOrderBtn} onPress={onNewOrder}>
             <Text style={styles.newOrderBtnText}>New order</Text>
           </TouchableOpacity>

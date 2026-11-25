@@ -1,0 +1,8 @@
+.root { max-width: 880px; padding: 24px; color: var(--text-primary, inherit); }
+.root p { line-height: 1.5; }
+.root label { display: flex; flex-direction: column; gap: 5px; }
+.root input, .root select, .root button { font: inherit; padding: 8px; border-radius: 6px; }
+.root input[type='checkbox'] { align-self: flex-start; }
+.root button { cursor: pointer; }
+.form { display: grid; gap: 12px; padding: 16px; margin: 12px 0 24px; border: 1px solid #7777; border-radius: 10px; }
+.tier { display: grid; gap: 10px; border: 1px solid #7777; border-radius: 8px; padding: 12px; }

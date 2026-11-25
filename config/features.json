@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "_comment": "Feature flags. Resolution: branches[<branchId>] if set, otherwise default. Unknown keys are OFF. Edits take effect within ~30s; no rebuild needed. Keep every feature OFF until its boutique step is finished and tested.",
+  "flags": {
+    "pos.multi_tender": {
+      "default": false,
+      "description": "S4: cash, card and split tender at checkout"
+    },
+    "pos.discounts": {
+      "default": false,
+      "branches": {
+        "boutique": true
+      },
+      "description": "S6: line and order discounts with branch manager approval. ON for boutique only (A1); Kisii/Oyugis stay off until their pilot."
+    },
+    "pos.returns": {
+      "default": false,
+      "branches": {
+        "boutique": true
+      },
+      "description": "S7: exchange-only returns (D11: never a refund, not even for defects). ON for boutique only. Gates the gateway exchange route and the Exchange button in the employee app."
+    },
+    "pos.receipts": {
+      "default": false,
+      "branches": {
+        "boutique": true
+      },
+      "description": "S5: printable and digital receipts. ON for boutique only (A2). Receipts flag missingBusinessDetails until RECEIPT_KRA_PIN / RECEIPT_VAT_NUMBER are set."
+    },
+    "pos.z_report": {
+      "default": false,
+      "description": "NOT APPLICABLE \u2014 this business has no physical till, cash drawer or float; there is nothing to cash-count at close. Do NOT enable. Candidate for removal on the next flags cleanup. (S11 design dropped from the roadmap 2026-11-19.)"
+    },
+    "inventory.colors": {
+      "default": false,
+      "description": "S8: colour variants and BoutiqueColorCount"
+    },
+    "inventory.cogs": {
+      "default": false,
+      "description": "S8: cost price per variant and margin reporting"
+    },
+    "inventory.adjustments": {
+      "default": false,
+      "description": "S8: damage, loss and manual stock adjustments UI"
+    },
+    "employees.lifecycle": {
+      "default": false,
+      "branches": {
+        "kisii": true,
+        "oyugis": true,
+        "boutique": true
+      },
+      "description": "S9: admin lifecycle actions \u2014 suspend / reactivate / terminate / password reset / role edit. ON in all branches 2026-11-20 (Step 9, tested). Set branches to false to roll back without redeploying."
+    },
+    "payments.mpesa_stk": {
+      "default": false,
+      "branches": {
+        "boutique": false
+      },
+      "description": "S10: M-Pesa via KCB Buni (STK push). OFF for the boutique-only catalogue launch; do not enable until production approval, callback security, and reconciliation safeguards are complete."
+    },
+    "payments.mpesa_c2b": {
+      "default": false,
+      "description": "S10: M-Pesa C2B Paybill confirmation webhook"
+    },
+    "etax.etims": {
+      "default": false,
+      "description": "S12: KRA eTIMS invoice submission. OFF at launch (owner decision); enable later after KRA onboarding and sandbox tests pass"
+    },
+    "notifications.sms": {
+      "default": false,
+      "description": "S13: SMS receipts and alerts"
+    },
+    "notifications.email": {
+      "default": false,
+      "description": "Email notifications (not needed for boutique launch)"
+    },
+    "notifications.push": {
+      "default": false,
+      "description": "Staff push notifications (not needed for boutique launch)"
+    },
+    "branches.multi_branch_ui": {
+      "default": false,
+      "description": "Free-text destination branch on admin transfers. OFF: non-super-admins are locked to their own branch. Kisii and Oyugis screens."
+    },
+    "warehouse.global_ui": {
+      "default": true,
+      "description": "Warehouse subtab in the admin Inventory panel. ON: boutique restock transfers run through it."
+    },
+    "supply.purchase_orders": {
+      "default": false,
+      "description": "Phase 5: suppliers, purchase orders and GRNs. Hidden for boutique launch."
+    },
+    "supply.stocktake": {
+      "default": false,
+      "description": "Phase 5: stocktake and cycle counts. Hidden for boutique launch."
+    },
+    "customers.wholesale_credit": {
+      "default": false,
+      "description": "Phase 4: wholesale B2B credit accounts. Hidden for boutique launch."
+    },
+    "reports.finance": {
+      "default": false,
+      "description": "Phase 6: expenses, P&L and exports. Hidden for boutique launch."
+    },
+    "storefront.enabled": {
+      "default": false,
+      "description": "Phase 7: online storefront shopoasis.ke. Hidden for boutique launch."
+    },
+    "sales.boutique_wholesale_free_pairing": {
+      "default": false,
+      "branches": {
+        "boutique": true
+      },
+      "description": "Owner decision 2026-11-19: boutique WHOLESALE orders take any size combination \u2014 the mirror pairing rule is fully disabled at boutique. Kisii/Oyugis unchanged. Enforced server-side in inventory-service; takes effect within ~30s (flag file is re-read)."
+    },
+    "sales.wholesale_mode": {
+      "default": false,
+      "branches": {
+        "boutique": true
+      },
+      "description": "Employee app Wholesale toggle. Boutique: ON (wholesale customers). Other branches: OFF unless enabled. The server accepts WHOLESALE orders for every branch."
+    }
+  }
+}

@@ -13,8 +13,24 @@ import { Order } from '../types';
 
 const REALTIME_URL =
   process.env
-    .NEXT_PUBLIC_REALTIME_URL ??
-  'http://localhost:3006';
+    .NEXT_PUBLIC_REALTIME_URL ||
+  defaultRealtimeUrl();
+
+/**
+ * Local development talks to the local realtime container. Any deployed
+ * hostname (admin.shopoasis.ke, Vercel preview, custom domain) uses the
+ * public WebSocket endpoint, so a missing Vercel env var cannot silently
+ * leave live updates pointing at localhost.
+ */
+function defaultRealtimeUrl() {
+  if (typeof window === 'undefined') return 'http://localhost:3006';
+  const host = window.location.hostname;
+  const isLocal =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '10.111.99.125';
+  return isLocal ? 'http://localhost:3006' : 'wss://ws.shopoasis.ke';
+}
 
 /**
  * Avoid importing socket.io-client
@@ -42,8 +58,11 @@ interface Callbacks {
     order: Order,
   ) => void;
 
+  // Status events carry a partial order: orderId, status, total and maybe a
+  // reason. They are patches, not full rows, so the queue merges them into
+  // the existing order instead of replacing it.
   onOrderUpdated?: (
-    order: Order,
+    order: Partial<Order> & { orderId?: string },
   ) => void;
 
   onInventoryUpdated?: (
@@ -254,6 +273,26 @@ export function useAdminSocket(
       );
 
       // ─────────────────────────────────────────────
+      // ORDER COMPLETED
+      // The till completes a sale once stock has moved. This is the normal
+      // end state for a paid sale, so the queue must refresh on it too.
+      // ─────────────────────────────────────────────
+
+      socket.on(
+        'order.completed',
+        (order: Order) => {
+          console.log(
+            '✅ order.completed:',
+            order,
+          );
+
+          cbRef.current.onOrderUpdated?.(
+            order,
+          );
+        },
+      );
+
+      // ─────────────────────────────────────────────
       // ORDER REJECTED
       // ─────────────────────────────────────────────
 
@@ -262,6 +301,24 @@ export function useAdminSocket(
         (order: Order) => {
           console.log(
             '❌ order.rejected:',
+            order,
+          );
+
+          cbRef.current.onOrderUpdated?.(
+            order,
+          );
+        },
+      );
+
+      // ─────────────────────────────────────────────
+      // ORDER CANCELLED
+      // ─────────────────────────────────────────────
+
+      socket.on(
+        'order.cancelled',
+        (order: Order) => {
+          console.log(
+            '🚫 order.cancelled:',
             order,
           );
 

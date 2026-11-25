@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 
 export interface LowStockAlert {
@@ -378,6 +378,10 @@ export class InventoryService {
     stockId: string;
     unitsToCrack: number;
     performedBy: string;
+    // Optional per-size override. When set, it fully replaces the even
+    // split: the caller distributes ALL pairs (must sum to the total
+    // unpacked pairs) across the group's variants themselves.
+    sizeBreakdown?: { variantId: string; pairs: number }[];
   }) {
     const locationId = await this.getLocationId(params.branchId, 'BACK_STORE');
     const shelfLocationId = await this.getLocationId(params.branchId, 'SHELF');
@@ -413,9 +417,57 @@ export class InventoryService {
       pairsPerUnit = stockRow.unit.countOfChild * stockRow.unit.containsUnit.countOfChild;
     }
     const totalPairs = pairsPerUnit * params.unitsToCrack;
-    const sizeCount = sizeGroup.variants.length;
-    const pairsPerSize = Math.floor(totalPairs / sizeCount);
-    const remainder = totalPairs % sizeCount;
+
+    // Per-size pair allocation. Default: even split with the remainder
+    // spread over the first sizes (original behaviour). With sizeBreakdown,
+    // the caller's exact per-size counts are used — validated hard before
+    // anything is written.
+    const variantsAsc = [...sizeGroup.variants].sort((a, b) => {
+      const na = parseInt(a.size, 10), nb = parseInt(b.size, 10);
+      if (Number.isNaN(na) || Number.isNaN(nb)) return a.size.localeCompare(b.size);
+      return na - nb;
+    });
+    const pairsByVariant = new Map<string, number>();
+
+    if (params.sizeBreakdown) {
+      if (!Array.isArray(params.sizeBreakdown) || params.sizeBreakdown.length === 0) {
+        throw new BadRequestException('sizeBreakdown must be a non-empty array when provided.');
+      }
+      const groupVariantIds = new Set(variantsAsc.map((v) => v.id));
+      const seen = new Set<string>();
+      let sum = 0;
+      for (const entry of params.sizeBreakdown) {
+        if (!entry || typeof entry.variantId !== 'string') {
+          throw new BadRequestException('Each sizeBreakdown entry needs a variantId.');
+        }
+        if (!Number.isInteger(entry.pairs) || entry.pairs < 0) {
+          throw new BadRequestException(`pairs must be an integer ≥ 0 (got ${entry.pairs} for variant ${entry.variantId}).`);
+        }
+        if (!groupVariantIds.has(entry.variantId)) {
+          throw new BadRequestException(
+            `Variant ${entry.variantId} is not part of size group "${sizeGroup.name}".`,
+          );
+        }
+        if (seen.has(entry.variantId)) {
+          throw new BadRequestException(`Duplicate variantId ${entry.variantId} in sizeBreakdown.`);
+        }
+        seen.add(entry.variantId);
+        sum += entry.pairs;
+        pairsByVariant.set(entry.variantId, entry.pairs);
+      }
+      if (sum !== totalPairs) {
+        throw new BadRequestException(
+          `Size breakdown sums to ${sum} pairs, but ${params.unitsToCrack} × ${pairsPerUnit} pairs/unit = ${totalPairs} pairs. Fix the counts — nothing was written.`,
+        );
+      }
+    } else {
+      const sizeCount = variantsAsc.length;
+      const pairsPerSize = Math.floor(totalPairs / sizeCount);
+      const remainder = totalPairs % sizeCount;
+      variantsAsc.forEach((v, i) => {
+        pairsByVariant.set(v.id, pairsPerSize + (i < remainder ? 1 : 0));
+      });
+    }
 
     await this.prisma.$transaction(async (tx) => {
       // Deduct from back store
@@ -425,9 +477,8 @@ export class InventoryService {
       });
 
       // Add pairs to shelf per size
-      for (let i = 0; i < sizeGroup.variants.length; i++) {
-        const variant = sizeGroup.variants[i];
-        const pairs = pairsPerSize + (i < remainder ? 1 : 0);
+      for (const variant of variantsAsc) {
+        const pairs = pairsByVariant.get(variant.id) ?? 0;
         if (pairs === 0) continue;
 
         await tx.shelfStock.upsert({
@@ -465,7 +516,8 @@ export class InventoryService {
       success: true,
       unitsCracked: params.unitsToCrack,
       pairsAdded: totalPairs,
-      pairsPerSize,
+      // Echo what was actually applied so the UI can show it.
+      sizeBreakdown: variantsAsc.map((v) => ({ variantId: v.id, size: v.size, pairs: pairsByVariant.get(v.id) ?? 0 })),
     };
   }
 

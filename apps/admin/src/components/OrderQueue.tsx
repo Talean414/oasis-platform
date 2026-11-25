@@ -6,6 +6,11 @@ import { useState } from 'react';
 import { Order } from '../types';
 
 import styles from './OrderQueue.module.css';
+import { toast } from '../store/toast.store';
+import { useFeaturesStore } from '../store/features.store';
+import { fetchReceipt } from '../services/api';
+import { printReceipt } from './ReceiptPrint';
+import { DiscountApprovals } from './DiscountApprovals';
 
 interface Props {
   orders: Order[];
@@ -32,6 +37,7 @@ interface Props {
 const FILTERS = [
   'PENDING',
   'APPROVED',
+  'COMPLETED',
   'REJECTED',
   'ON_HOLD',
   'ALL',
@@ -55,6 +61,13 @@ const STATUS_CONFIG: Record<
 
   APPROVED: {
     label: 'Approved',
+    color: '#22c55e',
+    bg: '#14532d',
+    border: '#166534',
+  },
+
+  COMPLETED: {
+    label: 'Complete',
     color: '#22c55e',
     bg: '#14532d',
     border: '#166534',
@@ -100,6 +113,8 @@ export function OrderQueue({
   const [rejectReason, setRejectReason] =
     useState('');
 
+  const showReceipts = useFeaturesStore((st) => st.isOn('pos.receipts'));
+  const [printing, setPrinting] = useState<string | null>(null);
   const [showRejectInput, setShowRejectInput] =
     useState<string | null>(null);
 
@@ -136,6 +151,8 @@ export function OrderQueue({
   return (
     <div className={styles.root}>
       {/* HEADER */}
+
+      <DiscountApprovals />
 
       <div className={styles.header}>
         <div>
@@ -234,6 +251,12 @@ export function OrderQueue({
             const isExpanded = expandedId === order.id;
             const isPending = order.status === 'PENDING';
             const isActing = actionLoading === order.id;
+            // Approval consumes stock, so it needs the order paid in full. The
+            // server enforces this too; the UI just explains it up front.
+            const balanceDue = Number(order.balanceDue ?? 0);
+            const amountPaid = Number(order.amountPaid ?? 0);
+            const awaitingPayment = balanceDue > 0;
+            const cashTaken = amountPaid > 0;
             const showReject = showRejectInput === order.id;
 
             return (
@@ -392,7 +415,7 @@ export function OrderQueue({
                       <div className={styles.rejectSection}>
                         <input
                           className={styles.rejectInput}
-                          placeholder="Reason for rejection (optional)"
+                          placeholder="Reason for voiding this sale (required)"
                           value={rejectReason}
                           onChange={(e) =>
                             setRejectReason(e.target.value)
@@ -405,17 +428,54 @@ export function OrderQueue({
                     {/* ACTIONS */}
 
                     {isPending && (
+                      <div className={styles.paymentLine}>
+                        <span>Paid KES {Number(order.amountPaid ?? 0).toLocaleString('en-KE', { minimumFractionDigits: 2 })}</span>
+                        {showReceipts && order.vatAmount !== undefined && (
+                          <span>Incl. VAT KES {Number(order.vatAmount).toLocaleString('en-KE', { minimumFractionDigits: 2 })}</span>
+                        )}
+                        <span className={awaitingPayment ? styles.balanceOpen : styles.balanceClear}>
+                          {awaitingPayment
+                            ? `Balance due KES ${balanceDue.toLocaleString('en-KE', { minimumFractionDigits: 2 })}`
+                            : 'Paid in full'}
+                        </span>
+                      </div>
+                    )}
+
+                    {showReceipts &&
+                      // Zero-value replacement orders get no receipt (owner decision, D11).
+                      !(Number(order.total) === 0 && !!order.exchangeOfOrderId) &&
+                      (order.status === 'APPROVED' || order.status === 'COMPLETED') && (
                       <div className={styles.actions}>
                         <button
-                          className={styles.approveBtn}
-                          onClick={() =>
-                            doAction(order.id, 'APPROVED')
-                          }
-                          disabled={isActing}
+                          className={styles.holdBtn}
+                          disabled={printing === order.id}
+                          onClick={async () => {
+                            setPrinting(order.id);
+                            try {
+                              const receipt = await fetchReceipt(order.id);
+                              if (!(await printReceipt(receipt))) {
+                                toast.error('Allow pop-ups for this site to print the receipt.');
+                              }
+                            } catch (err: any) {
+                              toast.error(err?.response?.data?.message ?? 'Could not load the receipt.');
+                            } finally {
+                              setPrinting(null);
+                            }
+                          }}
                         >
-                          {isActing ? '…' : '✓ Approve'}
+                          {printing === order.id ? 'Preparing…' : '🖨 Print receipt'}
                         </button>
+                      </div>
+                    )}
 
+                    {isPending && awaitingPayment && (
+                      <p className={styles.hint}>
+                        Completes automatically when the cash tender clears the balance.
+                      </p>
+                    )}
+
+                    {isPending && (
+                      <div className={styles.actions}>
                         <button
                           className={styles.holdBtn}
                           onClick={() =>
@@ -430,6 +490,7 @@ export function OrderQueue({
                           <>
                             <button
                               className={styles.rejectConfirmBtn}
+                              disabled={isActing || !rejectReason.trim()}
                               onClick={() =>
                                 doAction(
                                   order.id,
@@ -437,9 +498,8 @@ export function OrderQueue({
                                   rejectReason,
                                 )
                               }
-                              disabled={isActing}
                             >
-                              Confirm reject
+                              Confirm void
                             </button>
 
                             <button
@@ -458,9 +518,10 @@ export function OrderQueue({
                             onClick={() =>
                               setShowRejectInput(order.id)
                             }
-                            disabled={isActing}
+                            disabled={isActing || cashTaken}
+                            title={cashTaken ? 'Cash has been taken on this order. Refunds are not available yet.' : undefined}
                           >
-                            ✗ Reject
+                            ✗ Void sale
                           </button>
                         )}
                       </div>

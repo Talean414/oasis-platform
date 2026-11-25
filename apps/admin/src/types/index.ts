@@ -3,7 +3,8 @@ export type OrderStatus =
   | 'APPROVED'
   | 'REJECTED'
   | 'CANCELLED'
-  | 'ON_HOLD';
+  | 'ON_HOLD'
+  | 'COMPLETED';
 
 export type OrderType = 'WHOLESALE' | 'RETAIL';
 
@@ -31,6 +32,16 @@ export interface Order {
   items: OrderItem[];
   createdAt: string;
   updatedAt: string;
+  // Cash taken so far and what is still owed, from the order service. Decimal
+  // strings, e.g. "1200.00".
+  amountPaid?: string;
+  balanceDue?: string;
+  // VAT contained in the VAT-inclusive total. Decimal string.
+  vatAmount?: string;
+  // Set on zero-value replacement orders created by the exchange flow
+  // (Step 8, D11). Print is suppressed for those — no receipt for a
+  // zero-value exchange.
+  exchangeOfOrderId?: string | null;
 }
 
 export interface KioskEmployee {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useFeaturesStore } from '../store/features.store';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -53,7 +54,12 @@ import type { RootStackParamList } from '../app';
 // Set per-build via EXPO_PUBLIC_KIOSK_PIN so the PIN can be rotated without a
 // code change. Any value still ships inside the JS bundle — treat it as a
 // deterrent for shop-floor staff, not a cryptographic secret.
-const KIOSK_ADMIN_PIN = process.env.EXPO_PUBLIC_KIOSK_PIN ?? '1234';
+//
+// FAIL CLOSED: a release build made without EXPO_PUBLIC_KIOSK_PIN ships with
+// NO override PIN at all (the unlock is disabled) instead of silently falling
+// back to a well-known default baked into old builds. The 1234 fallback is
+// dev-only so a local dev-client session is not locked out.
+const KIOSK_ADMIN_PIN = process.env.EXPO_PUBLIC_KIOSK_PIN ?? (__DEV__ ? '1234' : undefined);
 
 function uid() {
   return Math.random().toString(36).slice(2, 9);
@@ -89,6 +95,8 @@ interface SentOrder {
   mode: Mode;
   sentAt: string;
   queued?: boolean;
+  orderId?: string;
+  vatAmount?: string;
 }
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Calculator'>;
@@ -104,6 +112,7 @@ export function CalculatorScreen({ navigation }: Props) {
   // Cart, mode, and notes are persisted (MMKV) so an app crash/kill never
   // silently loses an in-progress order — see cart-draft.store.ts.
   const { cart, mode, notes, setCart, setMode, setNotes, clearDraft } = useCartDraftStore();
+  const wholesaleOn = useFeaturesStore((st) => st.isOn('sales.wholesale_mode'));
 
   // Search
   const [query, setQuery] = useState('');
@@ -115,7 +124,6 @@ export function CalculatorScreen({ navigation }: Props) {
   // and repeating per size.
   const [staged, setStaged] = useState<ProductResult | null>(null);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
-  const [customPrice, setCustomPrice] = useState('');
   // Advisory stock dots — refetched fresh each time a product is staged
   // (not polled) since real enforcement stays server-side at order time.
   const [stockByVariant, setStockByVariant] = useState<Record<string, StockLevel>>({});
@@ -130,8 +138,9 @@ export function CalculatorScreen({ navigation }: Props) {
 
   // Cart
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editQty, setEditQty] = useState('');
   const [editPrice, setEditPrice] = useState('');
+  const [editReason, setEditReason] = useState('');
+  const [editQty, setEditQty] = useState('');
 
   // Submission
   const [submitting, setSubmitting] = useState(false);
@@ -150,7 +159,11 @@ export function CalculatorScreen({ navigation }: Props) {
 
   // ── Socket ────────────────────────────────────────────────────────────────
   const handleOrderStatus = useCallback((payload: OrderStatusPayload) => {
-    Vibration.vibrate(payload.status === 'APPROVED' ? [0, 80] : [0, 80, 80, 80]);
+    Vibration.vibrate(
+      payload.status === 'APPROVED' || payload.status === 'COMPLETED'
+        ? [0, 80]
+        : [0, 80, 80, 80],
+    );
     setNotification({
       status: payload.status,
       reason: payload.reason,
@@ -159,6 +172,18 @@ export function CalculatorScreen({ navigation }: Props) {
     });
   }, []);
   useSocket(handleOrderStatus);
+
+  // ── Feature flags ──────────────────────────────────────────────────────────
+  useEffect(() => { useFeaturesStore.getState().refresh(); }, []);
+  // If Wholesale is switched off while a wholesale cart exists, drop to Retail
+  // and clear the draft so no wholesale prices stay under a retail label.
+  useEffect(() => {
+    if (!wholesaleOn && mode === 'WHOLESALE') {
+      setMode('RETAIL'); resetForm(); clearDraft();
+      setEditingId(null); setSentOrder(null);
+      setPairingErrors([]); setPairingWarnings([]);
+    }
+  }, [wholesaleOn, mode]);
 
   // ── Queue listener ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -240,7 +265,6 @@ export function CalculatorScreen({ navigation }: Props) {
     setResults([]);
     setQuery(product.name);
     setQuantities({});
-    setCustomPrice('');
     setStaged(product);
     setStockByVariant({});
 
@@ -267,7 +291,7 @@ export function CalculatorScreen({ navigation }: Props) {
 
   function resetForm() {
     setQuery(''); setResults([]); setStaged(null);
-    setQuantities({}); setCustomPrice('');
+    setQuantities({});
   }
 
   // ── Add batch to cart ────────────────────────────────────────────────────────
@@ -280,8 +304,10 @@ export function CalculatorScreen({ navigation }: Props) {
       showAlert('Enter quantities', 'Enter a quantity for at least one size.');
       return;
     }
-    if (mode === 'RETAIL' && !customPrice) {
-      showAlert('Price required', 'Enter a retail price before adding.');
+    // Retail is always the list price. A different price is a discount,
+    // entered in the discount panel after the sale is sent.
+    if (mode === 'RETAIL' && entries.some((e) => !(Number(e.variant.retailPrice) > 0))) {
+      showAlert('No retail price', 'A size in this batch has no retail price set. Ask a branch admin to set it.');
       return;
     }
 
@@ -291,7 +317,7 @@ export function CalculatorScreen({ navigation }: Props) {
     setCart((prev) => {
       const next = [...prev];
       for (const { variant, qty } of entries) {
-        const price = mode === 'WHOLESALE' ? Number(variant.wholesalePrice) : parseFloat(customPrice);
+        const price = mode === 'WHOLESALE' ? Number(variant.wholesalePrice) : Number(variant.retailPrice);
         const existingIndex = next.findIndex(
           (c) => c.product.id === product.id && c.variant.id === variant.id,
         );
@@ -321,7 +347,8 @@ export function CalculatorScreen({ navigation }: Props) {
   function handleOpenEdit(item: CartItem) {
     setEditingId(item.id);
     setEditQty(String(item.quantity));
-    setEditPrice(mode === 'RETAIL' ? String(item.selectedPrice) : '');
+    setEditPrice(String(item.selectedPrice));
+    setEditReason(item.overrideReason ?? '');
   }
 
   function handleSaveEdit(itemId: string) {
@@ -331,14 +358,44 @@ export function CalculatorScreen({ navigation }: Props) {
     setCart((prev) =>
       prev.map((item) => {
         if (item.id !== itemId) return item;
-        const newPrice = mode === 'RETAIL' && editPrice ? parseFloat(editPrice) : item.selectedPrice;
-        return { ...item, quantity: qty, selectedPrice: newPrice, total: qty * newPrice };
+        if (mode !== 'RETAIL') {
+          return { ...item, quantity: qty, total: qty * item.selectedPrice };
+        }
+        // RETAIL negotiation (D1): validate against the 50%-of-listed floor
+        // before touching the cart. The server re-validates on submit.
+        const listed = item.retailPrice ?? 0;
+        const floor = Math.ceil(listed * 0.5);
+        const price = Number(editPrice);
+        if (!Number.isFinite(price) || editPrice.trim() === '') {
+          showAlert('Invalid price', 'Enter the negotiated price.');
+          return item;
+        }
+        if (price > listed) {
+          showAlert('Above listed price', `Cannot charge more than the listed price (KES ${listed.toLocaleString()}).`);
+          return item;
+        }
+        if (price < floor) {
+          showAlert(
+            'Below the 50% floor',
+            `KES ${price.toLocaleString()} is below the floor of KES ${floor.toLocaleString()}. ` +
+              'Charge at least the floor, or use an admin-approved discount for anything below it.',
+          );
+          return item;
+        }
+        const reason = editReason.trim();
+        return {
+          ...item,
+          quantity: qty,
+          selectedPrice: price,
+          overrideReason: price === listed ? null : reason || null,
+          total: qty * price,
+        };
       }),
     );
     setEditingId(null);
   }
 
-  function handleCancelEdit() { setEditingId(null); setEditQty(''); setEditPrice(''); }
+  function handleCancelEdit() { setEditingId(null); setEditQty(''); setEditPrice(''); setEditReason(''); }
   function handleRemoveItem(id: string) {
     if (editingId === id) setEditingId(null);
     setCart((prev) => prev.filter((c) => c.id !== id));
@@ -435,6 +492,7 @@ export function CalculatorScreen({ navigation }: Props) {
         wholesalePrice: item.wholesalePrice,
         retailPrice: item.retailPrice ?? undefined,
         selectedPrice: item.selectedPrice,
+        overrideReason: item.overrideReason ?? undefined,
       })),
     };
 
@@ -453,9 +511,17 @@ export function CalculatorScreen({ navigation }: Props) {
         return;
       }
 
-      await api.post('/orders', orderPayload);
+      const created = await api.post('/orders', orderPayload);
       Vibration.vibrate([0, 80]);
-      setSentOrder({ items: [...cart], total: grandTotal, mode, sentAt, queued: false });
+      setSentOrder({
+        items: [...cart],
+        total: grandTotal,
+        mode,
+        sentAt,
+        queued: false,
+        orderId: created.data?.id,
+        vatAmount: created.data?.vatAmount,
+      });
       clearDraft(); resetForm(); setEditingId(null);
       setPairingErrors([]); setPairingWarnings([]);
     } catch (err) {
@@ -490,6 +556,12 @@ export function CalculatorScreen({ navigation }: Props) {
 
   // ── Kiosk PIN ──────────────────────────────────────────────────────────────
   function handleKioskPinSubmit() {
+    if (KIOSK_ADMIN_PIN === undefined) {
+      // No PIN baked into this build — override disabled by design.
+      setPinError(true);
+      Vibration.vibrate([0, 80, 80, 80]);
+      return;
+    }
     if (kioskPin === KIOSK_ADMIN_PIN) {
       useAuthStore.getState().setKioskMode('NORMAL');
       setShowKioskPin(false); setKioskPin(''); setPinError(false);
@@ -512,7 +584,7 @@ export function CalculatorScreen({ navigation }: Props) {
   const batchPairs = batchEntries.reduce((sum, e) => sum + e.qty, 0);
   const batchTotal = staged
     ? batchEntries.reduce((sum, e) => {
-        const price = mode === 'WHOLESALE' ? Number(e.variant.wholesalePrice) : (parseFloat(customPrice) || 0);
+        const price = mode === 'WHOLESALE' ? Number(e.variant.wholesalePrice) : Number(e.variant.retailPrice) || 0;
         return sum + e.qty * price;
       }, 0)
     : 0;
@@ -521,6 +593,7 @@ export function CalculatorScreen({ navigation }: Props) {
   const notifConfig = notification
     ? {
         APPROVED: { color: colors.green, bg: colors.greenDim, border: colors.greenBorder, icon: '✓', label: 'Order approved' },
+        COMPLETED: { color: colors.green, bg: colors.greenDim, border: colors.greenBorder, icon: '✓', label: 'Sale complete' },
         REJECTED: { color: colors.red, bg: colors.redDim, border: colors.redBorder, icon: '✗', label: 'Order declined' },
         CANCELLED: { color: colors.red, bg: colors.redDim, border: colors.redBorder, icon: '✗', label: 'Order cancelled' },
         ON_HOLD: { color: colors.amber, bg: colors.amberDim, border: colors.amberBorder, icon: '⏸', label: 'Order on hold' },
@@ -549,6 +622,7 @@ export function CalculatorScreen({ navigation }: Props) {
               <Badge label={`${pendingCount} queued`} tone="amber" />
             </TouchableOpacity>
           )}
+          {wholesaleOn && (
           <View style={styles.modeToggle}>
             {(['WHOLESALE', 'RETAIL'] as Mode[]).map((m) => (
               <TouchableOpacity
@@ -562,6 +636,7 @@ export function CalculatorScreen({ navigation }: Props) {
               </TouchableOpacity>
             ))}
           </View>
+          )}
           <TouchableOpacity style={styles.gearBtn} onPress={() => navigation.navigate('Settings')}>
             <Text style={styles.gearText}>⚙</Text>
           </TouchableOpacity>
@@ -641,15 +716,6 @@ export function CalculatorScreen({ navigation }: Props) {
               </Text>
             </View>
 
-            {mode === 'RETAIL' && (
-              <Input
-                placeholder="Retail price per pair (KES)"
-                keyboardType="numeric"
-                value={customPrice}
-                onChangeText={setCustomPrice}
-              />
-            )}
-
             {mode === 'WHOLESALE' && staged.pairingRuleApplies && (
               <Text style={styles.pairingHint}>
                 Enter mirror sizes together (e.g. 36 &amp; 41) to satisfy the pairing rule.
@@ -683,12 +749,14 @@ export function CalculatorScreen({ navigation }: Props) {
             editingId={editingId}
             editQty={editQty}
             editPrice={editPrice}
+            editReason={editReason}
             onOpenEdit={handleOpenEdit}
             onCancelEdit={handleCancelEdit}
             onSaveEdit={handleSaveEdit}
             onRemoveItem={handleRemoveItem}
             onEditQtyChange={setEditQty}
             onEditPriceChange={setEditPrice}
+            onEditReasonChange={setEditReason}
           />
         )}
 
@@ -724,18 +792,24 @@ export function CalculatorScreen({ navigation }: Props) {
         <View style={styles.pinOverlay}>
           <Card>
             <Text style={styles.pinTitle}>Admin unlock</Text>
-            <Text style={styles.pinSubtitle}>Enter admin PIN to exit kiosk mode</Text>
-            <Input
-              style={StyleSheet.flatten([styles.pinInput, pinError && styles.pinInputError])}
-              placeholder="PIN"
-              secureTextEntry
-              keyboardType="number-pad"
-              value={kioskPin}
-              onChangeText={(t) => { setKioskPin(t); setPinError(false); }}
-              maxLength={8}
-              autoFocus
-            />
-            {pinError && <Text style={styles.pinError}>Incorrect PIN. Try again.</Text>}
+            <Text style={styles.pinSubtitle}>
+              {KIOSK_ADMIN_PIN === undefined
+                ? 'Kiosk override is not configured in this build. Rebuild with EXPO_PUBLIC_KIOSK_PIN set to enable it.'
+                : 'Enter admin PIN to exit kiosk mode'}
+            </Text>
+            {KIOSK_ADMIN_PIN !== undefined && (
+              <Input
+                style={StyleSheet.flatten([styles.pinInput, pinError && styles.pinInputError])}
+                placeholder="PIN"
+                secureTextEntry
+                keyboardType="number-pad"
+                value={kioskPin}
+                onChangeText={(t) => { setKioskPin(t); setPinError(false); }}
+                maxLength={8}
+                autoFocus
+              />
+            )}
+            {KIOSK_ADMIN_PIN !== undefined && pinError && <Text style={styles.pinError}>Incorrect PIN. Try again.</Text>}
             <View style={styles.pinActions}>
               <Button
                 title="Cancel"
@@ -743,11 +817,13 @@ export function CalculatorScreen({ navigation }: Props) {
                 onPress={() => { setShowKioskPin(false); setKioskPin(''); setPinError(false); }}
                 style={{ flex: 1 }}
               />
-              <Button
-                title="Unlock"
-                onPress={handleKioskPinSubmit}
-                style={{ flex: 1 }}
-              />
+              {KIOSK_ADMIN_PIN !== undefined && (
+                <Button
+                  title="Unlock"
+                  onPress={handleKioskPinSubmit}
+                  style={{ flex: 1 }}
+                />
+              )}
             </View>
           </Card>
         </View>

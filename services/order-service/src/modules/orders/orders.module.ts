@@ -4,6 +4,10 @@ import { ClientsModule } from '../../common/clients/client.module';
 
 import { OrdersController } from './controllers/orders.controller';
 import { OrdersService } from './services/orders.service';
+import { DiscountsController } from './controllers/discounts.controller';
+import { DiscountsService } from './discounts.service';
+import { ExchangesController } from '../exchanges/controllers/exchanges.controller';
+import { ExchangesService } from '../exchanges/services/exchanges.service';
 
 
 @Module({
@@ -11,6 +15,8 @@ import { OrdersService } from './services/orders.service';
 
   providers: [
     OrdersService,
+    DiscountsService,
+    ExchangesService,
   ],
 
   exports: [
@@ -19,6 +25,8 @@ import { OrdersService } from './services/orders.service';
 
   controllers: [
     OrdersController,
+    DiscountsController,
+    ExchangesController,
   ],
 })
 export class OrdersModule {}

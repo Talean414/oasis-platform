@@ -24,10 +24,25 @@ export type Order = $Result.DefaultSelection<Prisma.$OrderPayload>
  */
 export type OrderItem = $Result.DefaultSelection<Prisma.$OrderItemPayload>
 /**
+ * Model OrderPayment
+ * 
+ */
+export type OrderPayment = $Result.DefaultSelection<Prisma.$OrderPaymentPayload>
+/**
  * Model OrderApproval
  * 
  */
 export type OrderApproval = $Result.DefaultSelection<Prisma.$OrderApprovalPayload>
+/**
+ * Model OrderDiscount
+ * 
+ */
+export type OrderDiscount = $Result.DefaultSelection<Prisma.$OrderDiscountPayload>
+/**
+ * Model BranchDiscountThreshold
+ * 
+ */
+export type BranchDiscountThreshold = $Result.DefaultSelection<Prisma.$BranchDiscountThresholdPayload>
 
 /**
  * Enums
@@ -41,6 +56,14 @@ export namespace $Enums {
 export type OrderType = (typeof OrderType)[keyof typeof OrderType]
 
 
+export const PaymentMethod: {
+  CASH: 'CASH',
+  MPESA: 'MPESA'
+};
+
+export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]
+
+
 export const OrderStatus: {
   PENDING: 'PENDING',
   ON_HOLD: 'ON_HOLD',
@@ -52,15 +75,56 @@ export const OrderStatus: {
 
 export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus]
 
+
+export const DiscountScope: {
+  LINE: 'LINE',
+  ORDER: 'ORDER'
+};
+
+export type DiscountScope = (typeof DiscountScope)[keyof typeof DiscountScope]
+
+
+export const DiscountKind: {
+  PERCENT: 'PERCENT',
+  AMOUNT: 'AMOUNT'
+};
+
+export type DiscountKind = (typeof DiscountKind)[keyof typeof DiscountKind]
+
+
+export const DiscountStatus: {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED'
+};
+
+export type DiscountStatus = (typeof DiscountStatus)[keyof typeof DiscountStatus]
+
 }
 
 export type OrderType = $Enums.OrderType
 
 export const OrderType: typeof $Enums.OrderType
 
+export type PaymentMethod = $Enums.PaymentMethod
+
+export const PaymentMethod: typeof $Enums.PaymentMethod
+
 export type OrderStatus = $Enums.OrderStatus
 
 export const OrderStatus: typeof $Enums.OrderStatus
+
+export type DiscountScope = $Enums.DiscountScope
+
+export const DiscountScope: typeof $Enums.DiscountScope
+
+export type DiscountKind = $Enums.DiscountKind
+
+export const DiscountKind: typeof $Enums.DiscountKind
+
+export type DiscountStatus = $Enums.DiscountStatus
+
+export const DiscountStatus: typeof $Enums.DiscountStatus
 
 /**
  * ##  Prisma Client ʲˢ
@@ -204,6 +268,16 @@ export class PrismaClient<
   get orderItem(): Prisma.OrderItemDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.orderPayment`: Exposes CRUD operations for the **OrderPayment** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more OrderPayments
+    * const orderPayments = await prisma.orderPayment.findMany()
+    * ```
+    */
+  get orderPayment(): Prisma.OrderPaymentDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.orderApproval`: Exposes CRUD operations for the **OrderApproval** model.
     * Example usage:
     * ```ts
@@ -212,6 +286,26 @@ export class PrismaClient<
     * ```
     */
   get orderApproval(): Prisma.OrderApprovalDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.orderDiscount`: Exposes CRUD operations for the **OrderDiscount** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more OrderDiscounts
+    * const orderDiscounts = await prisma.orderDiscount.findMany()
+    * ```
+    */
+  get orderDiscount(): Prisma.OrderDiscountDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.branchDiscountThreshold`: Exposes CRUD operations for the **BranchDiscountThreshold** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more BranchDiscountThresholds
+    * const branchDiscountThresholds = await prisma.branchDiscountThreshold.findMany()
+    * ```
+    */
+  get branchDiscountThreshold(): Prisma.BranchDiscountThresholdDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -648,7 +742,10 @@ export namespace Prisma {
   export const ModelName: {
     Order: 'Order',
     OrderItem: 'OrderItem',
-    OrderApproval: 'OrderApproval'
+    OrderPayment: 'OrderPayment',
+    OrderApproval: 'OrderApproval',
+    OrderDiscount: 'OrderDiscount',
+    BranchDiscountThreshold: 'BranchDiscountThreshold'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -664,7 +761,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "order" | "orderItem" | "orderApproval"
+      modelProps: "order" | "orderItem" | "orderPayment" | "orderApproval" | "orderDiscount" | "branchDiscountThreshold"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -816,6 +913,80 @@ export namespace Prisma {
           }
         }
       }
+      OrderPayment: {
+        payload: Prisma.$OrderPaymentPayload<ExtArgs>
+        fields: Prisma.OrderPaymentFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.OrderPaymentFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.OrderPaymentFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          findFirst: {
+            args: Prisma.OrderPaymentFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.OrderPaymentFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          findMany: {
+            args: Prisma.OrderPaymentFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>[]
+          }
+          create: {
+            args: Prisma.OrderPaymentCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          createMany: {
+            args: Prisma.OrderPaymentCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.OrderPaymentCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>[]
+          }
+          delete: {
+            args: Prisma.OrderPaymentDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          update: {
+            args: Prisma.OrderPaymentUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          deleteMany: {
+            args: Prisma.OrderPaymentDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.OrderPaymentUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.OrderPaymentUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>[]
+          }
+          upsert: {
+            args: Prisma.OrderPaymentUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderPaymentPayload>
+          }
+          aggregate: {
+            args: Prisma.OrderPaymentAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateOrderPayment>
+          }
+          groupBy: {
+            args: Prisma.OrderPaymentGroupByArgs<ExtArgs>
+            result: $Utils.Optional<OrderPaymentGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.OrderPaymentCountArgs<ExtArgs>
+            result: $Utils.Optional<OrderPaymentCountAggregateOutputType> | number
+          }
+        }
+      }
       OrderApproval: {
         payload: Prisma.$OrderApprovalPayload<ExtArgs>
         fields: Prisma.OrderApprovalFieldRefs
@@ -887,6 +1058,154 @@ export namespace Prisma {
           count: {
             args: Prisma.OrderApprovalCountArgs<ExtArgs>
             result: $Utils.Optional<OrderApprovalCountAggregateOutputType> | number
+          }
+        }
+      }
+      OrderDiscount: {
+        payload: Prisma.$OrderDiscountPayload<ExtArgs>
+        fields: Prisma.OrderDiscountFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.OrderDiscountFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderDiscountPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.OrderDiscountFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderDiscountPayload>
+          }
+          findFirst: {
+            args: Prisma.OrderDiscountFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderDiscountPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.OrderDiscountFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderDiscountPayload>
+          }
+          findMany: {
+            args: Prisma.OrderDiscountFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderDiscountPayload>[]
+          }
+          create: {
+            args: Prisma.OrderDiscountCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderDiscountPayload>
+          }
+          createMany: {
+            args: Prisma.OrderDiscountCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.OrderDiscountCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderDiscountPayload>[]
+          }
+          delete: {
+            args: Prisma.OrderDiscountDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderDiscountPayload>
+          }
+          update: {
+            args: Prisma.OrderDiscountUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderDiscountPayload>
+          }
+          deleteMany: {
+            args: Prisma.OrderDiscountDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.OrderDiscountUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.OrderDiscountUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderDiscountPayload>[]
+          }
+          upsert: {
+            args: Prisma.OrderDiscountUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OrderDiscountPayload>
+          }
+          aggregate: {
+            args: Prisma.OrderDiscountAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateOrderDiscount>
+          }
+          groupBy: {
+            args: Prisma.OrderDiscountGroupByArgs<ExtArgs>
+            result: $Utils.Optional<OrderDiscountGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.OrderDiscountCountArgs<ExtArgs>
+            result: $Utils.Optional<OrderDiscountCountAggregateOutputType> | number
+          }
+        }
+      }
+      BranchDiscountThreshold: {
+        payload: Prisma.$BranchDiscountThresholdPayload<ExtArgs>
+        fields: Prisma.BranchDiscountThresholdFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.BranchDiscountThresholdFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BranchDiscountThresholdPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.BranchDiscountThresholdFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BranchDiscountThresholdPayload>
+          }
+          findFirst: {
+            args: Prisma.BranchDiscountThresholdFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BranchDiscountThresholdPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.BranchDiscountThresholdFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BranchDiscountThresholdPayload>
+          }
+          findMany: {
+            args: Prisma.BranchDiscountThresholdFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BranchDiscountThresholdPayload>[]
+          }
+          create: {
+            args: Prisma.BranchDiscountThresholdCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BranchDiscountThresholdPayload>
+          }
+          createMany: {
+            args: Prisma.BranchDiscountThresholdCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.BranchDiscountThresholdCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BranchDiscountThresholdPayload>[]
+          }
+          delete: {
+            args: Prisma.BranchDiscountThresholdDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BranchDiscountThresholdPayload>
+          }
+          update: {
+            args: Prisma.BranchDiscountThresholdUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BranchDiscountThresholdPayload>
+          }
+          deleteMany: {
+            args: Prisma.BranchDiscountThresholdDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.BranchDiscountThresholdUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.BranchDiscountThresholdUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BranchDiscountThresholdPayload>[]
+          }
+          upsert: {
+            args: Prisma.BranchDiscountThresholdUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BranchDiscountThresholdPayload>
+          }
+          aggregate: {
+            args: Prisma.BranchDiscountThresholdAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateBranchDiscountThreshold>
+          }
+          groupBy: {
+            args: Prisma.BranchDiscountThresholdGroupByArgs<ExtArgs>
+            result: $Utils.Optional<BranchDiscountThresholdGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.BranchDiscountThresholdCountArgs<ExtArgs>
+            result: $Utils.Optional<BranchDiscountThresholdCountAggregateOutputType> | number
           }
         }
       }
@@ -1000,7 +1319,10 @@ export namespace Prisma {
   export type GlobalOmitConfig = {
     order?: OrderOmit
     orderItem?: OrderItemOmit
+    orderPayment?: OrderPaymentOmit
     orderApproval?: OrderApprovalOmit
+    orderDiscount?: OrderDiscountOmit
+    branchDiscountThreshold?: BranchDiscountThresholdOmit
   }
 
   /* Types for Logging */
@@ -1083,11 +1405,15 @@ export namespace Prisma {
   export type OrderCountOutputType = {
     items: number
     orderApprovals: number
+    payments: number
+    discounts: number
   }
 
   export type OrderCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | OrderCountOutputTypeCountItemsArgs
     orderApprovals?: boolean | OrderCountOutputTypeCountOrderApprovalsArgs
+    payments?: boolean | OrderCountOutputTypeCountPaymentsArgs
+    discounts?: boolean | OrderCountOutputTypeCountDiscountsArgs
   }
 
   // Custom InputTypes
@@ -1115,6 +1441,20 @@ export namespace Prisma {
     where?: OrderApprovalWhereInput
   }
 
+  /**
+   * OrderCountOutputType without action
+   */
+  export type OrderCountOutputTypeCountPaymentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: OrderPaymentWhereInput
+  }
+
+  /**
+   * OrderCountOutputType without action
+   */
+  export type OrderCountOutputTypeCountDiscountsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: OrderDiscountWhereInput
+  }
+
 
   /**
    * Models
@@ -1135,11 +1475,17 @@ export namespace Prisma {
   export type OrderAvgAggregateOutputType = {
     subtotal: Decimal | null
     total: Decimal | null
+    vatRate: Decimal | null
+    vatAmount: Decimal | null
+    discountTotal: Decimal | null
   }
 
   export type OrderSumAggregateOutputType = {
     subtotal: Decimal | null
     total: Decimal | null
+    vatRate: Decimal | null
+    vatAmount: Decimal | null
+    discountTotal: Decimal | null
   }
 
   export type OrderMinAggregateOutputType = {
@@ -1150,8 +1496,17 @@ export namespace Prisma {
     status: $Enums.OrderStatus | null
     subtotal: Decimal | null
     total: Decimal | null
+    vatRate: Decimal | null
+    vatAmount: Decimal | null
+    discountTotal: Decimal | null
     notes: string | null
     reservationReference: string | null
+    exchangeOfOrderId: string | null
+    mpesaStkResultDesc: string | null
+    mpesaStkStatus: string | null
+    mpesaCheckoutRequestId: string | null
+    mpesaMerchantRequestId: string | null
+    mpesaPhone: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1164,8 +1519,17 @@ export namespace Prisma {
     status: $Enums.OrderStatus | null
     subtotal: Decimal | null
     total: Decimal | null
+    vatRate: Decimal | null
+    vatAmount: Decimal | null
+    discountTotal: Decimal | null
     notes: string | null
     reservationReference: string | null
+    exchangeOfOrderId: string | null
+    mpesaStkResultDesc: string | null
+    mpesaStkStatus: string | null
+    mpesaCheckoutRequestId: string | null
+    mpesaMerchantRequestId: string | null
+    mpesaPhone: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1178,8 +1542,17 @@ export namespace Prisma {
     status: number
     subtotal: number
     total: number
+    vatRate: number
+    vatAmount: number
+    discountTotal: number
     notes: number
     reservationReference: number
+    exchangeOfOrderId: number
+    mpesaStkResultDesc: number
+    mpesaStkStatus: number
+    mpesaCheckoutRequestId: number
+    mpesaMerchantRequestId: number
+    mpesaPhone: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -1189,11 +1562,18 @@ export namespace Prisma {
   export type OrderAvgAggregateInputType = {
     subtotal?: true
     total?: true
+    vatRate?: true
+    vatAmount?: true
+    discountTotal?: true
+    mpesaStkResultCode?: true
   }
 
   export type OrderSumAggregateInputType = {
     subtotal?: true
     total?: true
+    vatRate?: true
+    vatAmount?: true
+    discountTotal?: true
   }
 
   export type OrderMinAggregateInputType = {
@@ -1204,8 +1584,17 @@ export namespace Prisma {
     status?: true
     subtotal?: true
     total?: true
+    vatRate?: true
+    vatAmount?: true
+    discountTotal?: true
     notes?: true
     reservationReference?: true
+    exchangeOfOrderId?: true
+    mpesaStkResultDesc?: true
+    mpesaStkStatus?: true
+    mpesaCheckoutRequestId?: true
+    mpesaMerchantRequestId?: true
+    mpesaPhone?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1218,8 +1607,17 @@ export namespace Prisma {
     status?: true
     subtotal?: true
     total?: true
+    vatRate?: true
+    vatAmount?: true
+    discountTotal?: true
     notes?: true
     reservationReference?: true
+    exchangeOfOrderId?: true
+    mpesaStkResultDesc?: true
+    mpesaStkStatus?: true
+    mpesaCheckoutRequestId?: true
+    mpesaMerchantRequestId?: true
+    mpesaPhone?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1232,8 +1630,17 @@ export namespace Prisma {
     status?: true
     subtotal?: true
     total?: true
+    vatRate?: true
+    vatAmount?: true
+    discountTotal?: true
     notes?: true
     reservationReference?: true
+    exchangeOfOrderId?: true
+    mpesaStkResultDesc?: true
+    mpesaStkStatus?: true
+    mpesaCheckoutRequestId?: true
+    mpesaMerchantRequestId?: true
+    mpesaPhone?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -1333,8 +1740,17 @@ export namespace Prisma {
     status: $Enums.OrderStatus
     subtotal: Decimal
     total: Decimal
+    vatRate: Decimal
+    vatAmount: Decimal
+    discountTotal: Decimal
     notes: string | null
     reservationReference: string | null
+    exchangeOfOrderId: string | null
+    mpesaStkResultDesc: string | null
+    mpesaStkStatus: string | null
+    mpesaCheckoutRequestId: string | null
+    mpesaMerchantRequestId: string | null
+    mpesaPhone: string | null
     createdAt: Date
     updatedAt: Date
     _count: OrderCountAggregateOutputType | null
@@ -1366,12 +1782,24 @@ export namespace Prisma {
     status?: boolean
     subtotal?: boolean
     total?: boolean
+    vatRate?: boolean
+    vatAmount?: boolean
+    discountTotal?: boolean
     notes?: boolean
     reservationReference?: boolean
+    exchangeOfOrderId?: boolean
+    mpesaStkResultCode?: boolean
+    mpesaStkResultDesc?: boolean
+    mpesaStkStatus?: boolean
+    mpesaCheckoutRequestId?: boolean
+    mpesaMerchantRequestId?: boolean
+    mpesaPhone?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     items?: boolean | Order$itemsArgs<ExtArgs>
     orderApprovals?: boolean | Order$orderApprovalsArgs<ExtArgs>
+    payments?: boolean | Order$paymentsArgs<ExtArgs>
+    discounts?: boolean | Order$discountsArgs<ExtArgs>
     _count?: boolean | OrderCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["order"]>
 
@@ -1383,8 +1811,18 @@ export namespace Prisma {
     status?: boolean
     subtotal?: boolean
     total?: boolean
+    vatRate?: boolean
+    vatAmount?: boolean
+    discountTotal?: boolean
     notes?: boolean
     reservationReference?: boolean
+    exchangeOfOrderId?: boolean
+    mpesaStkResultCode?: boolean
+    mpesaStkResultDesc?: boolean
+    mpesaStkStatus?: boolean
+    mpesaCheckoutRequestId?: boolean
+    mpesaMerchantRequestId?: boolean
+    mpesaPhone?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["order"]>
@@ -1397,8 +1835,18 @@ export namespace Prisma {
     status?: boolean
     subtotal?: boolean
     total?: boolean
+    vatRate?: boolean
+    vatAmount?: boolean
+    discountTotal?: boolean
     notes?: boolean
     reservationReference?: boolean
+    exchangeOfOrderId?: boolean
+    mpesaStkResultCode?: boolean
+    mpesaStkResultDesc?: boolean
+    mpesaStkStatus?: boolean
+    mpesaCheckoutRequestId?: boolean
+    mpesaMerchantRequestId?: boolean
+    mpesaPhone?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["order"]>
@@ -1411,16 +1859,28 @@ export namespace Prisma {
     status?: boolean
     subtotal?: boolean
     total?: boolean
+    vatRate?: boolean
+    vatAmount?: boolean
+    discountTotal?: boolean
     notes?: boolean
     reservationReference?: boolean
+    exchangeOfOrderId?: boolean
+    mpesaStkResultCode?: boolean
+    mpesaStkResultDesc?: boolean
+    mpesaStkStatus?: boolean
+    mpesaCheckoutRequestId?: boolean
+    mpesaMerchantRequestId?: boolean
+    mpesaPhone?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "branchId" | "employeeId" | "orderType" | "status" | "subtotal" | "total" | "notes" | "reservationReference" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "branchId" | "employeeId" | "orderType" | "status" | "subtotal" | "total" | "vatRate" | "vatAmount" | "discountTotal" | "notes" | "reservationReference" | "exchangeOfOrderId" | "mpesaPhone" | "mpesaMerchantRequestId" | "mpesaCheckoutRequestId" | "mpesaStkStatus" | "mpesaStkResultCode" | "mpesaStkResultDesc" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
   export type OrderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | Order$itemsArgs<ExtArgs>
     orderApprovals?: boolean | Order$orderApprovalsArgs<ExtArgs>
+    payments?: boolean | Order$paymentsArgs<ExtArgs>
+    discounts?: boolean | Order$discountsArgs<ExtArgs>
     _count?: boolean | OrderCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type OrderIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -1431,6 +1891,8 @@ export namespace Prisma {
     objects: {
       items: Prisma.$OrderItemPayload<ExtArgs>[]
       orderApprovals: Prisma.$OrderApprovalPayload<ExtArgs>[]
+      payments: Prisma.$OrderPaymentPayload<ExtArgs>[]
+      discounts: Prisma.$OrderDiscountPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -1440,8 +1902,29 @@ export namespace Prisma {
       status: $Enums.OrderStatus
       subtotal: Prisma.Decimal
       total: Prisma.Decimal
+      vatRate: Prisma.Decimal
+      vatAmount: Prisma.Decimal
+      discountTotal: Prisma.Decimal
       notes: string | null
       reservationReference: string | null
+      exchangeOfOrderId: string | null
+      mpesaStkResultCode: number | null
+      mpesaStkResultDesc: string | null
+    mpesaStkResultDesc: string | null
+      mpesaStkStatus: string | null
+    mpesaStkStatus: string | null
+      mpesaCheckoutRequestId: string | null
+    mpesaCheckoutRequestId: string | null
+      mpesaMerchantRequestId: string | null
+    mpesaMerchantRequestId: string | null
+      mpesaPhone: string | null
+    mpesaPhone: string | null
+    exchangeOfOrderId: string | null
+    mpesaStkResultDesc: string | null
+    mpesaStkStatus: string | null
+    mpesaCheckoutRequestId: string | null
+    mpesaMerchantRequestId: string | null
+    mpesaPhone: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["order"]>
@@ -1840,6 +2323,8 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     items<T extends Order$itemsArgs<ExtArgs> = {}>(args?: Subset<T, Order$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     orderApprovals<T extends Order$orderApprovalsArgs<ExtArgs> = {}>(args?: Subset<T, Order$orderApprovalsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderApprovalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    payments<T extends Order$paymentsArgs<ExtArgs> = {}>(args?: Subset<T, Order$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    discounts<T extends Order$discountsArgs<ExtArgs> = {}>(args?: Subset<T, Order$discountsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1876,8 +2361,18 @@ export namespace Prisma {
     readonly status: FieldRef<"Order", 'OrderStatus'>
     readonly subtotal: FieldRef<"Order", 'Decimal'>
     readonly total: FieldRef<"Order", 'Decimal'>
+    readonly vatRate: FieldRef<"Order", 'Decimal'>
+    readonly vatAmount: FieldRef<"Order", 'Decimal'>
+    readonly discountTotal: FieldRef<"Order", 'Decimal'>
     readonly notes: FieldRef<"Order", 'String'>
     readonly reservationReference: FieldRef<"Order", 'String'>
+    readonly exchangeOfOrderId: FieldRef<"Order", 'String'>
+    readonly mpesaStkResultCode: FieldRef<"Order", 'Int'>
+    readonly mpesaStkResultDesc: FieldRef<"Order", 'String'>
+    readonly mpesaStkStatus: FieldRef<"Order", 'String'>
+    readonly mpesaCheckoutRequestId: FieldRef<"Order", 'String'>
+    readonly mpesaMerchantRequestId: FieldRef<"Order", 'String'>
+    readonly mpesaPhone: FieldRef<"Order", 'String'>
     readonly createdAt: FieldRef<"Order", 'DateTime'>
     readonly updatedAt: FieldRef<"Order", 'DateTime'>
   }
@@ -2321,6 +2816,54 @@ export namespace Prisma {
   }
 
   /**
+   * Order.payments
+   */
+  export type Order$paymentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    where?: OrderPaymentWhereInput
+    orderBy?: OrderPaymentOrderByWithRelationInput | OrderPaymentOrderByWithRelationInput[]
+    cursor?: OrderPaymentWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: OrderPaymentScalarFieldEnum | OrderPaymentScalarFieldEnum[]
+  }
+
+  /**
+   * Order.discounts
+   */
+  export type Order$discountsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountInclude<ExtArgs> | null
+    where?: OrderDiscountWhereInput
+    orderBy?: OrderDiscountOrderByWithRelationInput | OrderDiscountOrderByWithRelationInput[]
+    cursor?: OrderDiscountWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: OrderDiscountScalarFieldEnum | OrderDiscountScalarFieldEnum[]
+  }
+
+  /**
    * Order without action
    */
   export type OrderDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2373,6 +2916,12 @@ export namespace Prisma {
     productId: string | null
     productSku: string | null
     productName: string | null
+    variantId: string | null
+    variantSku: string | null
+    overrideReason: string | null
+    exchangedQuantity: number | null
+    mpesaStkResultCode: number | null
+    size: string | null
     quantity: number | null
     wholesalePrice: Decimal | null
     retailPrice: Decimal | null
@@ -2387,6 +2936,12 @@ export namespace Prisma {
     productId: string | null
     productSku: string | null
     productName: string | null
+    variantId: string | null
+    variantSku: string | null
+    overrideReason: string | null
+    exchangedQuantity: number | null
+    mpesaStkResultCode: number | null
+    size: string | null
     quantity: number | null
     wholesalePrice: Decimal | null
     retailPrice: Decimal | null
@@ -2401,6 +2956,13 @@ export namespace Prisma {
     productId: number
     productSku: number
     productName: number
+    variantId: number
+    variantSku: number
+    overrideReason: number
+    exchangedQuantity: number
+
+    mpesaStkResultCode: number
+    size: number
     quantity: number
     wholesalePrice: number
     retailPrice: number
@@ -2415,6 +2977,8 @@ export namespace Prisma {
     quantity?: true
     wholesalePrice?: true
     retailPrice?: true
+    exchangedQuantity?: true
+    mpesaStkResultCode?: true
     selectedPrice?: true
     total?: true
   }
@@ -2433,6 +2997,12 @@ export namespace Prisma {
     productId?: true
     productSku?: true
     productName?: true
+    variantId?: true
+    variantSku?: true
+    overrideReason?: true
+    exchangedQuantity?: true
+    mpesaStkResultCode?: true
+    size?: true
     quantity?: true
     wholesalePrice?: true
     retailPrice?: true
@@ -2447,6 +3017,12 @@ export namespace Prisma {
     productId?: true
     productSku?: true
     productName?: true
+    variantId?: true
+    variantSku?: true
+    overrideReason?: true
+    exchangedQuantity?: true
+    mpesaStkResultCode?: true
+    size?: true
     quantity?: true
     wholesalePrice?: true
     retailPrice?: true
@@ -2461,6 +3037,12 @@ export namespace Prisma {
     productId?: true
     productSku?: true
     productName?: true
+    variantId?: true
+    variantSku?: true
+    overrideReason?: true
+    exchangedQuantity?: true
+    mpesaStkResultCode?: true
+    size?: true
     quantity?: true
     wholesalePrice?: true
     retailPrice?: true
@@ -2562,6 +3144,12 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId: string | null
+    variantSku: string | null
+    overrideReason: string | null
+    exchangedQuantity: number | null
+    mpesaStkResultCode: number | null
+    size: string | null
     quantity: number
     wholesalePrice: Decimal
     retailPrice: Decimal | null
@@ -2595,6 +3183,11 @@ export namespace Prisma {
     productId?: boolean
     productSku?: boolean
     productName?: boolean
+    variantId?: boolean
+    variantSku?: boolean
+    overrideReason?: boolean
+    exchangedQuantity?: boolean
+    size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
     retailPrice?: boolean
@@ -2610,6 +3203,11 @@ export namespace Prisma {
     productId?: boolean
     productSku?: boolean
     productName?: boolean
+    variantId?: boolean
+    variantSku?: boolean
+    overrideReason?: boolean
+    exchangedQuantity?: boolean
+    size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
     retailPrice?: boolean
@@ -2625,6 +3223,11 @@ export namespace Prisma {
     productId?: boolean
     productSku?: boolean
     productName?: boolean
+    variantId?: boolean
+    variantSku?: boolean
+    overrideReason?: boolean
+    exchangedQuantity?: boolean
+    size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
     retailPrice?: boolean
@@ -2640,6 +3243,11 @@ export namespace Prisma {
     productId?: boolean
     productSku?: boolean
     productName?: boolean
+    variantId?: boolean
+    variantSku?: boolean
+    overrideReason?: boolean
+    exchangedQuantity?: boolean
+    size?: boolean
     quantity?: boolean
     wholesalePrice?: boolean
     retailPrice?: boolean
@@ -2648,7 +3256,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type OrderItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "productId" | "productSku" | "productName" | "quantity" | "wholesalePrice" | "retailPrice" | "selectedPrice" | "total" | "createdAt", ExtArgs["result"]["orderItem"]>
+  export type OrderItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "productId" | "productSku" | "productName" | "variantId" | "variantSku" | "overrideReason" | "exchangedQuantity" | "size" | "quantity" | "wholesalePrice" | "retailPrice" | "selectedPrice" | "total" | "createdAt", ExtArgs["result"]["orderItem"]>
   export type OrderItemInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     order?: boolean | OrderDefaultArgs<ExtArgs>
   }
@@ -2670,6 +3278,14 @@ export namespace Prisma {
       productId: string
       productSku: string
       productName: string
+      variantId: string | null
+      variantSku: string | null
+      overrideReason: string | null
+      exchangedQuantity: number | null
+    mpesaStkResultCode: number | null
+    exchangedQuantity: number | null
+    mpesaStkResultCode: number | null
+      size: string | null
       quantity: number
       wholesalePrice: Prisma.Decimal
       retailPrice: Prisma.Decimal | null
@@ -3105,6 +3721,11 @@ export namespace Prisma {
     readonly productId: FieldRef<"OrderItem", 'String'>
     readonly productSku: FieldRef<"OrderItem", 'String'>
     readonly productName: FieldRef<"OrderItem", 'String'>
+    readonly variantId: FieldRef<"OrderItem", 'String'>
+    readonly variantSku: FieldRef<"OrderItem", 'String'>
+    readonly overrideReason: FieldRef<"OrderItem", 'String'>
+    readonly exchangedQuantity: FieldRef<"OrderItem", 'Int'>
+    readonly size: FieldRef<"OrderItem", 'String'>
     readonly quantity: FieldRef<"OrderItem", 'Int'>
     readonly wholesalePrice: FieldRef<"OrderItem", 'Decimal'>
     readonly retailPrice: FieldRef<"OrderItem", 'Decimal'>
@@ -3527,6 +4148,1150 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: OrderItemInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model OrderPayment
+   */
+
+  export type AggregateOrderPayment = {
+    _count: OrderPaymentCountAggregateOutputType | null
+    _avg: OrderPaymentAvgAggregateOutputType | null
+    _sum: OrderPaymentSumAggregateOutputType | null
+    _min: OrderPaymentMinAggregateOutputType | null
+    _max: OrderPaymentMaxAggregateOutputType | null
+  }
+
+  export type OrderPaymentAvgAggregateOutputType = {
+    amountTendered: Decimal | null
+    amountApplied: Decimal | null
+    changeGiven: Decimal | null
+  }
+
+  export type OrderPaymentSumAggregateOutputType = {
+    amountTendered: Decimal | null
+    amountApplied: Decimal | null
+    changeGiven: Decimal | null
+  }
+
+  export type OrderPaymentMinAggregateOutputType = {
+    id: string | null
+    orderId: string | null
+    method: $Enums.PaymentMethod | null
+    amountTendered: Decimal | null
+    amountApplied: Decimal | null
+    changeGiven: Decimal | null
+    recordedBy: string | null
+    createdAt: Date | null
+  }
+
+  export type OrderPaymentMaxAggregateOutputType = {
+    id: string | null
+    orderId: string | null
+    method: $Enums.PaymentMethod | null
+    amountTendered: Decimal | null
+    amountApplied: Decimal | null
+    changeGiven: Decimal | null
+    recordedBy: string | null
+    createdAt: Date | null
+  }
+
+  export type OrderPaymentCountAggregateOutputType = {
+    id: number
+    orderId: number
+    method: number
+    amountTendered: number
+    amountApplied: number
+    changeGiven: number
+    recordedBy: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type OrderPaymentAvgAggregateInputType = {
+    amountTendered?: true
+    amountApplied?: true
+    changeGiven?: true
+  }
+
+  export type OrderPaymentSumAggregateInputType = {
+    amountTendered?: true
+    amountApplied?: true
+    changeGiven?: true
+  }
+
+  export type OrderPaymentMinAggregateInputType = {
+    id?: true
+    orderId?: true
+    method?: true
+    amountTendered?: true
+    amountApplied?: true
+    changeGiven?: true
+    recordedBy?: true
+    createdAt?: true
+  }
+
+  export type OrderPaymentMaxAggregateInputType = {
+    id?: true
+    orderId?: true
+    method?: true
+    amountTendered?: true
+    amountApplied?: true
+    changeGiven?: true
+    recordedBy?: true
+    createdAt?: true
+  }
+
+  export type OrderPaymentCountAggregateInputType = {
+    id?: true
+    orderId?: true
+    method?: true
+    amountTendered?: true
+    amountApplied?: true
+    changeGiven?: true
+    recordedBy?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type OrderPaymentAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which OrderPayment to aggregate.
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderPayments to fetch.
+     */
+    orderBy?: OrderPaymentOrderByWithRelationInput | OrderPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: OrderPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderPayments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned OrderPayments
+    **/
+    _count?: true | OrderPaymentCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: OrderPaymentAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: OrderPaymentSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: OrderPaymentMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: OrderPaymentMaxAggregateInputType
+  }
+
+  export type GetOrderPaymentAggregateType<T extends OrderPaymentAggregateArgs> = {
+        [P in keyof T & keyof AggregateOrderPayment]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateOrderPayment[P]>
+      : GetScalarType<T[P], AggregateOrderPayment[P]>
+  }
+
+
+
+
+  export type OrderPaymentGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: OrderPaymentWhereInput
+    orderBy?: OrderPaymentOrderByWithAggregationInput | OrderPaymentOrderByWithAggregationInput[]
+    by: OrderPaymentScalarFieldEnum[] | OrderPaymentScalarFieldEnum
+    having?: OrderPaymentScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: OrderPaymentCountAggregateInputType | true
+    _avg?: OrderPaymentAvgAggregateInputType
+    _sum?: OrderPaymentSumAggregateInputType
+    _min?: OrderPaymentMinAggregateInputType
+    _max?: OrderPaymentMaxAggregateInputType
+  }
+
+  export type OrderPaymentGroupByOutputType = {
+    id: string
+    orderId: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal
+    amountApplied: Decimal
+    changeGiven: Decimal
+    recordedBy: string
+    createdAt: Date
+    _count: OrderPaymentCountAggregateOutputType | null
+    _avg: OrderPaymentAvgAggregateOutputType | null
+    _sum: OrderPaymentSumAggregateOutputType | null
+    _min: OrderPaymentMinAggregateOutputType | null
+    _max: OrderPaymentMaxAggregateOutputType | null
+  }
+
+  type GetOrderPaymentGroupByPayload<T extends OrderPaymentGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<OrderPaymentGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof OrderPaymentGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], OrderPaymentGroupByOutputType[P]>
+            : GetScalarType<T[P], OrderPaymentGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type OrderPaymentSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    orderId?: boolean
+    method?: boolean
+    amountTendered?: boolean
+    amountApplied?: boolean
+    changeGiven?: boolean
+    recordedBy?: boolean
+    createdAt?: boolean
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["orderPayment"]>
+
+  export type OrderPaymentSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    orderId?: boolean
+    method?: boolean
+    amountTendered?: boolean
+    amountApplied?: boolean
+    changeGiven?: boolean
+    recordedBy?: boolean
+    createdAt?: boolean
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["orderPayment"]>
+
+  export type OrderPaymentSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    orderId?: boolean
+    method?: boolean
+    amountTendered?: boolean
+    amountApplied?: boolean
+    changeGiven?: boolean
+    recordedBy?: boolean
+    createdAt?: boolean
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["orderPayment"]>
+
+  export type OrderPaymentSelectScalar = {
+    id?: boolean
+    orderId?: boolean
+    method?: boolean
+    amountTendered?: boolean
+    amountApplied?: boolean
+    changeGiven?: boolean
+    recordedBy?: boolean
+    createdAt?: boolean
+  }
+
+  export type OrderPaymentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "method" | "amountTendered" | "amountApplied" | "changeGiven" | "recordedBy" | "createdAt", ExtArgs["result"]["orderPayment"]>
+  export type OrderPaymentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }
+  export type OrderPaymentIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }
+  export type OrderPaymentIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }
+
+  export type $OrderPaymentPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "OrderPayment"
+    objects: {
+      order: Prisma.$OrderPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      orderId: string
+      method: $Enums.PaymentMethod
+      amountTendered: Prisma.Decimal
+      amountApplied: Prisma.Decimal
+      changeGiven: Prisma.Decimal
+      recordedBy: string
+      createdAt: Date
+    }, ExtArgs["result"]["orderPayment"]>
+    composites: {}
+  }
+
+  type OrderPaymentGetPayload<S extends boolean | null | undefined | OrderPaymentDefaultArgs> = $Result.GetResult<Prisma.$OrderPaymentPayload, S>
+
+  type OrderPaymentCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<OrderPaymentFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: OrderPaymentCountAggregateInputType | true
+    }
+
+  export interface OrderPaymentDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['OrderPayment'], meta: { name: 'OrderPayment' } }
+    /**
+     * Find zero or one OrderPayment that matches the filter.
+     * @param {OrderPaymentFindUniqueArgs} args - Arguments to find a OrderPayment
+     * @example
+     * // Get one OrderPayment
+     * const orderPayment = await prisma.orderPayment.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends OrderPaymentFindUniqueArgs>(args: SelectSubset<T, OrderPaymentFindUniqueArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one OrderPayment that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {OrderPaymentFindUniqueOrThrowArgs} args - Arguments to find a OrderPayment
+     * @example
+     * // Get one OrderPayment
+     * const orderPayment = await prisma.orderPayment.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends OrderPaymentFindUniqueOrThrowArgs>(args: SelectSubset<T, OrderPaymentFindUniqueOrThrowArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first OrderPayment that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentFindFirstArgs} args - Arguments to find a OrderPayment
+     * @example
+     * // Get one OrderPayment
+     * const orderPayment = await prisma.orderPayment.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends OrderPaymentFindFirstArgs>(args?: SelectSubset<T, OrderPaymentFindFirstArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first OrderPayment that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentFindFirstOrThrowArgs} args - Arguments to find a OrderPayment
+     * @example
+     * // Get one OrderPayment
+     * const orderPayment = await prisma.orderPayment.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends OrderPaymentFindFirstOrThrowArgs>(args?: SelectSubset<T, OrderPaymentFindFirstOrThrowArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more OrderPayments that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all OrderPayments
+     * const orderPayments = await prisma.orderPayment.findMany()
+     * 
+     * // Get first 10 OrderPayments
+     * const orderPayments = await prisma.orderPayment.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const orderPaymentWithIdOnly = await prisma.orderPayment.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends OrderPaymentFindManyArgs>(args?: SelectSubset<T, OrderPaymentFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a OrderPayment.
+     * @param {OrderPaymentCreateArgs} args - Arguments to create a OrderPayment.
+     * @example
+     * // Create one OrderPayment
+     * const OrderPayment = await prisma.orderPayment.create({
+     *   data: {
+     *     // ... data to create a OrderPayment
+     *   }
+     * })
+     * 
+     */
+    create<T extends OrderPaymentCreateArgs>(args: SelectSubset<T, OrderPaymentCreateArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many OrderPayments.
+     * @param {OrderPaymentCreateManyArgs} args - Arguments to create many OrderPayments.
+     * @example
+     * // Create many OrderPayments
+     * const orderPayment = await prisma.orderPayment.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends OrderPaymentCreateManyArgs>(args?: SelectSubset<T, OrderPaymentCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many OrderPayments and returns the data saved in the database.
+     * @param {OrderPaymentCreateManyAndReturnArgs} args - Arguments to create many OrderPayments.
+     * @example
+     * // Create many OrderPayments
+     * const orderPayment = await prisma.orderPayment.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many OrderPayments and only return the `id`
+     * const orderPaymentWithIdOnly = await prisma.orderPayment.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends OrderPaymentCreateManyAndReturnArgs>(args?: SelectSubset<T, OrderPaymentCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a OrderPayment.
+     * @param {OrderPaymentDeleteArgs} args - Arguments to delete one OrderPayment.
+     * @example
+     * // Delete one OrderPayment
+     * const OrderPayment = await prisma.orderPayment.delete({
+     *   where: {
+     *     // ... filter to delete one OrderPayment
+     *   }
+     * })
+     * 
+     */
+    delete<T extends OrderPaymentDeleteArgs>(args: SelectSubset<T, OrderPaymentDeleteArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one OrderPayment.
+     * @param {OrderPaymentUpdateArgs} args - Arguments to update one OrderPayment.
+     * @example
+     * // Update one OrderPayment
+     * const orderPayment = await prisma.orderPayment.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends OrderPaymentUpdateArgs>(args: SelectSubset<T, OrderPaymentUpdateArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more OrderPayments.
+     * @param {OrderPaymentDeleteManyArgs} args - Arguments to filter OrderPayments to delete.
+     * @example
+     * // Delete a few OrderPayments
+     * const { count } = await prisma.orderPayment.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends OrderPaymentDeleteManyArgs>(args?: SelectSubset<T, OrderPaymentDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more OrderPayments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many OrderPayments
+     * const orderPayment = await prisma.orderPayment.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends OrderPaymentUpdateManyArgs>(args: SelectSubset<T, OrderPaymentUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more OrderPayments and returns the data updated in the database.
+     * @param {OrderPaymentUpdateManyAndReturnArgs} args - Arguments to update many OrderPayments.
+     * @example
+     * // Update many OrderPayments
+     * const orderPayment = await prisma.orderPayment.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more OrderPayments and only return the `id`
+     * const orderPaymentWithIdOnly = await prisma.orderPayment.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends OrderPaymentUpdateManyAndReturnArgs>(args: SelectSubset<T, OrderPaymentUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one OrderPayment.
+     * @param {OrderPaymentUpsertArgs} args - Arguments to update or create a OrderPayment.
+     * @example
+     * // Update or create a OrderPayment
+     * const orderPayment = await prisma.orderPayment.upsert({
+     *   create: {
+     *     // ... data to create a OrderPayment
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the OrderPayment we want to update
+     *   }
+     * })
+     */
+    upsert<T extends OrderPaymentUpsertArgs>(args: SelectSubset<T, OrderPaymentUpsertArgs<ExtArgs>>): Prisma__OrderPaymentClient<$Result.GetResult<Prisma.$OrderPaymentPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of OrderPayments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentCountArgs} args - Arguments to filter OrderPayments to count.
+     * @example
+     * // Count the number of OrderPayments
+     * const count = await prisma.orderPayment.count({
+     *   where: {
+     *     // ... the filter for the OrderPayments we want to count
+     *   }
+     * })
+    **/
+    count<T extends OrderPaymentCountArgs>(
+      args?: Subset<T, OrderPaymentCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], OrderPaymentCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a OrderPayment.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends OrderPaymentAggregateArgs>(args: Subset<T, OrderPaymentAggregateArgs>): Prisma.PrismaPromise<GetOrderPaymentAggregateType<T>>
+
+    /**
+     * Group by OrderPayment.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderPaymentGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends OrderPaymentGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: OrderPaymentGroupByArgs['orderBy'] }
+        : { orderBy?: OrderPaymentGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, OrderPaymentGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetOrderPaymentGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the OrderPayment model
+   */
+  readonly fields: OrderPaymentFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for OrderPayment.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__OrderPaymentClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    order<T extends OrderDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrderDefaultArgs<ExtArgs>>): Prisma__OrderClient<$Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the OrderPayment model
+   */
+  interface OrderPaymentFieldRefs {
+    readonly id: FieldRef<"OrderPayment", 'String'>
+    readonly orderId: FieldRef<"OrderPayment", 'String'>
+    readonly method: FieldRef<"OrderPayment", 'PaymentMethod'>
+    readonly amountTendered: FieldRef<"OrderPayment", 'Decimal'>
+    readonly amountApplied: FieldRef<"OrderPayment", 'Decimal'>
+    readonly changeGiven: FieldRef<"OrderPayment", 'Decimal'>
+    readonly recordedBy: FieldRef<"OrderPayment", 'String'>
+    readonly createdAt: FieldRef<"OrderPayment", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * OrderPayment findUnique
+   */
+  export type OrderPaymentFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderPayment to fetch.
+     */
+    where: OrderPaymentWhereUniqueInput
+  }
+
+  /**
+   * OrderPayment findUniqueOrThrow
+   */
+  export type OrderPaymentFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderPayment to fetch.
+     */
+    where: OrderPaymentWhereUniqueInput
+  }
+
+  /**
+   * OrderPayment findFirst
+   */
+  export type OrderPaymentFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderPayment to fetch.
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderPayments to fetch.
+     */
+    orderBy?: OrderPaymentOrderByWithRelationInput | OrderPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for OrderPayments.
+     */
+    cursor?: OrderPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderPayments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OrderPayments.
+     */
+    distinct?: OrderPaymentScalarFieldEnum | OrderPaymentScalarFieldEnum[]
+  }
+
+  /**
+   * OrderPayment findFirstOrThrow
+   */
+  export type OrderPaymentFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderPayment to fetch.
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderPayments to fetch.
+     */
+    orderBy?: OrderPaymentOrderByWithRelationInput | OrderPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for OrderPayments.
+     */
+    cursor?: OrderPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderPayments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OrderPayments.
+     */
+    distinct?: OrderPaymentScalarFieldEnum | OrderPaymentScalarFieldEnum[]
+  }
+
+  /**
+   * OrderPayment findMany
+   */
+  export type OrderPaymentFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderPayments to fetch.
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderPayments to fetch.
+     */
+    orderBy?: OrderPaymentOrderByWithRelationInput | OrderPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing OrderPayments.
+     */
+    cursor?: OrderPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderPayments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OrderPayments.
+     */
+    distinct?: OrderPaymentScalarFieldEnum | OrderPaymentScalarFieldEnum[]
+  }
+
+  /**
+   * OrderPayment create
+   */
+  export type OrderPaymentCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * The data needed to create a OrderPayment.
+     */
+    data: XOR<OrderPaymentCreateInput, OrderPaymentUncheckedCreateInput>
+  }
+
+  /**
+   * OrderPayment createMany
+   */
+  export type OrderPaymentCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many OrderPayments.
+     */
+    data: OrderPaymentCreateManyInput | OrderPaymentCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * OrderPayment createManyAndReturn
+   */
+  export type OrderPaymentCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * The data used to create many OrderPayments.
+     */
+    data: OrderPaymentCreateManyInput | OrderPaymentCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * OrderPayment update
+   */
+  export type OrderPaymentUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * The data needed to update a OrderPayment.
+     */
+    data: XOR<OrderPaymentUpdateInput, OrderPaymentUncheckedUpdateInput>
+    /**
+     * Choose, which OrderPayment to update.
+     */
+    where: OrderPaymentWhereUniqueInput
+  }
+
+  /**
+   * OrderPayment updateMany
+   */
+  export type OrderPaymentUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update OrderPayments.
+     */
+    data: XOR<OrderPaymentUpdateManyMutationInput, OrderPaymentUncheckedUpdateManyInput>
+    /**
+     * Filter which OrderPayments to update
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * Limit how many OrderPayments to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * OrderPayment updateManyAndReturn
+   */
+  export type OrderPaymentUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * The data used to update OrderPayments.
+     */
+    data: XOR<OrderPaymentUpdateManyMutationInput, OrderPaymentUncheckedUpdateManyInput>
+    /**
+     * Filter which OrderPayments to update
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * Limit how many OrderPayments to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * OrderPayment upsert
+   */
+  export type OrderPaymentUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * The filter to search for the OrderPayment to update in case it exists.
+     */
+    where: OrderPaymentWhereUniqueInput
+    /**
+     * In case the OrderPayment found by the `where` argument doesn't exist, create a new OrderPayment with this data.
+     */
+    create: XOR<OrderPaymentCreateInput, OrderPaymentUncheckedCreateInput>
+    /**
+     * In case the OrderPayment was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<OrderPaymentUpdateInput, OrderPaymentUncheckedUpdateInput>
+  }
+
+  /**
+   * OrderPayment delete
+   */
+  export type OrderPaymentDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
+    /**
+     * Filter which OrderPayment to delete.
+     */
+    where: OrderPaymentWhereUniqueInput
+  }
+
+  /**
+   * OrderPayment deleteMany
+   */
+  export type OrderPaymentDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which OrderPayments to delete
+     */
+    where?: OrderPaymentWhereInput
+    /**
+     * Limit how many OrderPayments to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * OrderPayment without action
+   */
+  export type OrderPaymentDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderPayment
+     */
+    select?: OrderPaymentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderPayment
+     */
+    omit?: OrderPaymentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderPaymentInclude<ExtArgs> | null
   }
 
 
@@ -4620,6 +6385,2327 @@ export namespace Prisma {
 
 
   /**
+   * Model OrderDiscount
+   */
+
+  export type AggregateOrderDiscount = {
+    _count: OrderDiscountCountAggregateOutputType | null
+    _avg: OrderDiscountAvgAggregateOutputType | null
+    _sum: OrderDiscountSumAggregateOutputType | null
+    _min: OrderDiscountMinAggregateOutputType | null
+    _max: OrderDiscountMaxAggregateOutputType | null
+  }
+
+  export type OrderDiscountAvgAggregateOutputType = {
+    value: Decimal | null
+    amount: Decimal | null
+  }
+
+  export type OrderDiscountSumAggregateOutputType = {
+    value: Decimal | null
+    amount: Decimal | null
+  }
+
+  export type OrderDiscountMinAggregateOutputType = {
+    id: string | null
+    orderId: string | null
+    orderItemId: string | null
+    scope: $Enums.DiscountScope | null
+    kind: $Enums.DiscountKind | null
+    value: Decimal | null
+    amount: Decimal | null
+    status: $Enums.DiscountStatus | null
+    withinThreshold: boolean | null
+    reason: string | null
+    requestedBy: string | null
+    decidedBy: string | null
+    decidedAt: Date | null
+    decisionNote: string | null
+    reviewedBy: string | null
+    reviewedAt: Date | null
+    reviewNote: string | null
+    createdAt: Date | null
+  }
+
+  export type OrderDiscountMaxAggregateOutputType = {
+    id: string | null
+    orderId: string | null
+    orderItemId: string | null
+    scope: $Enums.DiscountScope | null
+    kind: $Enums.DiscountKind | null
+    value: Decimal | null
+    amount: Decimal | null
+    status: $Enums.DiscountStatus | null
+    withinThreshold: boolean | null
+    reason: string | null
+    requestedBy: string | null
+    decidedBy: string | null
+    decidedAt: Date | null
+    decisionNote: string | null
+    reviewedBy: string | null
+    reviewedAt: Date | null
+    reviewNote: string | null
+    createdAt: Date | null
+  }
+
+  export type OrderDiscountCountAggregateOutputType = {
+    id: number
+    orderId: number
+    orderItemId: number
+    scope: number
+    kind: number
+    value: number
+    amount: number
+    status: number
+    withinThreshold: number
+    reason: number
+    requestedBy: number
+    decidedBy: number
+    decidedAt: number
+    decisionNote: number
+    reviewedBy: number
+    reviewedAt: number
+    reviewNote: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type OrderDiscountAvgAggregateInputType = {
+    value?: true
+    amount?: true
+  }
+
+  export type OrderDiscountSumAggregateInputType = {
+    value?: true
+    amount?: true
+  }
+
+  export type OrderDiscountMinAggregateInputType = {
+    id?: true
+    orderId?: true
+    orderItemId?: true
+    scope?: true
+    kind?: true
+    value?: true
+    amount?: true
+    status?: true
+    withinThreshold?: true
+    reason?: true
+    requestedBy?: true
+    decidedBy?: true
+    decidedAt?: true
+    decisionNote?: true
+    reviewedBy?: true
+    reviewedAt?: true
+    reviewNote?: true
+    createdAt?: true
+  }
+
+  export type OrderDiscountMaxAggregateInputType = {
+    id?: true
+    orderId?: true
+    orderItemId?: true
+    scope?: true
+    kind?: true
+    value?: true
+    amount?: true
+    status?: true
+    withinThreshold?: true
+    reason?: true
+    requestedBy?: true
+    decidedBy?: true
+    decidedAt?: true
+    decisionNote?: true
+    reviewedBy?: true
+    reviewedAt?: true
+    reviewNote?: true
+    createdAt?: true
+  }
+
+  export type OrderDiscountCountAggregateInputType = {
+    id?: true
+    orderId?: true
+    orderItemId?: true
+    scope?: true
+    kind?: true
+    value?: true
+    amount?: true
+    status?: true
+    withinThreshold?: true
+    reason?: true
+    requestedBy?: true
+    decidedBy?: true
+    decidedAt?: true
+    decisionNote?: true
+    reviewedBy?: true
+    reviewedAt?: true
+    reviewNote?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type OrderDiscountAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which OrderDiscount to aggregate.
+     */
+    where?: OrderDiscountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderDiscounts to fetch.
+     */
+    orderBy?: OrderDiscountOrderByWithRelationInput | OrderDiscountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: OrderDiscountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderDiscounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderDiscounts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned OrderDiscounts
+    **/
+    _count?: true | OrderDiscountCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: OrderDiscountAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: OrderDiscountSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: OrderDiscountMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: OrderDiscountMaxAggregateInputType
+  }
+
+  export type GetOrderDiscountAggregateType<T extends OrderDiscountAggregateArgs> = {
+        [P in keyof T & keyof AggregateOrderDiscount]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateOrderDiscount[P]>
+      : GetScalarType<T[P], AggregateOrderDiscount[P]>
+  }
+
+
+
+
+  export type OrderDiscountGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: OrderDiscountWhereInput
+    orderBy?: OrderDiscountOrderByWithAggregationInput | OrderDiscountOrderByWithAggregationInput[]
+    by: OrderDiscountScalarFieldEnum[] | OrderDiscountScalarFieldEnum
+    having?: OrderDiscountScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: OrderDiscountCountAggregateInputType | true
+    _avg?: OrderDiscountAvgAggregateInputType
+    _sum?: OrderDiscountSumAggregateInputType
+    _min?: OrderDiscountMinAggregateInputType
+    _max?: OrderDiscountMaxAggregateInputType
+  }
+
+  export type OrderDiscountGroupByOutputType = {
+    id: string
+    orderId: string
+    orderItemId: string | null
+    scope: $Enums.DiscountScope
+    kind: $Enums.DiscountKind
+    value: Decimal
+    amount: Decimal
+    status: $Enums.DiscountStatus
+    withinThreshold: boolean
+    reason: string
+    requestedBy: string
+    decidedBy: string | null
+    decidedAt: Date | null
+    decisionNote: string | null
+    reviewedBy: string | null
+    reviewedAt: Date | null
+    reviewNote: string | null
+    createdAt: Date
+    _count: OrderDiscountCountAggregateOutputType | null
+    _avg: OrderDiscountAvgAggregateOutputType | null
+    _sum: OrderDiscountSumAggregateOutputType | null
+    _min: OrderDiscountMinAggregateOutputType | null
+    _max: OrderDiscountMaxAggregateOutputType | null
+  }
+
+  type GetOrderDiscountGroupByPayload<T extends OrderDiscountGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<OrderDiscountGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof OrderDiscountGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], OrderDiscountGroupByOutputType[P]>
+            : GetScalarType<T[P], OrderDiscountGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type OrderDiscountSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    orderId?: boolean
+    orderItemId?: boolean
+    scope?: boolean
+    kind?: boolean
+    value?: boolean
+    amount?: boolean
+    status?: boolean
+    withinThreshold?: boolean
+    reason?: boolean
+    requestedBy?: boolean
+    decidedBy?: boolean
+    decidedAt?: boolean
+    decisionNote?: boolean
+    reviewedBy?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
+    createdAt?: boolean
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["orderDiscount"]>
+
+  export type OrderDiscountSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    orderId?: boolean
+    orderItemId?: boolean
+    scope?: boolean
+    kind?: boolean
+    value?: boolean
+    amount?: boolean
+    status?: boolean
+    withinThreshold?: boolean
+    reason?: boolean
+    requestedBy?: boolean
+    decidedBy?: boolean
+    decidedAt?: boolean
+    decisionNote?: boolean
+    reviewedBy?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
+    createdAt?: boolean
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["orderDiscount"]>
+
+  export type OrderDiscountSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    orderId?: boolean
+    orderItemId?: boolean
+    scope?: boolean
+    kind?: boolean
+    value?: boolean
+    amount?: boolean
+    status?: boolean
+    withinThreshold?: boolean
+    reason?: boolean
+    requestedBy?: boolean
+    decidedBy?: boolean
+    decidedAt?: boolean
+    decisionNote?: boolean
+    reviewedBy?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
+    createdAt?: boolean
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["orderDiscount"]>
+
+  export type OrderDiscountSelectScalar = {
+    id?: boolean
+    orderId?: boolean
+    orderItemId?: boolean
+    scope?: boolean
+    kind?: boolean
+    value?: boolean
+    amount?: boolean
+    status?: boolean
+    withinThreshold?: boolean
+    reason?: boolean
+    requestedBy?: boolean
+    decidedBy?: boolean
+    decidedAt?: boolean
+    decisionNote?: boolean
+    reviewedBy?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
+    createdAt?: boolean
+  }
+
+  export type OrderDiscountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "orderItemId" | "scope" | "kind" | "value" | "amount" | "status" | "withinThreshold" | "reason" | "requestedBy" | "decidedBy" | "decidedAt" | "decisionNote" | "reviewedBy" | "reviewedAt" | "reviewNote" | "createdAt", ExtArgs["result"]["orderDiscount"]>
+  export type OrderDiscountInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }
+  export type OrderDiscountIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }
+  export type OrderDiscountIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    order?: boolean | OrderDefaultArgs<ExtArgs>
+  }
+
+  export type $OrderDiscountPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "OrderDiscount"
+    objects: {
+      order: Prisma.$OrderPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      orderId: string
+      orderItemId: string | null
+      scope: $Enums.DiscountScope
+      kind: $Enums.DiscountKind
+      value: Prisma.Decimal
+      amount: Prisma.Decimal
+      status: $Enums.DiscountStatus
+      withinThreshold: boolean
+      reason: string
+      requestedBy: string
+      decidedBy: string | null
+      decidedAt: Date | null
+      decisionNote: string | null
+      reviewedBy: string | null
+      reviewedAt: Date | null
+      reviewNote: string | null
+      createdAt: Date
+    }, ExtArgs["result"]["orderDiscount"]>
+    composites: {}
+  }
+
+  type OrderDiscountGetPayload<S extends boolean | null | undefined | OrderDiscountDefaultArgs> = $Result.GetResult<Prisma.$OrderDiscountPayload, S>
+
+  type OrderDiscountCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<OrderDiscountFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: OrderDiscountCountAggregateInputType | true
+    }
+
+  export interface OrderDiscountDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['OrderDiscount'], meta: { name: 'OrderDiscount' } }
+    /**
+     * Find zero or one OrderDiscount that matches the filter.
+     * @param {OrderDiscountFindUniqueArgs} args - Arguments to find a OrderDiscount
+     * @example
+     * // Get one OrderDiscount
+     * const orderDiscount = await prisma.orderDiscount.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends OrderDiscountFindUniqueArgs>(args: SelectSubset<T, OrderDiscountFindUniqueArgs<ExtArgs>>): Prisma__OrderDiscountClient<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one OrderDiscount that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {OrderDiscountFindUniqueOrThrowArgs} args - Arguments to find a OrderDiscount
+     * @example
+     * // Get one OrderDiscount
+     * const orderDiscount = await prisma.orderDiscount.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends OrderDiscountFindUniqueOrThrowArgs>(args: SelectSubset<T, OrderDiscountFindUniqueOrThrowArgs<ExtArgs>>): Prisma__OrderDiscountClient<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first OrderDiscount that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderDiscountFindFirstArgs} args - Arguments to find a OrderDiscount
+     * @example
+     * // Get one OrderDiscount
+     * const orderDiscount = await prisma.orderDiscount.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends OrderDiscountFindFirstArgs>(args?: SelectSubset<T, OrderDiscountFindFirstArgs<ExtArgs>>): Prisma__OrderDiscountClient<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first OrderDiscount that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderDiscountFindFirstOrThrowArgs} args - Arguments to find a OrderDiscount
+     * @example
+     * // Get one OrderDiscount
+     * const orderDiscount = await prisma.orderDiscount.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends OrderDiscountFindFirstOrThrowArgs>(args?: SelectSubset<T, OrderDiscountFindFirstOrThrowArgs<ExtArgs>>): Prisma__OrderDiscountClient<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more OrderDiscounts that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderDiscountFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all OrderDiscounts
+     * const orderDiscounts = await prisma.orderDiscount.findMany()
+     * 
+     * // Get first 10 OrderDiscounts
+     * const orderDiscounts = await prisma.orderDiscount.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const orderDiscountWithIdOnly = await prisma.orderDiscount.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends OrderDiscountFindManyArgs>(args?: SelectSubset<T, OrderDiscountFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a OrderDiscount.
+     * @param {OrderDiscountCreateArgs} args - Arguments to create a OrderDiscount.
+     * @example
+     * // Create one OrderDiscount
+     * const OrderDiscount = await prisma.orderDiscount.create({
+     *   data: {
+     *     // ... data to create a OrderDiscount
+     *   }
+     * })
+     * 
+     */
+    create<T extends OrderDiscountCreateArgs>(args: SelectSubset<T, OrderDiscountCreateArgs<ExtArgs>>): Prisma__OrderDiscountClient<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many OrderDiscounts.
+     * @param {OrderDiscountCreateManyArgs} args - Arguments to create many OrderDiscounts.
+     * @example
+     * // Create many OrderDiscounts
+     * const orderDiscount = await prisma.orderDiscount.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends OrderDiscountCreateManyArgs>(args?: SelectSubset<T, OrderDiscountCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many OrderDiscounts and returns the data saved in the database.
+     * @param {OrderDiscountCreateManyAndReturnArgs} args - Arguments to create many OrderDiscounts.
+     * @example
+     * // Create many OrderDiscounts
+     * const orderDiscount = await prisma.orderDiscount.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many OrderDiscounts and only return the `id`
+     * const orderDiscountWithIdOnly = await prisma.orderDiscount.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends OrderDiscountCreateManyAndReturnArgs>(args?: SelectSubset<T, OrderDiscountCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a OrderDiscount.
+     * @param {OrderDiscountDeleteArgs} args - Arguments to delete one OrderDiscount.
+     * @example
+     * // Delete one OrderDiscount
+     * const OrderDiscount = await prisma.orderDiscount.delete({
+     *   where: {
+     *     // ... filter to delete one OrderDiscount
+     *   }
+     * })
+     * 
+     */
+    delete<T extends OrderDiscountDeleteArgs>(args: SelectSubset<T, OrderDiscountDeleteArgs<ExtArgs>>): Prisma__OrderDiscountClient<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one OrderDiscount.
+     * @param {OrderDiscountUpdateArgs} args - Arguments to update one OrderDiscount.
+     * @example
+     * // Update one OrderDiscount
+     * const orderDiscount = await prisma.orderDiscount.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends OrderDiscountUpdateArgs>(args: SelectSubset<T, OrderDiscountUpdateArgs<ExtArgs>>): Prisma__OrderDiscountClient<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more OrderDiscounts.
+     * @param {OrderDiscountDeleteManyArgs} args - Arguments to filter OrderDiscounts to delete.
+     * @example
+     * // Delete a few OrderDiscounts
+     * const { count } = await prisma.orderDiscount.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends OrderDiscountDeleteManyArgs>(args?: SelectSubset<T, OrderDiscountDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more OrderDiscounts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderDiscountUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many OrderDiscounts
+     * const orderDiscount = await prisma.orderDiscount.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends OrderDiscountUpdateManyArgs>(args: SelectSubset<T, OrderDiscountUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more OrderDiscounts and returns the data updated in the database.
+     * @param {OrderDiscountUpdateManyAndReturnArgs} args - Arguments to update many OrderDiscounts.
+     * @example
+     * // Update many OrderDiscounts
+     * const orderDiscount = await prisma.orderDiscount.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more OrderDiscounts and only return the `id`
+     * const orderDiscountWithIdOnly = await prisma.orderDiscount.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends OrderDiscountUpdateManyAndReturnArgs>(args: SelectSubset<T, OrderDiscountUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one OrderDiscount.
+     * @param {OrderDiscountUpsertArgs} args - Arguments to update or create a OrderDiscount.
+     * @example
+     * // Update or create a OrderDiscount
+     * const orderDiscount = await prisma.orderDiscount.upsert({
+     *   create: {
+     *     // ... data to create a OrderDiscount
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the OrderDiscount we want to update
+     *   }
+     * })
+     */
+    upsert<T extends OrderDiscountUpsertArgs>(args: SelectSubset<T, OrderDiscountUpsertArgs<ExtArgs>>): Prisma__OrderDiscountClient<$Result.GetResult<Prisma.$OrderDiscountPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of OrderDiscounts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderDiscountCountArgs} args - Arguments to filter OrderDiscounts to count.
+     * @example
+     * // Count the number of OrderDiscounts
+     * const count = await prisma.orderDiscount.count({
+     *   where: {
+     *     // ... the filter for the OrderDiscounts we want to count
+     *   }
+     * })
+    **/
+    count<T extends OrderDiscountCountArgs>(
+      args?: Subset<T, OrderDiscountCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], OrderDiscountCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a OrderDiscount.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderDiscountAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends OrderDiscountAggregateArgs>(args: Subset<T, OrderDiscountAggregateArgs>): Prisma.PrismaPromise<GetOrderDiscountAggregateType<T>>
+
+    /**
+     * Group by OrderDiscount.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OrderDiscountGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends OrderDiscountGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: OrderDiscountGroupByArgs['orderBy'] }
+        : { orderBy?: OrderDiscountGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, OrderDiscountGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetOrderDiscountGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the OrderDiscount model
+   */
+  readonly fields: OrderDiscountFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for OrderDiscount.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__OrderDiscountClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    order<T extends OrderDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrderDefaultArgs<ExtArgs>>): Prisma__OrderClient<$Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the OrderDiscount model
+   */
+  interface OrderDiscountFieldRefs {
+    readonly id: FieldRef<"OrderDiscount", 'String'>
+    readonly orderId: FieldRef<"OrderDiscount", 'String'>
+    readonly orderItemId: FieldRef<"OrderDiscount", 'String'>
+    readonly scope: FieldRef<"OrderDiscount", 'DiscountScope'>
+    readonly kind: FieldRef<"OrderDiscount", 'DiscountKind'>
+    readonly value: FieldRef<"OrderDiscount", 'Decimal'>
+    readonly amount: FieldRef<"OrderDiscount", 'Decimal'>
+    readonly status: FieldRef<"OrderDiscount", 'DiscountStatus'>
+    readonly withinThreshold: FieldRef<"OrderDiscount", 'Boolean'>
+    readonly reason: FieldRef<"OrderDiscount", 'String'>
+    readonly requestedBy: FieldRef<"OrderDiscount", 'String'>
+    readonly decidedBy: FieldRef<"OrderDiscount", 'String'>
+    readonly decidedAt: FieldRef<"OrderDiscount", 'DateTime'>
+    readonly decisionNote: FieldRef<"OrderDiscount", 'String'>
+    readonly reviewedBy: FieldRef<"OrderDiscount", 'String'>
+    readonly reviewedAt: FieldRef<"OrderDiscount", 'DateTime'>
+    readonly reviewNote: FieldRef<"OrderDiscount", 'String'>
+    readonly createdAt: FieldRef<"OrderDiscount", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * OrderDiscount findUnique
+   */
+  export type OrderDiscountFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderDiscount to fetch.
+     */
+    where: OrderDiscountWhereUniqueInput
+  }
+
+  /**
+   * OrderDiscount findUniqueOrThrow
+   */
+  export type OrderDiscountFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderDiscount to fetch.
+     */
+    where: OrderDiscountWhereUniqueInput
+  }
+
+  /**
+   * OrderDiscount findFirst
+   */
+  export type OrderDiscountFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderDiscount to fetch.
+     */
+    where?: OrderDiscountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderDiscounts to fetch.
+     */
+    orderBy?: OrderDiscountOrderByWithRelationInput | OrderDiscountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for OrderDiscounts.
+     */
+    cursor?: OrderDiscountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderDiscounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderDiscounts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OrderDiscounts.
+     */
+    distinct?: OrderDiscountScalarFieldEnum | OrderDiscountScalarFieldEnum[]
+  }
+
+  /**
+   * OrderDiscount findFirstOrThrow
+   */
+  export type OrderDiscountFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderDiscount to fetch.
+     */
+    where?: OrderDiscountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderDiscounts to fetch.
+     */
+    orderBy?: OrderDiscountOrderByWithRelationInput | OrderDiscountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for OrderDiscounts.
+     */
+    cursor?: OrderDiscountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderDiscounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderDiscounts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OrderDiscounts.
+     */
+    distinct?: OrderDiscountScalarFieldEnum | OrderDiscountScalarFieldEnum[]
+  }
+
+  /**
+   * OrderDiscount findMany
+   */
+  export type OrderDiscountFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountInclude<ExtArgs> | null
+    /**
+     * Filter, which OrderDiscounts to fetch.
+     */
+    where?: OrderDiscountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OrderDiscounts to fetch.
+     */
+    orderBy?: OrderDiscountOrderByWithRelationInput | OrderDiscountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing OrderDiscounts.
+     */
+    cursor?: OrderDiscountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OrderDiscounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OrderDiscounts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OrderDiscounts.
+     */
+    distinct?: OrderDiscountScalarFieldEnum | OrderDiscountScalarFieldEnum[]
+  }
+
+  /**
+   * OrderDiscount create
+   */
+  export type OrderDiscountCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountInclude<ExtArgs> | null
+    /**
+     * The data needed to create a OrderDiscount.
+     */
+    data: XOR<OrderDiscountCreateInput, OrderDiscountUncheckedCreateInput>
+  }
+
+  /**
+   * OrderDiscount createMany
+   */
+  export type OrderDiscountCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many OrderDiscounts.
+     */
+    data: OrderDiscountCreateManyInput | OrderDiscountCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * OrderDiscount createManyAndReturn
+   */
+  export type OrderDiscountCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * The data used to create many OrderDiscounts.
+     */
+    data: OrderDiscountCreateManyInput | OrderDiscountCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * OrderDiscount update
+   */
+  export type OrderDiscountUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountInclude<ExtArgs> | null
+    /**
+     * The data needed to update a OrderDiscount.
+     */
+    data: XOR<OrderDiscountUpdateInput, OrderDiscountUncheckedUpdateInput>
+    /**
+     * Choose, which OrderDiscount to update.
+     */
+    where: OrderDiscountWhereUniqueInput
+  }
+
+  /**
+   * OrderDiscount updateMany
+   */
+  export type OrderDiscountUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update OrderDiscounts.
+     */
+    data: XOR<OrderDiscountUpdateManyMutationInput, OrderDiscountUncheckedUpdateManyInput>
+    /**
+     * Filter which OrderDiscounts to update
+     */
+    where?: OrderDiscountWhereInput
+    /**
+     * Limit how many OrderDiscounts to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * OrderDiscount updateManyAndReturn
+   */
+  export type OrderDiscountUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * The data used to update OrderDiscounts.
+     */
+    data: XOR<OrderDiscountUpdateManyMutationInput, OrderDiscountUncheckedUpdateManyInput>
+    /**
+     * Filter which OrderDiscounts to update
+     */
+    where?: OrderDiscountWhereInput
+    /**
+     * Limit how many OrderDiscounts to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * OrderDiscount upsert
+   */
+  export type OrderDiscountUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountInclude<ExtArgs> | null
+    /**
+     * The filter to search for the OrderDiscount to update in case it exists.
+     */
+    where: OrderDiscountWhereUniqueInput
+    /**
+     * In case the OrderDiscount found by the `where` argument doesn't exist, create a new OrderDiscount with this data.
+     */
+    create: XOR<OrderDiscountCreateInput, OrderDiscountUncheckedCreateInput>
+    /**
+     * In case the OrderDiscount was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<OrderDiscountUpdateInput, OrderDiscountUncheckedUpdateInput>
+  }
+
+  /**
+   * OrderDiscount delete
+   */
+  export type OrderDiscountDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountInclude<ExtArgs> | null
+    /**
+     * Filter which OrderDiscount to delete.
+     */
+    where: OrderDiscountWhereUniqueInput
+  }
+
+  /**
+   * OrderDiscount deleteMany
+   */
+  export type OrderDiscountDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which OrderDiscounts to delete
+     */
+    where?: OrderDiscountWhereInput
+    /**
+     * Limit how many OrderDiscounts to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * OrderDiscount without action
+   */
+  export type OrderDiscountDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OrderDiscount
+     */
+    select?: OrderDiscountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OrderDiscount
+     */
+    omit?: OrderDiscountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderDiscountInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model BranchDiscountThreshold
+   */
+
+  export type AggregateBranchDiscountThreshold = {
+    _count: BranchDiscountThresholdCountAggregateOutputType | null
+    _avg: BranchDiscountThresholdAvgAggregateOutputType | null
+    _sum: BranchDiscountThresholdSumAggregateOutputType | null
+    _min: BranchDiscountThresholdMinAggregateOutputType | null
+    _max: BranchDiscountThresholdMaxAggregateOutputType | null
+  }
+
+  export type BranchDiscountThresholdAvgAggregateOutputType = {
+    maxPercent: Decimal | null
+    maxAmount: Decimal | null
+  }
+
+  export type BranchDiscountThresholdSumAggregateOutputType = {
+    maxPercent: Decimal | null
+    maxAmount: Decimal | null
+  }
+
+  export type BranchDiscountThresholdMinAggregateOutputType = {
+    branchId: string | null
+    maxPercent: Decimal | null
+    maxAmount: Decimal | null
+    updatedBy: string | null
+    updatedAt: Date | null
+    reviewAfter: boolean | null
+  }
+
+  export type BranchDiscountThresholdMaxAggregateOutputType = {
+    branchId: string | null
+    maxPercent: Decimal | null
+    maxAmount: Decimal | null
+    updatedBy: string | null
+    updatedAt: Date | null
+    reviewAfter: boolean | null
+  }
+
+  export type BranchDiscountThresholdCountAggregateOutputType = {
+    branchId: number
+    maxPercent: number
+    maxAmount: number
+    updatedBy: number
+    updatedAt: number
+    reviewAfter: number
+    _all: number
+  }
+
+
+  export type BranchDiscountThresholdAvgAggregateInputType = {
+    maxPercent?: true
+    maxAmount?: true
+  }
+
+  export type BranchDiscountThresholdSumAggregateInputType = {
+    maxPercent?: true
+    maxAmount?: true
+  }
+
+  export type BranchDiscountThresholdMinAggregateInputType = {
+    branchId?: true
+    maxPercent?: true
+    maxAmount?: true
+    updatedBy?: true
+    updatedAt?: true
+    reviewAfter?: true
+  }
+
+  export type BranchDiscountThresholdMaxAggregateInputType = {
+    branchId?: true
+    maxPercent?: true
+    maxAmount?: true
+    updatedBy?: true
+    updatedAt?: true
+    reviewAfter?: true
+  }
+
+  export type BranchDiscountThresholdCountAggregateInputType = {
+    branchId?: true
+    maxPercent?: true
+    maxAmount?: true
+    updatedBy?: true
+    updatedAt?: true
+    reviewAfter?: true
+    _all?: true
+  }
+
+  export type BranchDiscountThresholdAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BranchDiscountThreshold to aggregate.
+     */
+    where?: BranchDiscountThresholdWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BranchDiscountThresholds to fetch.
+     */
+    orderBy?: BranchDiscountThresholdOrderByWithRelationInput | BranchDiscountThresholdOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: BranchDiscountThresholdWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BranchDiscountThresholds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BranchDiscountThresholds.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned BranchDiscountThresholds
+    **/
+    _count?: true | BranchDiscountThresholdCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: BranchDiscountThresholdAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: BranchDiscountThresholdSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: BranchDiscountThresholdMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: BranchDiscountThresholdMaxAggregateInputType
+  }
+
+  export type GetBranchDiscountThresholdAggregateType<T extends BranchDiscountThresholdAggregateArgs> = {
+        [P in keyof T & keyof AggregateBranchDiscountThreshold]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateBranchDiscountThreshold[P]>
+      : GetScalarType<T[P], AggregateBranchDiscountThreshold[P]>
+  }
+
+
+
+
+  export type BranchDiscountThresholdGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BranchDiscountThresholdWhereInput
+    orderBy?: BranchDiscountThresholdOrderByWithAggregationInput | BranchDiscountThresholdOrderByWithAggregationInput[]
+    by: BranchDiscountThresholdScalarFieldEnum[] | BranchDiscountThresholdScalarFieldEnum
+    having?: BranchDiscountThresholdScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: BranchDiscountThresholdCountAggregateInputType | true
+    _avg?: BranchDiscountThresholdAvgAggregateInputType
+    _sum?: BranchDiscountThresholdSumAggregateInputType
+    _min?: BranchDiscountThresholdMinAggregateInputType
+    _max?: BranchDiscountThresholdMaxAggregateInputType
+  }
+
+  export type BranchDiscountThresholdGroupByOutputType = {
+    branchId: string
+    maxPercent: Decimal
+    maxAmount: Decimal
+    updatedBy: string
+    updatedAt: Date
+    reviewAfter: boolean
+    _count: BranchDiscountThresholdCountAggregateOutputType | null
+    _avg: BranchDiscountThresholdAvgAggregateOutputType | null
+    _sum: BranchDiscountThresholdSumAggregateOutputType | null
+    _min: BranchDiscountThresholdMinAggregateOutputType | null
+    _max: BranchDiscountThresholdMaxAggregateOutputType | null
+  }
+
+  type GetBranchDiscountThresholdGroupByPayload<T extends BranchDiscountThresholdGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<BranchDiscountThresholdGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof BranchDiscountThresholdGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], BranchDiscountThresholdGroupByOutputType[P]>
+            : GetScalarType<T[P], BranchDiscountThresholdGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type BranchDiscountThresholdSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    branchId?: boolean
+    maxPercent?: boolean
+    maxAmount?: boolean
+    updatedBy?: boolean
+    updatedAt?: boolean
+    reviewAfter?: boolean
+  }, ExtArgs["result"]["branchDiscountThreshold"]>
+
+  export type BranchDiscountThresholdSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    branchId?: boolean
+    maxPercent?: boolean
+    maxAmount?: boolean
+    updatedBy?: boolean
+    updatedAt?: boolean
+    reviewAfter?: boolean
+  }, ExtArgs["result"]["branchDiscountThreshold"]>
+
+  export type BranchDiscountThresholdSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    branchId?: boolean
+    maxPercent?: boolean
+    maxAmount?: boolean
+    updatedBy?: boolean
+    updatedAt?: boolean
+    reviewAfter?: boolean
+  }, ExtArgs["result"]["branchDiscountThreshold"]>
+
+  export type BranchDiscountThresholdSelectScalar = {
+    branchId?: boolean
+    maxPercent?: boolean
+    maxAmount?: boolean
+    updatedBy?: boolean
+    updatedAt?: boolean
+    reviewAfter?: boolean
+  }
+
+  export type BranchDiscountThresholdOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"branchId" | "maxPercent" | "maxAmount" | "updatedBy" | "updatedAt" | "reviewAfter", ExtArgs["result"]["branchDiscountThreshold"]>
+
+  export type $BranchDiscountThresholdPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "BranchDiscountThreshold"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      branchId: string
+      maxPercent: Prisma.Decimal
+      maxAmount: Prisma.Decimal
+      updatedBy: string
+      updatedAt: Date
+      reviewAfter: boolean
+    }, ExtArgs["result"]["branchDiscountThreshold"]>
+    composites: {}
+  }
+
+  type BranchDiscountThresholdGetPayload<S extends boolean | null | undefined | BranchDiscountThresholdDefaultArgs> = $Result.GetResult<Prisma.$BranchDiscountThresholdPayload, S>
+
+  type BranchDiscountThresholdCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<BranchDiscountThresholdFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: BranchDiscountThresholdCountAggregateInputType | true
+    }
+
+  export interface BranchDiscountThresholdDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['BranchDiscountThreshold'], meta: { name: 'BranchDiscountThreshold' } }
+    /**
+     * Find zero or one BranchDiscountThreshold that matches the filter.
+     * @param {BranchDiscountThresholdFindUniqueArgs} args - Arguments to find a BranchDiscountThreshold
+     * @example
+     * // Get one BranchDiscountThreshold
+     * const branchDiscountThreshold = await prisma.branchDiscountThreshold.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends BranchDiscountThresholdFindUniqueArgs>(args: SelectSubset<T, BranchDiscountThresholdFindUniqueArgs<ExtArgs>>): Prisma__BranchDiscountThresholdClient<$Result.GetResult<Prisma.$BranchDiscountThresholdPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one BranchDiscountThreshold that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {BranchDiscountThresholdFindUniqueOrThrowArgs} args - Arguments to find a BranchDiscountThreshold
+     * @example
+     * // Get one BranchDiscountThreshold
+     * const branchDiscountThreshold = await prisma.branchDiscountThreshold.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends BranchDiscountThresholdFindUniqueOrThrowArgs>(args: SelectSubset<T, BranchDiscountThresholdFindUniqueOrThrowArgs<ExtArgs>>): Prisma__BranchDiscountThresholdClient<$Result.GetResult<Prisma.$BranchDiscountThresholdPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first BranchDiscountThreshold that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BranchDiscountThresholdFindFirstArgs} args - Arguments to find a BranchDiscountThreshold
+     * @example
+     * // Get one BranchDiscountThreshold
+     * const branchDiscountThreshold = await prisma.branchDiscountThreshold.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends BranchDiscountThresholdFindFirstArgs>(args?: SelectSubset<T, BranchDiscountThresholdFindFirstArgs<ExtArgs>>): Prisma__BranchDiscountThresholdClient<$Result.GetResult<Prisma.$BranchDiscountThresholdPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first BranchDiscountThreshold that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BranchDiscountThresholdFindFirstOrThrowArgs} args - Arguments to find a BranchDiscountThreshold
+     * @example
+     * // Get one BranchDiscountThreshold
+     * const branchDiscountThreshold = await prisma.branchDiscountThreshold.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends BranchDiscountThresholdFindFirstOrThrowArgs>(args?: SelectSubset<T, BranchDiscountThresholdFindFirstOrThrowArgs<ExtArgs>>): Prisma__BranchDiscountThresholdClient<$Result.GetResult<Prisma.$BranchDiscountThresholdPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more BranchDiscountThresholds that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BranchDiscountThresholdFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all BranchDiscountThresholds
+     * const branchDiscountThresholds = await prisma.branchDiscountThreshold.findMany()
+     * 
+     * // Get first 10 BranchDiscountThresholds
+     * const branchDiscountThresholds = await prisma.branchDiscountThreshold.findMany({ take: 10 })
+     * 
+     * // Only select the `branchId`
+     * const branchDiscountThresholdWithBranchIdOnly = await prisma.branchDiscountThreshold.findMany({ select: { branchId: true } })
+     * 
+     */
+    findMany<T extends BranchDiscountThresholdFindManyArgs>(args?: SelectSubset<T, BranchDiscountThresholdFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BranchDiscountThresholdPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a BranchDiscountThreshold.
+     * @param {BranchDiscountThresholdCreateArgs} args - Arguments to create a BranchDiscountThreshold.
+     * @example
+     * // Create one BranchDiscountThreshold
+     * const BranchDiscountThreshold = await prisma.branchDiscountThreshold.create({
+     *   data: {
+     *     // ... data to create a BranchDiscountThreshold
+     *   }
+     * })
+     * 
+     */
+    create<T extends BranchDiscountThresholdCreateArgs>(args: SelectSubset<T, BranchDiscountThresholdCreateArgs<ExtArgs>>): Prisma__BranchDiscountThresholdClient<$Result.GetResult<Prisma.$BranchDiscountThresholdPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many BranchDiscountThresholds.
+     * @param {BranchDiscountThresholdCreateManyArgs} args - Arguments to create many BranchDiscountThresholds.
+     * @example
+     * // Create many BranchDiscountThresholds
+     * const branchDiscountThreshold = await prisma.branchDiscountThreshold.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends BranchDiscountThresholdCreateManyArgs>(args?: SelectSubset<T, BranchDiscountThresholdCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many BranchDiscountThresholds and returns the data saved in the database.
+     * @param {BranchDiscountThresholdCreateManyAndReturnArgs} args - Arguments to create many BranchDiscountThresholds.
+     * @example
+     * // Create many BranchDiscountThresholds
+     * const branchDiscountThreshold = await prisma.branchDiscountThreshold.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many BranchDiscountThresholds and only return the `branchId`
+     * const branchDiscountThresholdWithBranchIdOnly = await prisma.branchDiscountThreshold.createManyAndReturn({
+     *   select: { branchId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends BranchDiscountThresholdCreateManyAndReturnArgs>(args?: SelectSubset<T, BranchDiscountThresholdCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BranchDiscountThresholdPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a BranchDiscountThreshold.
+     * @param {BranchDiscountThresholdDeleteArgs} args - Arguments to delete one BranchDiscountThreshold.
+     * @example
+     * // Delete one BranchDiscountThreshold
+     * const BranchDiscountThreshold = await prisma.branchDiscountThreshold.delete({
+     *   where: {
+     *     // ... filter to delete one BranchDiscountThreshold
+     *   }
+     * })
+     * 
+     */
+    delete<T extends BranchDiscountThresholdDeleteArgs>(args: SelectSubset<T, BranchDiscountThresholdDeleteArgs<ExtArgs>>): Prisma__BranchDiscountThresholdClient<$Result.GetResult<Prisma.$BranchDiscountThresholdPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one BranchDiscountThreshold.
+     * @param {BranchDiscountThresholdUpdateArgs} args - Arguments to update one BranchDiscountThreshold.
+     * @example
+     * // Update one BranchDiscountThreshold
+     * const branchDiscountThreshold = await prisma.branchDiscountThreshold.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends BranchDiscountThresholdUpdateArgs>(args: SelectSubset<T, BranchDiscountThresholdUpdateArgs<ExtArgs>>): Prisma__BranchDiscountThresholdClient<$Result.GetResult<Prisma.$BranchDiscountThresholdPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more BranchDiscountThresholds.
+     * @param {BranchDiscountThresholdDeleteManyArgs} args - Arguments to filter BranchDiscountThresholds to delete.
+     * @example
+     * // Delete a few BranchDiscountThresholds
+     * const { count } = await prisma.branchDiscountThreshold.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends BranchDiscountThresholdDeleteManyArgs>(args?: SelectSubset<T, BranchDiscountThresholdDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more BranchDiscountThresholds.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BranchDiscountThresholdUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many BranchDiscountThresholds
+     * const branchDiscountThreshold = await prisma.branchDiscountThreshold.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends BranchDiscountThresholdUpdateManyArgs>(args: SelectSubset<T, BranchDiscountThresholdUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more BranchDiscountThresholds and returns the data updated in the database.
+     * @param {BranchDiscountThresholdUpdateManyAndReturnArgs} args - Arguments to update many BranchDiscountThresholds.
+     * @example
+     * // Update many BranchDiscountThresholds
+     * const branchDiscountThreshold = await prisma.branchDiscountThreshold.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more BranchDiscountThresholds and only return the `branchId`
+     * const branchDiscountThresholdWithBranchIdOnly = await prisma.branchDiscountThreshold.updateManyAndReturn({
+     *   select: { branchId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends BranchDiscountThresholdUpdateManyAndReturnArgs>(args: SelectSubset<T, BranchDiscountThresholdUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BranchDiscountThresholdPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one BranchDiscountThreshold.
+     * @param {BranchDiscountThresholdUpsertArgs} args - Arguments to update or create a BranchDiscountThreshold.
+     * @example
+     * // Update or create a BranchDiscountThreshold
+     * const branchDiscountThreshold = await prisma.branchDiscountThreshold.upsert({
+     *   create: {
+     *     // ... data to create a BranchDiscountThreshold
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the BranchDiscountThreshold we want to update
+     *   }
+     * })
+     */
+    upsert<T extends BranchDiscountThresholdUpsertArgs>(args: SelectSubset<T, BranchDiscountThresholdUpsertArgs<ExtArgs>>): Prisma__BranchDiscountThresholdClient<$Result.GetResult<Prisma.$BranchDiscountThresholdPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of BranchDiscountThresholds.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BranchDiscountThresholdCountArgs} args - Arguments to filter BranchDiscountThresholds to count.
+     * @example
+     * // Count the number of BranchDiscountThresholds
+     * const count = await prisma.branchDiscountThreshold.count({
+     *   where: {
+     *     // ... the filter for the BranchDiscountThresholds we want to count
+     *   }
+     * })
+    **/
+    count<T extends BranchDiscountThresholdCountArgs>(
+      args?: Subset<T, BranchDiscountThresholdCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], BranchDiscountThresholdCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a BranchDiscountThreshold.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BranchDiscountThresholdAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends BranchDiscountThresholdAggregateArgs>(args: Subset<T, BranchDiscountThresholdAggregateArgs>): Prisma.PrismaPromise<GetBranchDiscountThresholdAggregateType<T>>
+
+    /**
+     * Group by BranchDiscountThreshold.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BranchDiscountThresholdGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends BranchDiscountThresholdGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: BranchDiscountThresholdGroupByArgs['orderBy'] }
+        : { orderBy?: BranchDiscountThresholdGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, BranchDiscountThresholdGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetBranchDiscountThresholdGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the BranchDiscountThreshold model
+   */
+  readonly fields: BranchDiscountThresholdFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for BranchDiscountThreshold.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__BranchDiscountThresholdClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the BranchDiscountThreshold model
+   */
+  interface BranchDiscountThresholdFieldRefs {
+    readonly branchId: FieldRef<"BranchDiscountThreshold", 'String'>
+    readonly maxPercent: FieldRef<"BranchDiscountThreshold", 'Decimal'>
+    readonly maxAmount: FieldRef<"BranchDiscountThreshold", 'Decimal'>
+    readonly updatedBy: FieldRef<"BranchDiscountThreshold", 'String'>
+    readonly updatedAt: FieldRef<"BranchDiscountThreshold", 'DateTime'>
+    readonly reviewAfter: FieldRef<"BranchDiscountThreshold", 'Boolean'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * BranchDiscountThreshold findUnique
+   */
+  export type BranchDiscountThresholdFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+    /**
+     * Filter, which BranchDiscountThreshold to fetch.
+     */
+    where: BranchDiscountThresholdWhereUniqueInput
+  }
+
+  /**
+   * BranchDiscountThreshold findUniqueOrThrow
+   */
+  export type BranchDiscountThresholdFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+    /**
+     * Filter, which BranchDiscountThreshold to fetch.
+     */
+    where: BranchDiscountThresholdWhereUniqueInput
+  }
+
+  /**
+   * BranchDiscountThreshold findFirst
+   */
+  export type BranchDiscountThresholdFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+    /**
+     * Filter, which BranchDiscountThreshold to fetch.
+     */
+    where?: BranchDiscountThresholdWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BranchDiscountThresholds to fetch.
+     */
+    orderBy?: BranchDiscountThresholdOrderByWithRelationInput | BranchDiscountThresholdOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BranchDiscountThresholds.
+     */
+    cursor?: BranchDiscountThresholdWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BranchDiscountThresholds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BranchDiscountThresholds.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BranchDiscountThresholds.
+     */
+    distinct?: BranchDiscountThresholdScalarFieldEnum | BranchDiscountThresholdScalarFieldEnum[]
+  }
+
+  /**
+   * BranchDiscountThreshold findFirstOrThrow
+   */
+  export type BranchDiscountThresholdFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+    /**
+     * Filter, which BranchDiscountThreshold to fetch.
+     */
+    where?: BranchDiscountThresholdWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BranchDiscountThresholds to fetch.
+     */
+    orderBy?: BranchDiscountThresholdOrderByWithRelationInput | BranchDiscountThresholdOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BranchDiscountThresholds.
+     */
+    cursor?: BranchDiscountThresholdWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BranchDiscountThresholds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BranchDiscountThresholds.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BranchDiscountThresholds.
+     */
+    distinct?: BranchDiscountThresholdScalarFieldEnum | BranchDiscountThresholdScalarFieldEnum[]
+  }
+
+  /**
+   * BranchDiscountThreshold findMany
+   */
+  export type BranchDiscountThresholdFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+    /**
+     * Filter, which BranchDiscountThresholds to fetch.
+     */
+    where?: BranchDiscountThresholdWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BranchDiscountThresholds to fetch.
+     */
+    orderBy?: BranchDiscountThresholdOrderByWithRelationInput | BranchDiscountThresholdOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing BranchDiscountThresholds.
+     */
+    cursor?: BranchDiscountThresholdWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BranchDiscountThresholds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BranchDiscountThresholds.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BranchDiscountThresholds.
+     */
+    distinct?: BranchDiscountThresholdScalarFieldEnum | BranchDiscountThresholdScalarFieldEnum[]
+  }
+
+  /**
+   * BranchDiscountThreshold create
+   */
+  export type BranchDiscountThresholdCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+    /**
+     * The data needed to create a BranchDiscountThreshold.
+     */
+    data: XOR<BranchDiscountThresholdCreateInput, BranchDiscountThresholdUncheckedCreateInput>
+  }
+
+  /**
+   * BranchDiscountThreshold createMany
+   */
+  export type BranchDiscountThresholdCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many BranchDiscountThresholds.
+     */
+    data: BranchDiscountThresholdCreateManyInput | BranchDiscountThresholdCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * BranchDiscountThreshold createManyAndReturn
+   */
+  export type BranchDiscountThresholdCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+    /**
+     * The data used to create many BranchDiscountThresholds.
+     */
+    data: BranchDiscountThresholdCreateManyInput | BranchDiscountThresholdCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * BranchDiscountThreshold update
+   */
+  export type BranchDiscountThresholdUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+    /**
+     * The data needed to update a BranchDiscountThreshold.
+     */
+    data: XOR<BranchDiscountThresholdUpdateInput, BranchDiscountThresholdUncheckedUpdateInput>
+    /**
+     * Choose, which BranchDiscountThreshold to update.
+     */
+    where: BranchDiscountThresholdWhereUniqueInput
+  }
+
+  /**
+   * BranchDiscountThreshold updateMany
+   */
+  export type BranchDiscountThresholdUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update BranchDiscountThresholds.
+     */
+    data: XOR<BranchDiscountThresholdUpdateManyMutationInput, BranchDiscountThresholdUncheckedUpdateManyInput>
+    /**
+     * Filter which BranchDiscountThresholds to update
+     */
+    where?: BranchDiscountThresholdWhereInput
+    /**
+     * Limit how many BranchDiscountThresholds to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * BranchDiscountThreshold updateManyAndReturn
+   */
+  export type BranchDiscountThresholdUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+    /**
+     * The data used to update BranchDiscountThresholds.
+     */
+    data: XOR<BranchDiscountThresholdUpdateManyMutationInput, BranchDiscountThresholdUncheckedUpdateManyInput>
+    /**
+     * Filter which BranchDiscountThresholds to update
+     */
+    where?: BranchDiscountThresholdWhereInput
+    /**
+     * Limit how many BranchDiscountThresholds to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * BranchDiscountThreshold upsert
+   */
+  export type BranchDiscountThresholdUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+    /**
+     * The filter to search for the BranchDiscountThreshold to update in case it exists.
+     */
+    where: BranchDiscountThresholdWhereUniqueInput
+    /**
+     * In case the BranchDiscountThreshold found by the `where` argument doesn't exist, create a new BranchDiscountThreshold with this data.
+     */
+    create: XOR<BranchDiscountThresholdCreateInput, BranchDiscountThresholdUncheckedCreateInput>
+    /**
+     * In case the BranchDiscountThreshold was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<BranchDiscountThresholdUpdateInput, BranchDiscountThresholdUncheckedUpdateInput>
+  }
+
+  /**
+   * BranchDiscountThreshold delete
+   */
+  export type BranchDiscountThresholdDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+    /**
+     * Filter which BranchDiscountThreshold to delete.
+     */
+    where: BranchDiscountThresholdWhereUniqueInput
+  }
+
+  /**
+   * BranchDiscountThreshold deleteMany
+   */
+  export type BranchDiscountThresholdDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BranchDiscountThresholds to delete
+     */
+    where?: BranchDiscountThresholdWhereInput
+    /**
+     * Limit how many BranchDiscountThresholds to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * BranchDiscountThreshold without action
+   */
+  export type BranchDiscountThresholdDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BranchDiscountThreshold
+     */
+    select?: BranchDiscountThresholdSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BranchDiscountThreshold
+     */
+    omit?: BranchDiscountThresholdOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -4641,8 +8727,18 @@ export namespace Prisma {
     status: 'status',
     subtotal: 'subtotal',
     total: 'total',
+    vatRate: 'vatRate',
+    vatAmount: 'vatAmount',
+    discountTotal: 'discountTotal',
     notes: 'notes',
     reservationReference: 'reservationReference',
+    exchangeOfOrderId: 'exchangeOfOrderId',
+    mpesaStkResultCode: 'mpesaStkResultCode',
+    mpesaStkResultDesc: 'mpesaStkResultDesc',
+    mpesaStkStatus: 'mpesaStkStatus',
+    mpesaCheckoutRequestId: 'mpesaCheckoutRequestId',
+    mpesaMerchantRequestId: 'mpesaMerchantRequestId',
+    mpesaPhone: 'mpesaPhone',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -4656,6 +8752,11 @@ export namespace Prisma {
     productId: 'productId',
     productSku: 'productSku',
     productName: 'productName',
+    variantId: 'variantId',
+    variantSku: 'variantSku',
+    overrideReason: 'overrideReason',
+    exchangedQuantity: 'exchangedQuantity',
+    size: 'size',
     quantity: 'quantity',
     wholesalePrice: 'wholesalePrice',
     retailPrice: 'retailPrice',
@@ -4665,6 +8766,20 @@ export namespace Prisma {
   };
 
   export type OrderItemScalarFieldEnum = (typeof OrderItemScalarFieldEnum)[keyof typeof OrderItemScalarFieldEnum]
+
+
+  export const OrderPaymentScalarFieldEnum: {
+    id: 'id',
+    orderId: 'orderId',
+    method: 'method',
+    amountTendered: 'amountTendered',
+    amountApplied: 'amountApplied',
+    changeGiven: 'changeGiven',
+    recordedBy: 'recordedBy',
+    createdAt: 'createdAt'
+  };
+
+  export type OrderPaymentScalarFieldEnum = (typeof OrderPaymentScalarFieldEnum)[keyof typeof OrderPaymentScalarFieldEnum]
 
 
   export const OrderApprovalScalarFieldEnum: {
@@ -4678,6 +8793,42 @@ export namespace Prisma {
   };
 
   export type OrderApprovalScalarFieldEnum = (typeof OrderApprovalScalarFieldEnum)[keyof typeof OrderApprovalScalarFieldEnum]
+
+
+  export const OrderDiscountScalarFieldEnum: {
+    id: 'id',
+    orderId: 'orderId',
+    orderItemId: 'orderItemId',
+    scope: 'scope',
+    kind: 'kind',
+    value: 'value',
+    amount: 'amount',
+    status: 'status',
+    withinThreshold: 'withinThreshold',
+    reason: 'reason',
+    requestedBy: 'requestedBy',
+    decidedBy: 'decidedBy',
+    decidedAt: 'decidedAt',
+    decisionNote: 'decisionNote',
+    reviewedBy: 'reviewedBy',
+    reviewedAt: 'reviewedAt',
+    reviewNote: 'reviewNote',
+    createdAt: 'createdAt'
+  };
+
+  export type OrderDiscountScalarFieldEnum = (typeof OrderDiscountScalarFieldEnum)[keyof typeof OrderDiscountScalarFieldEnum]
+
+
+  export const BranchDiscountThresholdScalarFieldEnum: {
+    branchId: 'branchId',
+    maxPercent: 'maxPercent',
+    maxAmount: 'maxAmount',
+    updatedBy: 'updatedBy',
+    updatedAt: 'updatedAt',
+    reviewAfter: 'reviewAfter'
+  };
+
+  export type BranchDiscountThresholdScalarFieldEnum = (typeof BranchDiscountThresholdScalarFieldEnum)[keyof typeof BranchDiscountThresholdScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -4794,6 +8945,69 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'PaymentMethod'
+   */
+  export type EnumPaymentMethodFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentMethod'>
+    
+
+
+  /**
+   * Reference to a field of type 'PaymentMethod[]'
+   */
+  export type ListEnumPaymentMethodFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentMethod[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'DiscountScope'
+   */
+  export type EnumDiscountScopeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DiscountScope'>
+    
+
+
+  /**
+   * Reference to a field of type 'DiscountScope[]'
+   */
+  export type ListEnumDiscountScopeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DiscountScope[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'DiscountKind'
+   */
+  export type EnumDiscountKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DiscountKind'>
+    
+
+
+  /**
+   * Reference to a field of type 'DiscountKind[]'
+   */
+  export type ListEnumDiscountKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DiscountKind[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'DiscountStatus'
+   */
+  export type EnumDiscountStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DiscountStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'DiscountStatus[]'
+   */
+  export type ListEnumDiscountStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DiscountStatus[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'Boolean'
+   */
+  export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+  /**
    * Reference to a field of type 'Float'
    */
   export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -4821,12 +9035,24 @@ export namespace Prisma {
     status?: EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
     subtotal?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
     total?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
     notes?: StringNullableFilter<"Order"> | string | null
     reservationReference?: StringNullableFilter<"Order"> | string | null
+    exchangeOfOrderId?: StringNullableFilter<"Order"> | string | null
+    mpesaStkResultCode?: IntNullableFilter<"Order"> | number | null
+    mpesaStkResultDesc?: StringNullableFilter<"Order"> | string | null
+    mpesaStkStatus?: StringNullableFilter<"Order"> | string | null
+    mpesaCheckoutRequestId?: StringNullableFilter<"Order"> | string | null
+    mpesaMerchantRequestId?: StringNullableFilter<"Order"> | string | null
+    mpesaPhone?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     items?: OrderItemListRelationFilter
     orderApprovals?: OrderApprovalListRelationFilter
+    payments?: OrderPaymentListRelationFilter
+    discounts?: OrderDiscountListRelationFilter
   }
 
   export type OrderOrderByWithRelationInput = {
@@ -4837,12 +9063,24 @@ export namespace Prisma {
     status?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
+    discountTotal?: SortOrder
     notes?: SortOrderInput | SortOrder
     reservationReference?: SortOrderInput | SortOrder
+    exchangeOfOrderId?: SortOrderInput | SortOrder
+    mpesaStkResultCode?: SortOrderInput | SortOrder
+    mpesaStkResultDesc?: SortOrderInput | SortOrder
+    mpesaStkStatus?: SortOrderInput | SortOrder
+    mpesaCheckoutRequestId?: SortOrderInput | SortOrder
+    mpesaMerchantRequestId?: SortOrderInput | SortOrder
+    mpesaPhone?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     items?: OrderItemOrderByRelationAggregateInput
     orderApprovals?: OrderApprovalOrderByRelationAggregateInput
+    payments?: OrderPaymentOrderByRelationAggregateInput
+    discounts?: OrderDiscountOrderByRelationAggregateInput
   }
 
   export type OrderWhereUniqueInput = Prisma.AtLeast<{
@@ -4856,13 +9094,25 @@ export namespace Prisma {
     status?: EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
     subtotal?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
     total?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFilter<"Order"> | Decimal | DecimalJsLike | number | string
     notes?: StringNullableFilter<"Order"> | string | null
     reservationReference?: StringNullableFilter<"Order"> | string | null
+    exchangeOfOrderId?: StringNullableFilter<"Order"> | string | null
+    mpesaStkResultCode?: IntNullableFilter<"Order"> | number | null
+    mpesaStkResultDesc?: StringNullableFilter<"Order"> | string | null
+    mpesaStkStatus?: StringNullableFilter<"Order"> | string | null
+    mpesaCheckoutRequestId?: StringNullableFilter<"Order"> | string | null
+    mpesaMerchantRequestId?: StringNullableFilter<"Order"> | string | null
+    mpesaPhone?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     items?: OrderItemListRelationFilter
     orderApprovals?: OrderApprovalListRelationFilter
-  }, "id">
+    payments?: OrderPaymentListRelationFilter
+    discounts?: OrderDiscountListRelationFilter
+  }, "id" | "mpesaCheckoutRequestId">
 
   export type OrderOrderByWithAggregationInput = {
     id?: SortOrder
@@ -4872,8 +9122,18 @@ export namespace Prisma {
     status?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
+    discountTotal?: SortOrder
     notes?: SortOrderInput | SortOrder
     reservationReference?: SortOrderInput | SortOrder
+    exchangeOfOrderId?: SortOrderInput | SortOrder
+    mpesaStkResultCode?: SortOrderInput | SortOrder
+    mpesaStkResultDesc?: SortOrderInput | SortOrder
+    mpesaStkStatus?: SortOrderInput | SortOrder
+    mpesaCheckoutRequestId?: SortOrderInput | SortOrder
+    mpesaMerchantRequestId?: SortOrderInput | SortOrder
+    mpesaPhone?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: OrderCountOrderByAggregateInput
@@ -4894,8 +9154,18 @@ export namespace Prisma {
     status?: EnumOrderStatusWithAggregatesFilter<"Order"> | $Enums.OrderStatus
     subtotal?: DecimalWithAggregatesFilter<"Order"> | Decimal | DecimalJsLike | number | string
     total?: DecimalWithAggregatesFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalWithAggregatesFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalWithAggregatesFilter<"Order"> | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalWithAggregatesFilter<"Order"> | Decimal | DecimalJsLike | number | string
     notes?: StringNullableWithAggregatesFilter<"Order"> | string | null
     reservationReference?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    exchangeOfOrderId?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    mpesaStkResultCode?: IntNullableWithAggregatesFilter<"Order"> | number | null
+    mpesaStkResultDesc?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    mpesaStkStatus?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    mpesaCheckoutRequestId?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    mpesaMerchantRequestId?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    mpesaPhone?: StringNullableWithAggregatesFilter<"Order"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
   }
@@ -4909,6 +9179,11 @@ export namespace Prisma {
     productId?: StringFilter<"OrderItem"> | string
     productSku?: StringFilter<"OrderItem"> | string
     productName?: StringFilter<"OrderItem"> | string
+    variantId?: StringNullableFilter<"OrderItem"> | string | null
+    variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableFilter<"OrderItem"> | string | null
+    exchangedQuantity?: IntNullableFilter<"OrderItem"> | number | null
+    size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     retailPrice?: DecimalNullableFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string | null
@@ -4924,6 +9199,11 @@ export namespace Prisma {
     productId?: SortOrder
     productSku?: SortOrder
     productName?: SortOrder
+    variantId?: SortOrderInput | SortOrder
+    variantSku?: SortOrderInput | SortOrder
+    overrideReason?: SortOrderInput | SortOrder
+    exchangedQuantity?: SortOrderInput | SortOrder
+    size?: SortOrderInput | SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
     retailPrice?: SortOrderInput | SortOrder
@@ -4942,6 +9222,11 @@ export namespace Prisma {
     productId?: StringFilter<"OrderItem"> | string
     productSku?: StringFilter<"OrderItem"> | string
     productName?: StringFilter<"OrderItem"> | string
+    variantId?: StringNullableFilter<"OrderItem"> | string | null
+    variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableFilter<"OrderItem"> | string | null
+    exchangedQuantity?: IntNullableFilter<"OrderItem"> | number | null
+    size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     retailPrice?: DecimalNullableFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string | null
@@ -4957,6 +9242,11 @@ export namespace Prisma {
     productId?: SortOrder
     productSku?: SortOrder
     productName?: SortOrder
+    variantId?: SortOrderInput | SortOrder
+    variantSku?: SortOrderInput | SortOrder
+    overrideReason?: SortOrderInput | SortOrder
+    exchangedQuantity?: SortOrderInput | SortOrder
+    size?: SortOrderInput | SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
     retailPrice?: SortOrderInput | SortOrder
@@ -4979,12 +9269,89 @@ export namespace Prisma {
     productId?: StringWithAggregatesFilter<"OrderItem"> | string
     productSku?: StringWithAggregatesFilter<"OrderItem"> | string
     productName?: StringWithAggregatesFilter<"OrderItem"> | string
+    variantId?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
+    variantSku?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
+    exchangedQuantity?: IntNullableWithAggregatesFilter<"OrderItem"> | number | null
+    size?: StringNullableWithAggregatesFilter<"OrderItem"> | string | null
     quantity?: IntWithAggregatesFilter<"OrderItem"> | number
     wholesalePrice?: DecimalWithAggregatesFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     retailPrice?: DecimalNullableWithAggregatesFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string | null
     selectedPrice?: DecimalWithAggregatesFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     total?: DecimalWithAggregatesFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     createdAt?: DateTimeWithAggregatesFilter<"OrderItem"> | Date | string
+  }
+
+  export type OrderPaymentWhereInput = {
+    AND?: OrderPaymentWhereInput | OrderPaymentWhereInput[]
+    OR?: OrderPaymentWhereInput[]
+    NOT?: OrderPaymentWhereInput | OrderPaymentWhereInput[]
+    id?: UuidFilter<"OrderPayment"> | string
+    orderId?: UuidFilter<"OrderPayment"> | string
+    method?: EnumPaymentMethodFilter<"OrderPayment"> | $Enums.PaymentMethod
+    amountTendered?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFilter<"OrderPayment"> | string
+    createdAt?: DateTimeFilter<"OrderPayment"> | Date | string
+    order?: XOR<OrderScalarRelationFilter, OrderWhereInput>
+  }
+
+  export type OrderPaymentOrderByWithRelationInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    method?: SortOrder
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+    recordedBy?: SortOrder
+    createdAt?: SortOrder
+    order?: OrderOrderByWithRelationInput
+  }
+
+  export type OrderPaymentWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: OrderPaymentWhereInput | OrderPaymentWhereInput[]
+    OR?: OrderPaymentWhereInput[]
+    NOT?: OrderPaymentWhereInput | OrderPaymentWhereInput[]
+    orderId?: UuidFilter<"OrderPayment"> | string
+    method?: EnumPaymentMethodFilter<"OrderPayment"> | $Enums.PaymentMethod
+    amountTendered?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFilter<"OrderPayment"> | string
+    createdAt?: DateTimeFilter<"OrderPayment"> | Date | string
+    order?: XOR<OrderScalarRelationFilter, OrderWhereInput>
+  }, "id">
+
+  export type OrderPaymentOrderByWithAggregationInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    method?: SortOrder
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+    recordedBy?: SortOrder
+    createdAt?: SortOrder
+    _count?: OrderPaymentCountOrderByAggregateInput
+    _avg?: OrderPaymentAvgOrderByAggregateInput
+    _max?: OrderPaymentMaxOrderByAggregateInput
+    _min?: OrderPaymentMinOrderByAggregateInput
+    _sum?: OrderPaymentSumOrderByAggregateInput
+  }
+
+  export type OrderPaymentScalarWhereWithAggregatesInput = {
+    AND?: OrderPaymentScalarWhereWithAggregatesInput | OrderPaymentScalarWhereWithAggregatesInput[]
+    OR?: OrderPaymentScalarWhereWithAggregatesInput[]
+    NOT?: OrderPaymentScalarWhereWithAggregatesInput | OrderPaymentScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"OrderPayment"> | string
+    orderId?: UuidWithAggregatesFilter<"OrderPayment"> | string
+    method?: EnumPaymentMethodWithAggregatesFilter<"OrderPayment"> | $Enums.PaymentMethod
+    amountTendered?: DecimalWithAggregatesFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalWithAggregatesFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalWithAggregatesFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringWithAggregatesFilter<"OrderPayment"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"OrderPayment"> | Date | string
   }
 
   export type OrderApprovalWhereInput = {
@@ -5052,6 +9419,187 @@ export namespace Prisma {
     createdAt?: DateTimeWithAggregatesFilter<"OrderApproval"> | Date | string
   }
 
+  export type OrderDiscountWhereInput = {
+    AND?: OrderDiscountWhereInput | OrderDiscountWhereInput[]
+    OR?: OrderDiscountWhereInput[]
+    NOT?: OrderDiscountWhereInput | OrderDiscountWhereInput[]
+    id?: UuidFilter<"OrderDiscount"> | string
+    orderId?: UuidFilter<"OrderDiscount"> | string
+    orderItemId?: UuidNullableFilter<"OrderDiscount"> | string | null
+    scope?: EnumDiscountScopeFilter<"OrderDiscount"> | $Enums.DiscountScope
+    kind?: EnumDiscountKindFilter<"OrderDiscount"> | $Enums.DiscountKind
+    value?: DecimalFilter<"OrderDiscount"> | Decimal | DecimalJsLike | number | string
+    amount?: DecimalFilter<"OrderDiscount"> | Decimal | DecimalJsLike | number | string
+    status?: EnumDiscountStatusFilter<"OrderDiscount"> | $Enums.DiscountStatus
+    withinThreshold?: BoolFilter<"OrderDiscount"> | boolean
+    reason?: StringFilter<"OrderDiscount"> | string
+    requestedBy?: StringFilter<"OrderDiscount"> | string
+    decidedBy?: StringNullableFilter<"OrderDiscount"> | string | null
+    decidedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
+    decisionNote?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedBy?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
+    reviewNote?: StringNullableFilter<"OrderDiscount"> | string | null
+    createdAt?: DateTimeFilter<"OrderDiscount"> | Date | string
+    order?: XOR<OrderScalarRelationFilter, OrderWhereInput>
+  }
+
+  export type OrderDiscountOrderByWithRelationInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    orderItemId?: SortOrderInput | SortOrder
+    scope?: SortOrder
+    kind?: SortOrder
+    value?: SortOrder
+    amount?: SortOrder
+    status?: SortOrder
+    withinThreshold?: SortOrder
+    reason?: SortOrder
+    requestedBy?: SortOrder
+    decidedBy?: SortOrderInput | SortOrder
+    decidedAt?: SortOrderInput | SortOrder
+    decisionNote?: SortOrderInput | SortOrder
+    reviewedBy?: SortOrderInput | SortOrder
+    reviewedAt?: SortOrderInput | SortOrder
+    reviewNote?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    order?: OrderOrderByWithRelationInput
+  }
+
+  export type OrderDiscountWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: OrderDiscountWhereInput | OrderDiscountWhereInput[]
+    OR?: OrderDiscountWhereInput[]
+    NOT?: OrderDiscountWhereInput | OrderDiscountWhereInput[]
+    orderId?: UuidFilter<"OrderDiscount"> | string
+    orderItemId?: UuidNullableFilter<"OrderDiscount"> | string | null
+    scope?: EnumDiscountScopeFilter<"OrderDiscount"> | $Enums.DiscountScope
+    kind?: EnumDiscountKindFilter<"OrderDiscount"> | $Enums.DiscountKind
+    value?: DecimalFilter<"OrderDiscount"> | Decimal | DecimalJsLike | number | string
+    amount?: DecimalFilter<"OrderDiscount"> | Decimal | DecimalJsLike | number | string
+    status?: EnumDiscountStatusFilter<"OrderDiscount"> | $Enums.DiscountStatus
+    withinThreshold?: BoolFilter<"OrderDiscount"> | boolean
+    reason?: StringFilter<"OrderDiscount"> | string
+    requestedBy?: StringFilter<"OrderDiscount"> | string
+    decidedBy?: StringNullableFilter<"OrderDiscount"> | string | null
+    decidedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
+    decisionNote?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedBy?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
+    reviewNote?: StringNullableFilter<"OrderDiscount"> | string | null
+    createdAt?: DateTimeFilter<"OrderDiscount"> | Date | string
+    order?: XOR<OrderScalarRelationFilter, OrderWhereInput>
+  }, "id">
+
+  export type OrderDiscountOrderByWithAggregationInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    orderItemId?: SortOrderInput | SortOrder
+    scope?: SortOrder
+    kind?: SortOrder
+    value?: SortOrder
+    amount?: SortOrder
+    status?: SortOrder
+    withinThreshold?: SortOrder
+    reason?: SortOrder
+    requestedBy?: SortOrder
+    decidedBy?: SortOrderInput | SortOrder
+    decidedAt?: SortOrderInput | SortOrder
+    decisionNote?: SortOrderInput | SortOrder
+    reviewedBy?: SortOrderInput | SortOrder
+    reviewedAt?: SortOrderInput | SortOrder
+    reviewNote?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: OrderDiscountCountOrderByAggregateInput
+    _avg?: OrderDiscountAvgOrderByAggregateInput
+    _max?: OrderDiscountMaxOrderByAggregateInput
+    _min?: OrderDiscountMinOrderByAggregateInput
+    _sum?: OrderDiscountSumOrderByAggregateInput
+  }
+
+  export type OrderDiscountScalarWhereWithAggregatesInput = {
+    AND?: OrderDiscountScalarWhereWithAggregatesInput | OrderDiscountScalarWhereWithAggregatesInput[]
+    OR?: OrderDiscountScalarWhereWithAggregatesInput[]
+    NOT?: OrderDiscountScalarWhereWithAggregatesInput | OrderDiscountScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"OrderDiscount"> | string
+    orderId?: UuidWithAggregatesFilter<"OrderDiscount"> | string
+    orderItemId?: UuidNullableWithAggregatesFilter<"OrderDiscount"> | string | null
+    scope?: EnumDiscountScopeWithAggregatesFilter<"OrderDiscount"> | $Enums.DiscountScope
+    kind?: EnumDiscountKindWithAggregatesFilter<"OrderDiscount"> | $Enums.DiscountKind
+    value?: DecimalWithAggregatesFilter<"OrderDiscount"> | Decimal | DecimalJsLike | number | string
+    amount?: DecimalWithAggregatesFilter<"OrderDiscount"> | Decimal | DecimalJsLike | number | string
+    status?: EnumDiscountStatusWithAggregatesFilter<"OrderDiscount"> | $Enums.DiscountStatus
+    withinThreshold?: BoolWithAggregatesFilter<"OrderDiscount"> | boolean
+    reason?: StringWithAggregatesFilter<"OrderDiscount"> | string
+    requestedBy?: StringWithAggregatesFilter<"OrderDiscount"> | string
+    decidedBy?: StringNullableWithAggregatesFilter<"OrderDiscount"> | string | null
+    decidedAt?: DateTimeNullableWithAggregatesFilter<"OrderDiscount"> | Date | string | null
+    decisionNote?: StringNullableWithAggregatesFilter<"OrderDiscount"> | string | null
+    reviewedBy?: StringNullableWithAggregatesFilter<"OrderDiscount"> | string | null
+    reviewedAt?: DateTimeNullableWithAggregatesFilter<"OrderDiscount"> | Date | string | null
+    reviewNote?: StringNullableWithAggregatesFilter<"OrderDiscount"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"OrderDiscount"> | Date | string
+  }
+
+  export type BranchDiscountThresholdWhereInput = {
+    AND?: BranchDiscountThresholdWhereInput | BranchDiscountThresholdWhereInput[]
+    OR?: BranchDiscountThresholdWhereInput[]
+    NOT?: BranchDiscountThresholdWhereInput | BranchDiscountThresholdWhereInput[]
+    branchId?: StringFilter<"BranchDiscountThreshold"> | string
+    maxPercent?: DecimalFilter<"BranchDiscountThreshold"> | Decimal | DecimalJsLike | number | string
+    maxAmount?: DecimalFilter<"BranchDiscountThreshold"> | Decimal | DecimalJsLike | number | string
+    updatedBy?: StringFilter<"BranchDiscountThreshold"> | string
+    updatedAt?: DateTimeFilter<"BranchDiscountThreshold"> | Date | string
+    reviewAfter?: BoolFilter<"BranchDiscountThreshold"> | boolean
+  }
+
+  export type BranchDiscountThresholdOrderByWithRelationInput = {
+    branchId?: SortOrder
+    maxPercent?: SortOrder
+    maxAmount?: SortOrder
+    updatedBy?: SortOrder
+    updatedAt?: SortOrder
+    reviewAfter?: SortOrder
+  }
+
+  export type BranchDiscountThresholdWhereUniqueInput = Prisma.AtLeast<{
+    branchId?: string
+    AND?: BranchDiscountThresholdWhereInput | BranchDiscountThresholdWhereInput[]
+    OR?: BranchDiscountThresholdWhereInput[]
+    NOT?: BranchDiscountThresholdWhereInput | BranchDiscountThresholdWhereInput[]
+    maxPercent?: DecimalFilter<"BranchDiscountThreshold"> | Decimal | DecimalJsLike | number | string
+    maxAmount?: DecimalFilter<"BranchDiscountThreshold"> | Decimal | DecimalJsLike | number | string
+    updatedBy?: StringFilter<"BranchDiscountThreshold"> | string
+    updatedAt?: DateTimeFilter<"BranchDiscountThreshold"> | Date | string
+    reviewAfter?: BoolFilter<"BranchDiscountThreshold"> | boolean
+  }, "branchId">
+
+  export type BranchDiscountThresholdOrderByWithAggregationInput = {
+    branchId?: SortOrder
+    maxPercent?: SortOrder
+    maxAmount?: SortOrder
+    updatedBy?: SortOrder
+    updatedAt?: SortOrder
+    reviewAfter?: SortOrder
+    _count?: BranchDiscountThresholdCountOrderByAggregateInput
+    _avg?: BranchDiscountThresholdAvgOrderByAggregateInput
+    _max?: BranchDiscountThresholdMaxOrderByAggregateInput
+    _min?: BranchDiscountThresholdMinOrderByAggregateInput
+    _sum?: BranchDiscountThresholdSumOrderByAggregateInput
+  }
+
+  export type BranchDiscountThresholdScalarWhereWithAggregatesInput = {
+    AND?: BranchDiscountThresholdScalarWhereWithAggregatesInput | BranchDiscountThresholdScalarWhereWithAggregatesInput[]
+    OR?: BranchDiscountThresholdScalarWhereWithAggregatesInput[]
+    NOT?: BranchDiscountThresholdScalarWhereWithAggregatesInput | BranchDiscountThresholdScalarWhereWithAggregatesInput[]
+    branchId?: StringWithAggregatesFilter<"BranchDiscountThreshold"> | string
+    maxPercent?: DecimalWithAggregatesFilter<"BranchDiscountThreshold"> | Decimal | DecimalJsLike | number | string
+    maxAmount?: DecimalWithAggregatesFilter<"BranchDiscountThreshold"> | Decimal | DecimalJsLike | number | string
+    updatedBy?: StringWithAggregatesFilter<"BranchDiscountThreshold"> | string
+    updatedAt?: DateTimeWithAggregatesFilter<"BranchDiscountThreshold"> | Date | string
+    reviewAfter?: BoolWithAggregatesFilter<"BranchDiscountThreshold"> | boolean
+  }
+
   export type OrderCreateInput = {
     id?: string
     branchId: string
@@ -5060,12 +9608,24 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
+    discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemCreateNestedManyWithoutOrderInput
     orderApprovals?: OrderApprovalCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentCreateNestedManyWithoutOrderInput
+    discounts?: OrderDiscountCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUncheckedCreateInput = {
@@ -5076,12 +9636,24 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
+    discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
     orderApprovals?: OrderApprovalUncheckedCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentUncheckedCreateNestedManyWithoutOrderInput
+    discounts?: OrderDiscountUncheckedCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUpdateInput = {
@@ -5092,12 +9664,24 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUpdateManyWithoutOrderNestedInput
     orderApprovals?: OrderApprovalUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUpdateManyWithoutOrderNestedInput
+    discounts?: OrderDiscountUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderUncheckedUpdateInput = {
@@ -5108,12 +9692,24 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
     orderApprovals?: OrderApprovalUncheckedUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUncheckedUpdateManyWithoutOrderNestedInput
+    discounts?: OrderDiscountUncheckedUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderCreateManyInput = {
@@ -5124,8 +9720,18 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
+    discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -5138,8 +9744,18 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -5152,8 +9768,18 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -5163,6 +9789,11 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -5178,6 +9809,11 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -5191,6 +9827,11 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -5206,6 +9847,11 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -5220,6 +9866,11 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -5233,6 +9884,11 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -5247,11 +9903,92 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     selectedPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentCreateInput = {
+    id?: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+    order: OrderCreateNestedOneWithoutPaymentsInput
+  }
+
+  export type OrderPaymentUncheckedCreateInput = {
+    id?: string
+    orderId: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+  }
+
+  export type OrderPaymentUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    order?: OrderUpdateOneRequiredWithoutPaymentsNestedInput
+  }
+
+  export type OrderPaymentUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderId?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentCreateManyInput = {
+    id?: string
+    orderId: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+  }
+
+  export type OrderPaymentUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderId?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -5322,6 +10059,215 @@ export namespace Prisma {
     newStatus?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderDiscountCreateInput = {
+    id?: string
+    orderItemId?: string | null
+    scope: $Enums.DiscountScope
+    kind: $Enums.DiscountKind
+    value: Decimal | DecimalJsLike | number | string
+    amount?: Decimal | DecimalJsLike | number | string
+    status?: $Enums.DiscountStatus
+    withinThreshold?: boolean
+    reason: string
+    requestedBy: string
+    decidedBy?: string | null
+    decidedAt?: Date | string | null
+    decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    order: OrderCreateNestedOneWithoutDiscountsInput
+  }
+
+  export type OrderDiscountUncheckedCreateInput = {
+    id?: string
+    orderId: string
+    orderItemId?: string | null
+    scope: $Enums.DiscountScope
+    kind: $Enums.DiscountKind
+    value: Decimal | DecimalJsLike | number | string
+    amount?: Decimal | DecimalJsLike | number | string
+    status?: $Enums.DiscountStatus
+    withinThreshold?: boolean
+    reason: string
+    requestedBy: string
+    decidedBy?: string | null
+    decidedAt?: Date | string | null
+    decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+  }
+
+  export type OrderDiscountUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderItemId?: NullableStringFieldUpdateOperationsInput | string | null
+    scope?: EnumDiscountScopeFieldUpdateOperationsInput | $Enums.DiscountScope
+    kind?: EnumDiscountKindFieldUpdateOperationsInput | $Enums.DiscountKind
+    value?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumDiscountStatusFieldUpdateOperationsInput | $Enums.DiscountStatus
+    withinThreshold?: BoolFieldUpdateOperationsInput | boolean
+    reason?: StringFieldUpdateOperationsInput | string
+    requestedBy?: StringFieldUpdateOperationsInput | string
+    decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    order?: OrderUpdateOneRequiredWithoutDiscountsNestedInput
+  }
+
+  export type OrderDiscountUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderId?: StringFieldUpdateOperationsInput | string
+    orderItemId?: NullableStringFieldUpdateOperationsInput | string | null
+    scope?: EnumDiscountScopeFieldUpdateOperationsInput | $Enums.DiscountScope
+    kind?: EnumDiscountKindFieldUpdateOperationsInput | $Enums.DiscountKind
+    value?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumDiscountStatusFieldUpdateOperationsInput | $Enums.DiscountStatus
+    withinThreshold?: BoolFieldUpdateOperationsInput | boolean
+    reason?: StringFieldUpdateOperationsInput | string
+    requestedBy?: StringFieldUpdateOperationsInput | string
+    decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderDiscountCreateManyInput = {
+    id?: string
+    orderId: string
+    orderItemId?: string | null
+    scope: $Enums.DiscountScope
+    kind: $Enums.DiscountKind
+    value: Decimal | DecimalJsLike | number | string
+    amount?: Decimal | DecimalJsLike | number | string
+    status?: $Enums.DiscountStatus
+    withinThreshold?: boolean
+    reason: string
+    requestedBy: string
+    decidedBy?: string | null
+    decidedAt?: Date | string | null
+    decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+  }
+
+  export type OrderDiscountUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderItemId?: NullableStringFieldUpdateOperationsInput | string | null
+    scope?: EnumDiscountScopeFieldUpdateOperationsInput | $Enums.DiscountScope
+    kind?: EnumDiscountKindFieldUpdateOperationsInput | $Enums.DiscountKind
+    value?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumDiscountStatusFieldUpdateOperationsInput | $Enums.DiscountStatus
+    withinThreshold?: BoolFieldUpdateOperationsInput | boolean
+    reason?: StringFieldUpdateOperationsInput | string
+    requestedBy?: StringFieldUpdateOperationsInput | string
+    decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderDiscountUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderId?: StringFieldUpdateOperationsInput | string
+    orderItemId?: NullableStringFieldUpdateOperationsInput | string | null
+    scope?: EnumDiscountScopeFieldUpdateOperationsInput | $Enums.DiscountScope
+    kind?: EnumDiscountKindFieldUpdateOperationsInput | $Enums.DiscountKind
+    value?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumDiscountStatusFieldUpdateOperationsInput | $Enums.DiscountStatus
+    withinThreshold?: BoolFieldUpdateOperationsInput | boolean
+    reason?: StringFieldUpdateOperationsInput | string
+    requestedBy?: StringFieldUpdateOperationsInput | string
+    decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BranchDiscountThresholdCreateInput = {
+    branchId: string
+    maxPercent: Decimal | DecimalJsLike | number | string
+    maxAmount: Decimal | DecimalJsLike | number | string
+    updatedBy: string
+    updatedAt?: Date | string
+    reviewAfter?: boolean
+  }
+
+  export type BranchDiscountThresholdUncheckedCreateInput = {
+    branchId: string
+    maxPercent: Decimal | DecimalJsLike | number | string
+    maxAmount: Decimal | DecimalJsLike | number | string
+    updatedBy: string
+    updatedAt?: Date | string
+    reviewAfter?: boolean
+  }
+
+  export type BranchDiscountThresholdUpdateInput = {
+    branchId?: StringFieldUpdateOperationsInput | string
+    maxPercent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    updatedBy?: StringFieldUpdateOperationsInput | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reviewAfter?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type BranchDiscountThresholdUncheckedUpdateInput = {
+    branchId?: StringFieldUpdateOperationsInput | string
+    maxPercent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    updatedBy?: StringFieldUpdateOperationsInput | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reviewAfter?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type BranchDiscountThresholdCreateManyInput = {
+    branchId: string
+    maxPercent: Decimal | DecimalJsLike | number | string
+    maxAmount: Decimal | DecimalJsLike | number | string
+    updatedBy: string
+    updatedAt?: Date | string
+    reviewAfter?: boolean
+  }
+
+  export type BranchDiscountThresholdUpdateManyMutationInput = {
+    branchId?: StringFieldUpdateOperationsInput | string
+    maxPercent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    updatedBy?: StringFieldUpdateOperationsInput | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reviewAfter?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type BranchDiscountThresholdUncheckedUpdateManyInput = {
+    branchId?: StringFieldUpdateOperationsInput | string
+    maxPercent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    updatedBy?: StringFieldUpdateOperationsInput | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reviewAfter?: BoolFieldUpdateOperationsInput | boolean
   }
 
   export type UuidFilter<$PrismaModel = never> = {
@@ -5414,6 +10360,18 @@ export namespace Prisma {
     none?: OrderApprovalWhereInput
   }
 
+  export type OrderPaymentListRelationFilter = {
+    every?: OrderPaymentWhereInput
+    some?: OrderPaymentWhereInput
+    none?: OrderPaymentWhereInput
+  }
+
+  export type OrderDiscountListRelationFilter = {
+    every?: OrderDiscountWhereInput
+    some?: OrderDiscountWhereInput
+    none?: OrderDiscountWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -5427,6 +10385,14 @@ export namespace Prisma {
     _count?: SortOrder
   }
 
+  export type OrderPaymentOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type OrderDiscountOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type OrderCountOrderByAggregateInput = {
     id?: SortOrder
     branchId?: SortOrder
@@ -5435,8 +10401,24 @@ export namespace Prisma {
     status?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
+    discountTotal?: SortOrder
     notes?: SortOrder
     reservationReference?: SortOrder
+    exchangeOfOrderId?: SortOrder
+
+    mpesaStkResultCode?: SortOrder
+
+    mpesaStkResultDesc?: SortOrder
+
+    mpesaStkStatus?: SortOrder
+
+    mpesaCheckoutRequestId?: SortOrder
+
+    mpesaMerchantRequestId?: SortOrder
+
+    mpesaPhone?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -5444,6 +10426,9 @@ export namespace Prisma {
   export type OrderAvgOrderByAggregateInput = {
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
+    discountTotal?: SortOrder
   }
 
   export type OrderMaxOrderByAggregateInput = {
@@ -5454,8 +10439,24 @@ export namespace Prisma {
     status?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
+    discountTotal?: SortOrder
     notes?: SortOrder
     reservationReference?: SortOrder
+    exchangeOfOrderId?: SortOrder
+
+    mpesaStkResultCode?: SortOrder
+
+    mpesaStkResultDesc?: SortOrder
+
+    mpesaStkStatus?: SortOrder
+
+    mpesaCheckoutRequestId?: SortOrder
+
+    mpesaMerchantRequestId?: SortOrder
+
+    mpesaPhone?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -5468,8 +10469,24 @@ export namespace Prisma {
     status?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
+    discountTotal?: SortOrder
     notes?: SortOrder
     reservationReference?: SortOrder
+    exchangeOfOrderId?: SortOrder
+
+    mpesaStkResultCode?: SortOrder
+
+    mpesaStkResultDesc?: SortOrder
+
+    mpesaStkStatus?: SortOrder
+
+    mpesaCheckoutRequestId?: SortOrder
+
+    mpesaMerchantRequestId?: SortOrder
+
+    mpesaPhone?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -5477,6 +10494,9 @@ export namespace Prisma {
   export type OrderSumOrderByAggregateInput = {
     subtotal?: SortOrder
     total?: SortOrder
+    vatRate?: SortOrder
+    vatAmount?: SortOrder
+    discountTotal?: SortOrder
   }
 
   export type UuidWithAggregatesFilter<$PrismaModel = never> = {
@@ -5613,6 +10633,11 @@ export namespace Prisma {
     productId?: SortOrder
     productSku?: SortOrder
     productName?: SortOrder
+    variantId?: SortOrder
+    variantSku?: SortOrder
+    overrideReason?: SortOrder
+    exchangedQuantity?: SortOrder
+    size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
     retailPrice?: SortOrder
@@ -5635,6 +10660,11 @@ export namespace Prisma {
     productId?: SortOrder
     productSku?: SortOrder
     productName?: SortOrder
+    variantId?: SortOrder
+    variantSku?: SortOrder
+    overrideReason?: SortOrder
+    exchangedQuantity?: SortOrder
+    size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
     retailPrice?: SortOrder
@@ -5649,6 +10679,11 @@ export namespace Prisma {
     productId?: SortOrder
     productSku?: SortOrder
     productName?: SortOrder
+    variantId?: SortOrder
+    variantSku?: SortOrder
+    overrideReason?: SortOrder
+    exchangedQuantity?: SortOrder
+    size?: SortOrder
     quantity?: SortOrder
     wholesalePrice?: SortOrder
     retailPrice?: SortOrder
@@ -5681,6 +10716,22 @@ export namespace Prisma {
     _max?: NestedIntFilter<$PrismaModel>
   }
 
+  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel> | null
+    lte?: number | IntFieldRefInput<$PrismaModel> | null
+    gt?: number | IntFieldRefInput<$PrismaModel> | null
+    gte?: number | IntFieldRefInput<$PrismaModel> | null
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
   export type DecimalNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel> | null
     in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel> | null
@@ -5695,6 +10746,68 @@ export namespace Prisma {
     _sum?: NestedDecimalNullableFilter<$PrismaModel>
     _min?: NestedDecimalNullableFilter<$PrismaModel>
     _max?: NestedDecimalNullableFilter<$PrismaModel>
+  }
+
+  export type EnumPaymentMethodFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentMethod | EnumPaymentMethodFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentMethodFilter<$PrismaModel> | $Enums.PaymentMethod
+  }
+
+  export type OrderPaymentCountOrderByAggregateInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    method?: SortOrder
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+    recordedBy?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OrderPaymentAvgOrderByAggregateInput = {
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+  }
+
+  export type OrderPaymentMaxOrderByAggregateInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    method?: SortOrder
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+    recordedBy?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OrderPaymentMinOrderByAggregateInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    method?: SortOrder
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+    recordedBy?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OrderPaymentSumOrderByAggregateInput = {
+    amountTendered?: SortOrder
+    amountApplied?: SortOrder
+    changeGiven?: SortOrder
+  }
+
+  export type EnumPaymentMethodWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentMethod | EnumPaymentMethodFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentMethodWithAggregatesFilter<$PrismaModel> | $Enums.PaymentMethod
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPaymentMethodFilter<$PrismaModel>
+    _max?: NestedEnumPaymentMethodFilter<$PrismaModel>
   }
 
   export type OrderApprovalCountOrderByAggregateInput = {
@@ -5727,6 +10840,232 @@ export namespace Prisma {
     createdAt?: SortOrder
   }
 
+  export type UuidNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedUuidNullableFilter<$PrismaModel> | string | null
+  }
+
+  export type EnumDiscountScopeFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountScope | EnumDiscountScopeFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountScope[] | ListEnumDiscountScopeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountScope[] | ListEnumDiscountScopeFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountScopeFilter<$PrismaModel> | $Enums.DiscountScope
+  }
+
+  export type EnumDiscountKindFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountKind | EnumDiscountKindFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountKind[] | ListEnumDiscountKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountKind[] | ListEnumDiscountKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountKindFilter<$PrismaModel> | $Enums.DiscountKind
+  }
+
+  export type EnumDiscountStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountStatus | EnumDiscountStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountStatus[] | ListEnumDiscountStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountStatus[] | ListEnumDiscountStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountStatusFilter<$PrismaModel> | $Enums.DiscountStatus
+  }
+
+  export type BoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type DateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
+  export type OrderDiscountCountOrderByAggregateInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    orderItemId?: SortOrder
+    scope?: SortOrder
+    kind?: SortOrder
+    value?: SortOrder
+    amount?: SortOrder
+    status?: SortOrder
+    withinThreshold?: SortOrder
+    reason?: SortOrder
+    requestedBy?: SortOrder
+    decidedBy?: SortOrder
+    decidedAt?: SortOrder
+    decisionNote?: SortOrder
+    reviewedBy?: SortOrder
+    reviewedAt?: SortOrder
+    reviewNote?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OrderDiscountAvgOrderByAggregateInput = {
+    value?: SortOrder
+    amount?: SortOrder
+  }
+
+  export type OrderDiscountMaxOrderByAggregateInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    orderItemId?: SortOrder
+    scope?: SortOrder
+    kind?: SortOrder
+    value?: SortOrder
+    amount?: SortOrder
+    status?: SortOrder
+    withinThreshold?: SortOrder
+    reason?: SortOrder
+    requestedBy?: SortOrder
+    decidedBy?: SortOrder
+    decidedAt?: SortOrder
+    decisionNote?: SortOrder
+    reviewedBy?: SortOrder
+    reviewedAt?: SortOrder
+    reviewNote?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OrderDiscountMinOrderByAggregateInput = {
+    id?: SortOrder
+    orderId?: SortOrder
+    orderItemId?: SortOrder
+    scope?: SortOrder
+    kind?: SortOrder
+    value?: SortOrder
+    amount?: SortOrder
+    status?: SortOrder
+    withinThreshold?: SortOrder
+    reason?: SortOrder
+    requestedBy?: SortOrder
+    decidedBy?: SortOrder
+    decidedAt?: SortOrder
+    decisionNote?: SortOrder
+    reviewedBy?: SortOrder
+    reviewedAt?: SortOrder
+    reviewNote?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OrderDiscountSumOrderByAggregateInput = {
+    value?: SortOrder
+    amount?: SortOrder
+  }
+
+  export type UuidNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedUuidNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type EnumDiscountScopeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountScope | EnumDiscountScopeFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountScope[] | ListEnumDiscountScopeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountScope[] | ListEnumDiscountScopeFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountScopeWithAggregatesFilter<$PrismaModel> | $Enums.DiscountScope
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumDiscountScopeFilter<$PrismaModel>
+    _max?: NestedEnumDiscountScopeFilter<$PrismaModel>
+  }
+
+  export type EnumDiscountKindWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountKind | EnumDiscountKindFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountKind[] | ListEnumDiscountKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountKind[] | ListEnumDiscountKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountKindWithAggregatesFilter<$PrismaModel> | $Enums.DiscountKind
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumDiscountKindFilter<$PrismaModel>
+    _max?: NestedEnumDiscountKindFilter<$PrismaModel>
+  }
+
+  export type EnumDiscountStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountStatus | EnumDiscountStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountStatus[] | ListEnumDiscountStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountStatus[] | ListEnumDiscountStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountStatusWithAggregatesFilter<$PrismaModel> | $Enums.DiscountStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumDiscountStatusFilter<$PrismaModel>
+    _max?: NestedEnumDiscountStatusFilter<$PrismaModel>
+  }
+
+  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
+  }
+
+  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedDateTimeNullableFilter<$PrismaModel>
+    _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
+  export type BranchDiscountThresholdCountOrderByAggregateInput = {
+    branchId?: SortOrder
+    maxPercent?: SortOrder
+    maxAmount?: SortOrder
+    updatedBy?: SortOrder
+    updatedAt?: SortOrder
+    reviewAfter?: SortOrder
+  }
+
+  export type BranchDiscountThresholdAvgOrderByAggregateInput = {
+    maxPercent?: SortOrder
+    maxAmount?: SortOrder
+  }
+
+  export type BranchDiscountThresholdMaxOrderByAggregateInput = {
+    branchId?: SortOrder
+    maxPercent?: SortOrder
+    maxAmount?: SortOrder
+    updatedBy?: SortOrder
+    updatedAt?: SortOrder
+    reviewAfter?: SortOrder
+  }
+
+  export type BranchDiscountThresholdMinOrderByAggregateInput = {
+    branchId?: SortOrder
+    maxPercent?: SortOrder
+    maxAmount?: SortOrder
+    updatedBy?: SortOrder
+    updatedAt?: SortOrder
+    reviewAfter?: SortOrder
+  }
+
+  export type BranchDiscountThresholdSumOrderByAggregateInput = {
+    maxPercent?: SortOrder
+    maxAmount?: SortOrder
+  }
+
   export type OrderItemCreateNestedManyWithoutOrderInput = {
     create?: XOR<OrderItemCreateWithoutOrderInput, OrderItemUncheckedCreateWithoutOrderInput> | OrderItemCreateWithoutOrderInput[] | OrderItemUncheckedCreateWithoutOrderInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutOrderInput | OrderItemCreateOrConnectWithoutOrderInput[]
@@ -5741,6 +11080,20 @@ export namespace Prisma {
     connect?: OrderApprovalWhereUniqueInput | OrderApprovalWhereUniqueInput[]
   }
 
+  export type OrderPaymentCreateNestedManyWithoutOrderInput = {
+    create?: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput> | OrderPaymentCreateWithoutOrderInput[] | OrderPaymentUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderPaymentCreateOrConnectWithoutOrderInput | OrderPaymentCreateOrConnectWithoutOrderInput[]
+    createMany?: OrderPaymentCreateManyOrderInputEnvelope
+    connect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+  }
+
+  export type OrderDiscountCreateNestedManyWithoutOrderInput = {
+    create?: XOR<OrderDiscountCreateWithoutOrderInput, OrderDiscountUncheckedCreateWithoutOrderInput> | OrderDiscountCreateWithoutOrderInput[] | OrderDiscountUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderDiscountCreateOrConnectWithoutOrderInput | OrderDiscountCreateOrConnectWithoutOrderInput[]
+    createMany?: OrderDiscountCreateManyOrderInputEnvelope
+    connect?: OrderDiscountWhereUniqueInput | OrderDiscountWhereUniqueInput[]
+  }
+
   export type OrderItemUncheckedCreateNestedManyWithoutOrderInput = {
     create?: XOR<OrderItemCreateWithoutOrderInput, OrderItemUncheckedCreateWithoutOrderInput> | OrderItemCreateWithoutOrderInput[] | OrderItemUncheckedCreateWithoutOrderInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutOrderInput | OrderItemCreateOrConnectWithoutOrderInput[]
@@ -5753,6 +11106,20 @@ export namespace Prisma {
     connectOrCreate?: OrderApprovalCreateOrConnectWithoutOrderInput | OrderApprovalCreateOrConnectWithoutOrderInput[]
     createMany?: OrderApprovalCreateManyOrderInputEnvelope
     connect?: OrderApprovalWhereUniqueInput | OrderApprovalWhereUniqueInput[]
+  }
+
+  export type OrderPaymentUncheckedCreateNestedManyWithoutOrderInput = {
+    create?: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput> | OrderPaymentCreateWithoutOrderInput[] | OrderPaymentUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderPaymentCreateOrConnectWithoutOrderInput | OrderPaymentCreateOrConnectWithoutOrderInput[]
+    createMany?: OrderPaymentCreateManyOrderInputEnvelope
+    connect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+  }
+
+  export type OrderDiscountUncheckedCreateNestedManyWithoutOrderInput = {
+    create?: XOR<OrderDiscountCreateWithoutOrderInput, OrderDiscountUncheckedCreateWithoutOrderInput> | OrderDiscountCreateWithoutOrderInput[] | OrderDiscountUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderDiscountCreateOrConnectWithoutOrderInput | OrderDiscountCreateOrConnectWithoutOrderInput[]
+    createMany?: OrderDiscountCreateManyOrderInputEnvelope
+    connect?: OrderDiscountWhereUniqueInput | OrderDiscountWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -5811,6 +11178,34 @@ export namespace Prisma {
     deleteMany?: OrderApprovalScalarWhereInput | OrderApprovalScalarWhereInput[]
   }
 
+  export type OrderPaymentUpdateManyWithoutOrderNestedInput = {
+    create?: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput> | OrderPaymentCreateWithoutOrderInput[] | OrderPaymentUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderPaymentCreateOrConnectWithoutOrderInput | OrderPaymentCreateOrConnectWithoutOrderInput[]
+    upsert?: OrderPaymentUpsertWithWhereUniqueWithoutOrderInput | OrderPaymentUpsertWithWhereUniqueWithoutOrderInput[]
+    createMany?: OrderPaymentCreateManyOrderInputEnvelope
+    set?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    disconnect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    delete?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    connect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    update?: OrderPaymentUpdateWithWhereUniqueWithoutOrderInput | OrderPaymentUpdateWithWhereUniqueWithoutOrderInput[]
+    updateMany?: OrderPaymentUpdateManyWithWhereWithoutOrderInput | OrderPaymentUpdateManyWithWhereWithoutOrderInput[]
+    deleteMany?: OrderPaymentScalarWhereInput | OrderPaymentScalarWhereInput[]
+  }
+
+  export type OrderDiscountUpdateManyWithoutOrderNestedInput = {
+    create?: XOR<OrderDiscountCreateWithoutOrderInput, OrderDiscountUncheckedCreateWithoutOrderInput> | OrderDiscountCreateWithoutOrderInput[] | OrderDiscountUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderDiscountCreateOrConnectWithoutOrderInput | OrderDiscountCreateOrConnectWithoutOrderInput[]
+    upsert?: OrderDiscountUpsertWithWhereUniqueWithoutOrderInput | OrderDiscountUpsertWithWhereUniqueWithoutOrderInput[]
+    createMany?: OrderDiscountCreateManyOrderInputEnvelope
+    set?: OrderDiscountWhereUniqueInput | OrderDiscountWhereUniqueInput[]
+    disconnect?: OrderDiscountWhereUniqueInput | OrderDiscountWhereUniqueInput[]
+    delete?: OrderDiscountWhereUniqueInput | OrderDiscountWhereUniqueInput[]
+    connect?: OrderDiscountWhereUniqueInput | OrderDiscountWhereUniqueInput[]
+    update?: OrderDiscountUpdateWithWhereUniqueWithoutOrderInput | OrderDiscountUpdateWithWhereUniqueWithoutOrderInput[]
+    updateMany?: OrderDiscountUpdateManyWithWhereWithoutOrderInput | OrderDiscountUpdateManyWithWhereWithoutOrderInput[]
+    deleteMany?: OrderDiscountScalarWhereInput | OrderDiscountScalarWhereInput[]
+  }
+
   export type OrderItemUncheckedUpdateManyWithoutOrderNestedInput = {
     create?: XOR<OrderItemCreateWithoutOrderInput, OrderItemUncheckedCreateWithoutOrderInput> | OrderItemCreateWithoutOrderInput[] | OrderItemUncheckedCreateWithoutOrderInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutOrderInput | OrderItemCreateOrConnectWithoutOrderInput[]
@@ -5837,6 +11232,34 @@ export namespace Prisma {
     update?: OrderApprovalUpdateWithWhereUniqueWithoutOrderInput | OrderApprovalUpdateWithWhereUniqueWithoutOrderInput[]
     updateMany?: OrderApprovalUpdateManyWithWhereWithoutOrderInput | OrderApprovalUpdateManyWithWhereWithoutOrderInput[]
     deleteMany?: OrderApprovalScalarWhereInput | OrderApprovalScalarWhereInput[]
+  }
+
+  export type OrderPaymentUncheckedUpdateManyWithoutOrderNestedInput = {
+    create?: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput> | OrderPaymentCreateWithoutOrderInput[] | OrderPaymentUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderPaymentCreateOrConnectWithoutOrderInput | OrderPaymentCreateOrConnectWithoutOrderInput[]
+    upsert?: OrderPaymentUpsertWithWhereUniqueWithoutOrderInput | OrderPaymentUpsertWithWhereUniqueWithoutOrderInput[]
+    createMany?: OrderPaymentCreateManyOrderInputEnvelope
+    set?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    disconnect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    delete?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    connect?: OrderPaymentWhereUniqueInput | OrderPaymentWhereUniqueInput[]
+    update?: OrderPaymentUpdateWithWhereUniqueWithoutOrderInput | OrderPaymentUpdateWithWhereUniqueWithoutOrderInput[]
+    updateMany?: OrderPaymentUpdateManyWithWhereWithoutOrderInput | OrderPaymentUpdateManyWithWhereWithoutOrderInput[]
+    deleteMany?: OrderPaymentScalarWhereInput | OrderPaymentScalarWhereInput[]
+  }
+
+  export type OrderDiscountUncheckedUpdateManyWithoutOrderNestedInput = {
+    create?: XOR<OrderDiscountCreateWithoutOrderInput, OrderDiscountUncheckedCreateWithoutOrderInput> | OrderDiscountCreateWithoutOrderInput[] | OrderDiscountUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: OrderDiscountCreateOrConnectWithoutOrderInput | OrderDiscountCreateOrConnectWithoutOrderInput[]
+    upsert?: OrderDiscountUpsertWithWhereUniqueWithoutOrderInput | OrderDiscountUpsertWithWhereUniqueWithoutOrderInput[]
+    createMany?: OrderDiscountCreateManyOrderInputEnvelope
+    set?: OrderDiscountWhereUniqueInput | OrderDiscountWhereUniqueInput[]
+    disconnect?: OrderDiscountWhereUniqueInput | OrderDiscountWhereUniqueInput[]
+    delete?: OrderDiscountWhereUniqueInput | OrderDiscountWhereUniqueInput[]
+    connect?: OrderDiscountWhereUniqueInput | OrderDiscountWhereUniqueInput[]
+    update?: OrderDiscountUpdateWithWhereUniqueWithoutOrderInput | OrderDiscountUpdateWithWhereUniqueWithoutOrderInput[]
+    updateMany?: OrderDiscountUpdateManyWithWhereWithoutOrderInput | OrderDiscountUpdateManyWithWhereWithoutOrderInput[]
+    deleteMany?: OrderDiscountScalarWhereInput | OrderDiscountScalarWhereInput[]
   }
 
   export type OrderCreateNestedOneWithoutItemsInput = {
@@ -5869,6 +11292,24 @@ export namespace Prisma {
     update?: XOR<XOR<OrderUpdateToOneWithWhereWithoutItemsInput, OrderUpdateWithoutItemsInput>, OrderUncheckedUpdateWithoutItemsInput>
   }
 
+  export type OrderCreateNestedOneWithoutPaymentsInput = {
+    create?: XOR<OrderCreateWithoutPaymentsInput, OrderUncheckedCreateWithoutPaymentsInput>
+    connectOrCreate?: OrderCreateOrConnectWithoutPaymentsInput
+    connect?: OrderWhereUniqueInput
+  }
+
+  export type EnumPaymentMethodFieldUpdateOperationsInput = {
+    set?: $Enums.PaymentMethod
+  }
+
+  export type OrderUpdateOneRequiredWithoutPaymentsNestedInput = {
+    create?: XOR<OrderCreateWithoutPaymentsInput, OrderUncheckedCreateWithoutPaymentsInput>
+    connectOrCreate?: OrderCreateOrConnectWithoutPaymentsInput
+    upsert?: OrderUpsertWithoutPaymentsInput
+    connect?: OrderWhereUniqueInput
+    update?: XOR<XOR<OrderUpdateToOneWithWhereWithoutPaymentsInput, OrderUpdateWithoutPaymentsInput>, OrderUncheckedUpdateWithoutPaymentsInput>
+  }
+
   export type OrderCreateNestedOneWithoutOrderApprovalsInput = {
     create?: XOR<OrderCreateWithoutOrderApprovalsInput, OrderUncheckedCreateWithoutOrderApprovalsInput>
     connectOrCreate?: OrderCreateOrConnectWithoutOrderApprovalsInput
@@ -5881,6 +11322,40 @@ export namespace Prisma {
     upsert?: OrderUpsertWithoutOrderApprovalsInput
     connect?: OrderWhereUniqueInput
     update?: XOR<XOR<OrderUpdateToOneWithWhereWithoutOrderApprovalsInput, OrderUpdateWithoutOrderApprovalsInput>, OrderUncheckedUpdateWithoutOrderApprovalsInput>
+  }
+
+  export type OrderCreateNestedOneWithoutDiscountsInput = {
+    create?: XOR<OrderCreateWithoutDiscountsInput, OrderUncheckedCreateWithoutDiscountsInput>
+    connectOrCreate?: OrderCreateOrConnectWithoutDiscountsInput
+    connect?: OrderWhereUniqueInput
+  }
+
+  export type EnumDiscountScopeFieldUpdateOperationsInput = {
+    set?: $Enums.DiscountScope
+  }
+
+  export type EnumDiscountKindFieldUpdateOperationsInput = {
+    set?: $Enums.DiscountKind
+  }
+
+  export type EnumDiscountStatusFieldUpdateOperationsInput = {
+    set?: $Enums.DiscountStatus
+  }
+
+  export type BoolFieldUpdateOperationsInput = {
+    set?: boolean
+  }
+
+  export type NullableDateTimeFieldUpdateOperationsInput = {
+    set?: Date | string | null
+  }
+
+  export type OrderUpdateOneRequiredWithoutDiscountsNestedInput = {
+    create?: XOR<OrderCreateWithoutDiscountsInput, OrderUncheckedCreateWithoutDiscountsInput>
+    connectOrCreate?: OrderCreateOrConnectWithoutDiscountsInput
+    upsert?: OrderUpsertWithoutDiscountsInput
+    connect?: OrderWhereUniqueInput
+    update?: XOR<XOR<OrderUpdateToOneWithWhereWithoutDiscountsInput, OrderUpdateWithoutDiscountsInput>, OrderUncheckedUpdateWithoutDiscountsInput>
   }
 
   export type NestedUuidFilter<$PrismaModel = never> = {
@@ -6105,6 +11580,22 @@ export namespace Prisma {
     _max?: NestedIntFilter<$PrismaModel>
   }
 
+  export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel> | null
+    lte?: number | IntFieldRefInput<$PrismaModel> | null
+    gt?: number | IntFieldRefInput<$PrismaModel> | null
+    gte?: number | IntFieldRefInput<$PrismaModel> | null
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
   export type NestedFloatFilter<$PrismaModel = never> = {
     equals?: number | FloatFieldRefInput<$PrismaModel>
     in?: number[] | ListFloatFieldRefInput<$PrismaModel>
@@ -6132,11 +11623,147 @@ export namespace Prisma {
     _max?: NestedDecimalNullableFilter<$PrismaModel>
   }
 
+  export type NestedEnumPaymentMethodFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentMethod | EnumPaymentMethodFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentMethodFilter<$PrismaModel> | $Enums.PaymentMethod
+  }
+
+  export type NestedEnumPaymentMethodWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentMethod | EnumPaymentMethodFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentMethodWithAggregatesFilter<$PrismaModel> | $Enums.PaymentMethod
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPaymentMethodFilter<$PrismaModel>
+    _max?: NestedEnumPaymentMethodFilter<$PrismaModel>
+  }
+
+  export type NestedUuidNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedUuidNullableFilter<$PrismaModel> | string | null
+  }
+
+  export type NestedEnumDiscountScopeFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountScope | EnumDiscountScopeFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountScope[] | ListEnumDiscountScopeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountScope[] | ListEnumDiscountScopeFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountScopeFilter<$PrismaModel> | $Enums.DiscountScope
+  }
+
+  export type NestedEnumDiscountKindFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountKind | EnumDiscountKindFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountKind[] | ListEnumDiscountKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountKind[] | ListEnumDiscountKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountKindFilter<$PrismaModel> | $Enums.DiscountKind
+  }
+
+  export type NestedEnumDiscountStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountStatus | EnumDiscountStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountStatus[] | ListEnumDiscountStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountStatus[] | ListEnumDiscountStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountStatusFilter<$PrismaModel> | $Enums.DiscountStatus
+  }
+
+  export type NestedBoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
+  export type NestedUuidNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedUuidNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type NestedEnumDiscountScopeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountScope | EnumDiscountScopeFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountScope[] | ListEnumDiscountScopeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountScope[] | ListEnumDiscountScopeFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountScopeWithAggregatesFilter<$PrismaModel> | $Enums.DiscountScope
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumDiscountScopeFilter<$PrismaModel>
+    _max?: NestedEnumDiscountScopeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumDiscountKindWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountKind | EnumDiscountKindFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountKind[] | ListEnumDiscountKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountKind[] | ListEnumDiscountKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountKindWithAggregatesFilter<$PrismaModel> | $Enums.DiscountKind
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumDiscountKindFilter<$PrismaModel>
+    _max?: NestedEnumDiscountKindFilter<$PrismaModel>
+  }
+
+  export type NestedEnumDiscountStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.DiscountStatus | EnumDiscountStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.DiscountStatus[] | ListEnumDiscountStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.DiscountStatus[] | ListEnumDiscountStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumDiscountStatusWithAggregatesFilter<$PrismaModel> | $Enums.DiscountStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumDiscountStatusFilter<$PrismaModel>
+    _max?: NestedEnumDiscountStatusFilter<$PrismaModel>
+  }
+
+  export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
+  }
+
+  export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedDateTimeNullableFilter<$PrismaModel>
+    _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
   export type OrderItemCreateWithoutOrderInput = {
     id?: string
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -6150,6 +11777,11 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -6196,6 +11828,86 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type OrderPaymentCreateWithoutOrderInput = {
+    id?: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+  }
+
+  export type OrderPaymentUncheckedCreateWithoutOrderInput = {
+    id?: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+  }
+
+  export type OrderPaymentCreateOrConnectWithoutOrderInput = {
+    where: OrderPaymentWhereUniqueInput
+    create: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput>
+  }
+
+  export type OrderPaymentCreateManyOrderInputEnvelope = {
+    data: OrderPaymentCreateManyOrderInput | OrderPaymentCreateManyOrderInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type OrderDiscountCreateWithoutOrderInput = {
+    id?: string
+    orderItemId?: string | null
+    scope: $Enums.DiscountScope
+    kind: $Enums.DiscountKind
+    value: Decimal | DecimalJsLike | number | string
+    amount?: Decimal | DecimalJsLike | number | string
+    status?: $Enums.DiscountStatus
+    withinThreshold?: boolean
+    reason: string
+    requestedBy: string
+    decidedBy?: string | null
+    decidedAt?: Date | string | null
+    decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+  }
+
+  export type OrderDiscountUncheckedCreateWithoutOrderInput = {
+    id?: string
+    orderItemId?: string | null
+    scope: $Enums.DiscountScope
+    kind: $Enums.DiscountKind
+    value: Decimal | DecimalJsLike | number | string
+    amount?: Decimal | DecimalJsLike | number | string
+    status?: $Enums.DiscountStatus
+    withinThreshold?: boolean
+    reason: string
+    requestedBy: string
+    decidedBy?: string | null
+    decidedAt?: Date | string | null
+    decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+  }
+
+  export type OrderDiscountCreateOrConnectWithoutOrderInput = {
+    where: OrderDiscountWhereUniqueInput
+    create: XOR<OrderDiscountCreateWithoutOrderInput, OrderDiscountUncheckedCreateWithoutOrderInput>
+  }
+
+  export type OrderDiscountCreateManyOrderInputEnvelope = {
+    data: OrderDiscountCreateManyOrderInput | OrderDiscountCreateManyOrderInput[]
+    skipDuplicates?: boolean
+  }
+
   export type OrderItemUpsertWithWhereUniqueWithoutOrderInput = {
     where: OrderItemWhereUniqueInput
     update: XOR<OrderItemUpdateWithoutOrderInput, OrderItemUncheckedUpdateWithoutOrderInput>
@@ -6221,6 +11933,11 @@ export namespace Prisma {
     productId?: StringFilter<"OrderItem"> | string
     productSku?: StringFilter<"OrderItem"> | string
     productName?: StringFilter<"OrderItem"> | string
+    variantId?: StringNullableFilter<"OrderItem"> | string | null
+    variantSku?: StringNullableFilter<"OrderItem"> | string | null
+    overrideReason?: StringNullableFilter<"OrderItem"> | string | null
+    exchangedQuantity?: IntNullableFilter<"OrderItem"> | number | null
+    size?: StringNullableFilter<"OrderItem"> | string | null
     quantity?: IntFilter<"OrderItem"> | number
     wholesalePrice?: DecimalFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string
     retailPrice?: DecimalNullableFilter<"OrderItem"> | Decimal | DecimalJsLike | number | string | null
@@ -6258,6 +11975,76 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"OrderApproval"> | Date | string
   }
 
+  export type OrderPaymentUpsertWithWhereUniqueWithoutOrderInput = {
+    where: OrderPaymentWhereUniqueInput
+    update: XOR<OrderPaymentUpdateWithoutOrderInput, OrderPaymentUncheckedUpdateWithoutOrderInput>
+    create: XOR<OrderPaymentCreateWithoutOrderInput, OrderPaymentUncheckedCreateWithoutOrderInput>
+  }
+
+  export type OrderPaymentUpdateWithWhereUniqueWithoutOrderInput = {
+    where: OrderPaymentWhereUniqueInput
+    data: XOR<OrderPaymentUpdateWithoutOrderInput, OrderPaymentUncheckedUpdateWithoutOrderInput>
+  }
+
+  export type OrderPaymentUpdateManyWithWhereWithoutOrderInput = {
+    where: OrderPaymentScalarWhereInput
+    data: XOR<OrderPaymentUpdateManyMutationInput, OrderPaymentUncheckedUpdateManyWithoutOrderInput>
+  }
+
+  export type OrderPaymentScalarWhereInput = {
+    AND?: OrderPaymentScalarWhereInput | OrderPaymentScalarWhereInput[]
+    OR?: OrderPaymentScalarWhereInput[]
+    NOT?: OrderPaymentScalarWhereInput | OrderPaymentScalarWhereInput[]
+    id?: UuidFilter<"OrderPayment"> | string
+    orderId?: UuidFilter<"OrderPayment"> | string
+    method?: EnumPaymentMethodFilter<"OrderPayment"> | $Enums.PaymentMethod
+    amountTendered?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFilter<"OrderPayment"> | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFilter<"OrderPayment"> | string
+    createdAt?: DateTimeFilter<"OrderPayment"> | Date | string
+  }
+
+  export type OrderDiscountUpsertWithWhereUniqueWithoutOrderInput = {
+    where: OrderDiscountWhereUniqueInput
+    update: XOR<OrderDiscountUpdateWithoutOrderInput, OrderDiscountUncheckedUpdateWithoutOrderInput>
+    create: XOR<OrderDiscountCreateWithoutOrderInput, OrderDiscountUncheckedCreateWithoutOrderInput>
+  }
+
+  export type OrderDiscountUpdateWithWhereUniqueWithoutOrderInput = {
+    where: OrderDiscountWhereUniqueInput
+    data: XOR<OrderDiscountUpdateWithoutOrderInput, OrderDiscountUncheckedUpdateWithoutOrderInput>
+  }
+
+  export type OrderDiscountUpdateManyWithWhereWithoutOrderInput = {
+    where: OrderDiscountScalarWhereInput
+    data: XOR<OrderDiscountUpdateManyMutationInput, OrderDiscountUncheckedUpdateManyWithoutOrderInput>
+  }
+
+  export type OrderDiscountScalarWhereInput = {
+    AND?: OrderDiscountScalarWhereInput | OrderDiscountScalarWhereInput[]
+    OR?: OrderDiscountScalarWhereInput[]
+    NOT?: OrderDiscountScalarWhereInput | OrderDiscountScalarWhereInput[]
+    id?: UuidFilter<"OrderDiscount"> | string
+    orderId?: UuidFilter<"OrderDiscount"> | string
+    orderItemId?: UuidNullableFilter<"OrderDiscount"> | string | null
+    scope?: EnumDiscountScopeFilter<"OrderDiscount"> | $Enums.DiscountScope
+    kind?: EnumDiscountKindFilter<"OrderDiscount"> | $Enums.DiscountKind
+    value?: DecimalFilter<"OrderDiscount"> | Decimal | DecimalJsLike | number | string
+    amount?: DecimalFilter<"OrderDiscount"> | Decimal | DecimalJsLike | number | string
+    status?: EnumDiscountStatusFilter<"OrderDiscount"> | $Enums.DiscountStatus
+    withinThreshold?: BoolFilter<"OrderDiscount"> | boolean
+    reason?: StringFilter<"OrderDiscount"> | string
+    requestedBy?: StringFilter<"OrderDiscount"> | string
+    decidedBy?: StringNullableFilter<"OrderDiscount"> | string | null
+    decidedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
+    decisionNote?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedBy?: StringNullableFilter<"OrderDiscount"> | string | null
+    reviewedAt?: DateTimeNullableFilter<"OrderDiscount"> | Date | string | null
+    reviewNote?: StringNullableFilter<"OrderDiscount"> | string | null
+    createdAt?: DateTimeFilter<"OrderDiscount"> | Date | string
+  }
+
   export type OrderCreateWithoutItemsInput = {
     id?: string
     branchId: string
@@ -6266,11 +12053,23 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
+    discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     orderApprovals?: OrderApprovalCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentCreateNestedManyWithoutOrderInput
+    discounts?: OrderDiscountCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUncheckedCreateWithoutItemsInput = {
@@ -6281,11 +12080,23 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
+    discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     orderApprovals?: OrderApprovalUncheckedCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentUncheckedCreateNestedManyWithoutOrderInput
+    discounts?: OrderDiscountUncheckedCreateNestedManyWithoutOrderInput
   }
 
   export type OrderCreateOrConnectWithoutItemsInput = {
@@ -6312,11 +12123,23 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orderApprovals?: OrderApprovalUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUpdateManyWithoutOrderNestedInput
+    discounts?: OrderDiscountUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderUncheckedUpdateWithoutItemsInput = {
@@ -6327,11 +12150,147 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orderApprovals?: OrderApprovalUncheckedUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUncheckedUpdateManyWithoutOrderNestedInput
+    discounts?: OrderDiscountUncheckedUpdateManyWithoutOrderNestedInput
+  }
+
+  export type OrderCreateWithoutPaymentsInput = {
+    id?: string
+    branchId: string
+    employeeId: string
+    orderType: $Enums.OrderType
+    status?: $Enums.OrderStatus
+    subtotal: Decimal | DecimalJsLike | number | string
+    total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
+    discountTotal?: Decimal | DecimalJsLike | number | string
+    notes?: string | null
+    reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: OrderItemCreateNestedManyWithoutOrderInput
+    orderApprovals?: OrderApprovalCreateNestedManyWithoutOrderInput
+    discounts?: OrderDiscountCreateNestedManyWithoutOrderInput
+  }
+
+  export type OrderUncheckedCreateWithoutPaymentsInput = {
+    id?: string
+    branchId: string
+    employeeId: string
+    orderType: $Enums.OrderType
+    status?: $Enums.OrderStatus
+    subtotal: Decimal | DecimalJsLike | number | string
+    total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
+    discountTotal?: Decimal | DecimalJsLike | number | string
+    notes?: string | null
+    reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
+    orderApprovals?: OrderApprovalUncheckedCreateNestedManyWithoutOrderInput
+    discounts?: OrderDiscountUncheckedCreateNestedManyWithoutOrderInput
+  }
+
+  export type OrderCreateOrConnectWithoutPaymentsInput = {
+    where: OrderWhereUniqueInput
+    create: XOR<OrderCreateWithoutPaymentsInput, OrderUncheckedCreateWithoutPaymentsInput>
+  }
+
+  export type OrderUpsertWithoutPaymentsInput = {
+    update: XOR<OrderUpdateWithoutPaymentsInput, OrderUncheckedUpdateWithoutPaymentsInput>
+    create: XOR<OrderCreateWithoutPaymentsInput, OrderUncheckedCreateWithoutPaymentsInput>
+    where?: OrderWhereInput
+  }
+
+  export type OrderUpdateToOneWithWhereWithoutPaymentsInput = {
+    where?: OrderWhereInput
+    data: XOR<OrderUpdateWithoutPaymentsInput, OrderUncheckedUpdateWithoutPaymentsInput>
+  }
+
+  export type OrderUpdateWithoutPaymentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    employeeId?: StringFieldUpdateOperationsInput | string
+    orderType?: EnumOrderTypeFieldUpdateOperationsInput | $Enums.OrderType
+    status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: OrderItemUpdateManyWithoutOrderNestedInput
+    orderApprovals?: OrderApprovalUpdateManyWithoutOrderNestedInput
+    discounts?: OrderDiscountUpdateManyWithoutOrderNestedInput
+  }
+
+  export type OrderUncheckedUpdateWithoutPaymentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    employeeId?: StringFieldUpdateOperationsInput | string
+    orderType?: EnumOrderTypeFieldUpdateOperationsInput | $Enums.OrderType
+    status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+    orderApprovals?: OrderApprovalUncheckedUpdateManyWithoutOrderNestedInput
+    discounts?: OrderDiscountUncheckedUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderCreateWithoutOrderApprovalsInput = {
@@ -6342,11 +12301,23 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
+    discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentCreateNestedManyWithoutOrderInput
+    discounts?: OrderDiscountCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUncheckedCreateWithoutOrderApprovalsInput = {
@@ -6357,11 +12328,23 @@ export namespace Prisma {
     status?: $Enums.OrderStatus
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
+    discountTotal?: Decimal | DecimalJsLike | number | string
     notes?: string | null
     reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentUncheckedCreateNestedManyWithoutOrderInput
+    discounts?: OrderDiscountUncheckedCreateNestedManyWithoutOrderInput
   }
 
   export type OrderCreateOrConnectWithoutOrderApprovalsInput = {
@@ -6388,11 +12371,23 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUpdateManyWithoutOrderNestedInput
+    discounts?: OrderDiscountUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderUncheckedUpdateWithoutOrderApprovalsInput = {
@@ -6403,11 +12398,147 @@ export namespace Prisma {
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUncheckedUpdateManyWithoutOrderNestedInput
+    discounts?: OrderDiscountUncheckedUpdateManyWithoutOrderNestedInput
+  }
+
+  export type OrderCreateWithoutDiscountsInput = {
+    id?: string
+    branchId: string
+    employeeId: string
+    orderType: $Enums.OrderType
+    status?: $Enums.OrderStatus
+    subtotal: Decimal | DecimalJsLike | number | string
+    total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
+    discountTotal?: Decimal | DecimalJsLike | number | string
+    notes?: string | null
+    reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: OrderItemCreateNestedManyWithoutOrderInput
+    orderApprovals?: OrderApprovalCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentCreateNestedManyWithoutOrderInput
+  }
+
+  export type OrderUncheckedCreateWithoutDiscountsInput = {
+    id?: string
+    branchId: string
+    employeeId: string
+    orderType: $Enums.OrderType
+    status?: $Enums.OrderStatus
+    subtotal: Decimal | DecimalJsLike | number | string
+    total: Decimal | DecimalJsLike | number | string
+    vatRate?: Decimal | DecimalJsLike | number | string
+    vatAmount?: Decimal | DecimalJsLike | number | string
+    discountTotal?: Decimal | DecimalJsLike | number | string
+    notes?: string | null
+    reservationReference?: string | null
+    exchangeOfOrderId?: string | null
+    mpesaStkResultCode?: number | null
+    mpesaStkResultDesc?: string | null
+    mpesaStkStatus?: string | null
+    mpesaCheckoutRequestId?: string | null
+    mpesaMerchantRequestId?: string | null
+    mpesaPhone?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
+    orderApprovals?: OrderApprovalUncheckedCreateNestedManyWithoutOrderInput
+    payments?: OrderPaymentUncheckedCreateNestedManyWithoutOrderInput
+  }
+
+  export type OrderCreateOrConnectWithoutDiscountsInput = {
+    where: OrderWhereUniqueInput
+    create: XOR<OrderCreateWithoutDiscountsInput, OrderUncheckedCreateWithoutDiscountsInput>
+  }
+
+  export type OrderUpsertWithoutDiscountsInput = {
+    update: XOR<OrderUpdateWithoutDiscountsInput, OrderUncheckedUpdateWithoutDiscountsInput>
+    create: XOR<OrderCreateWithoutDiscountsInput, OrderUncheckedCreateWithoutDiscountsInput>
+    where?: OrderWhereInput
+  }
+
+  export type OrderUpdateToOneWithWhereWithoutDiscountsInput = {
+    where?: OrderWhereInput
+    data: XOR<OrderUpdateWithoutDiscountsInput, OrderUncheckedUpdateWithoutDiscountsInput>
+  }
+
+  export type OrderUpdateWithoutDiscountsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    employeeId?: StringFieldUpdateOperationsInput | string
+    orderType?: EnumOrderTypeFieldUpdateOperationsInput | $Enums.OrderType
+    status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: OrderItemUpdateManyWithoutOrderNestedInput
+    orderApprovals?: OrderApprovalUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUpdateManyWithoutOrderNestedInput
+  }
+
+  export type OrderUncheckedUpdateWithoutDiscountsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    branchId?: StringFieldUpdateOperationsInput | string
+    employeeId?: StringFieldUpdateOperationsInput | string
+    orderType?: EnumOrderTypeFieldUpdateOperationsInput | $Enums.OrderType
+    status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatRate?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    vatAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountTotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    reservationReference?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangeOfOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkResultCode?: NullableIntFieldUpdateOperationsInput | number | null
+    mpesaStkResultDesc?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaStkStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaCheckoutRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaMerchantRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    mpesaPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+    orderApprovals?: OrderApprovalUncheckedUpdateManyWithoutOrderNestedInput
+    payments?: OrderPaymentUncheckedUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderItemCreateManyOrderInput = {
@@ -6415,6 +12546,11 @@ export namespace Prisma {
     productId: string
     productSku: string
     productName: string
+    variantId?: string | null
+    variantSku?: string | null
+    overrideReason?: string | null
+    exchangedQuantity?: number | null
+    size?: string | null
     quantity: number
     wholesalePrice: Decimal | DecimalJsLike | number | string
     retailPrice?: Decimal | DecimalJsLike | number | string | null
@@ -6432,11 +12568,46 @@ export namespace Prisma {
     createdAt?: Date | string
   }
 
+  export type OrderPaymentCreateManyOrderInput = {
+    id?: string
+    method: $Enums.PaymentMethod
+    amountTendered: Decimal | DecimalJsLike | number | string
+    amountApplied: Decimal | DecimalJsLike | number | string
+    changeGiven: Decimal | DecimalJsLike | number | string
+    recordedBy: string
+    createdAt?: Date | string
+  }
+
+  export type OrderDiscountCreateManyOrderInput = {
+    id?: string
+    orderItemId?: string | null
+    scope: $Enums.DiscountScope
+    kind: $Enums.DiscountKind
+    value: Decimal | DecimalJsLike | number | string
+    amount?: Decimal | DecimalJsLike | number | string
+    status?: $Enums.DiscountStatus
+    withinThreshold?: boolean
+    reason: string
+    requestedBy: string
+    decidedBy?: string | null
+    decidedAt?: Date | string | null
+    decisionNote?: string | null
+    reviewedBy?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+  }
+
   export type OrderItemUpdateWithoutOrderInput = {
     id?: StringFieldUpdateOperationsInput | string
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -6450,6 +12621,11 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -6463,6 +12639,11 @@ export namespace Prisma {
     productId?: StringFieldUpdateOperationsInput | string
     productSku?: StringFieldUpdateOperationsInput | string
     productName?: StringFieldUpdateOperationsInput | string
+    variantId?: NullableStringFieldUpdateOperationsInput | string | null
+    variantSku?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    exchangedQuantity?: NullableIntFieldUpdateOperationsInput | number | null
+    size?: NullableStringFieldUpdateOperationsInput | string | null
     quantity?: IntFieldUpdateOperationsInput | number
     wholesalePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     retailPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -6495,6 +12676,96 @@ export namespace Prisma {
     previousStatus?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     newStatus?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     reason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentUpdateWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentUncheckedUpdateWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderPaymentUncheckedUpdateManyWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    amountTendered?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amountApplied?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    changeGiven?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    recordedBy?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderDiscountUpdateWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderItemId?: NullableStringFieldUpdateOperationsInput | string | null
+    scope?: EnumDiscountScopeFieldUpdateOperationsInput | $Enums.DiscountScope
+    kind?: EnumDiscountKindFieldUpdateOperationsInput | $Enums.DiscountKind
+    value?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumDiscountStatusFieldUpdateOperationsInput | $Enums.DiscountStatus
+    withinThreshold?: BoolFieldUpdateOperationsInput | boolean
+    reason?: StringFieldUpdateOperationsInput | string
+    requestedBy?: StringFieldUpdateOperationsInput | string
+    decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderDiscountUncheckedUpdateWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderItemId?: NullableStringFieldUpdateOperationsInput | string | null
+    scope?: EnumDiscountScopeFieldUpdateOperationsInput | $Enums.DiscountScope
+    kind?: EnumDiscountKindFieldUpdateOperationsInput | $Enums.DiscountKind
+    value?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumDiscountStatusFieldUpdateOperationsInput | $Enums.DiscountStatus
+    withinThreshold?: BoolFieldUpdateOperationsInput | boolean
+    reason?: StringFieldUpdateOperationsInput | string
+    requestedBy?: StringFieldUpdateOperationsInput | string
+    decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderDiscountUncheckedUpdateManyWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderItemId?: NullableStringFieldUpdateOperationsInput | string | null
+    scope?: EnumDiscountScopeFieldUpdateOperationsInput | $Enums.DiscountScope
+    kind?: EnumDiscountKindFieldUpdateOperationsInput | $Enums.DiscountKind
+    value?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumDiscountStatusFieldUpdateOperationsInput | $Enums.DiscountStatus
+    withinThreshold?: BoolFieldUpdateOperationsInput | boolean
+    reason?: StringFieldUpdateOperationsInput | string
+    requestedBy?: StringFieldUpdateOperationsInput | string
+    decidedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    decidedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    decisionNote?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 

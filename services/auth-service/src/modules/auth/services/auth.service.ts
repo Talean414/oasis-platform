@@ -17,6 +17,21 @@ import { EmployeeClientService } from './employee-client.service';
 import { PasswordService } from './password.service';
 import { TokenService } from './token.service';
 
+// How long the token rotated out just before stays usable, to absorb a
+// refresh reply lost on a weak connection. Replays after this are revoked.
+export const REFRESH_GRACE_MS = 30_000;
+
+// Shown to staff so they know when a lock ends. Internal system: exact times
+// are intentional. Kenya time (Africa/Nairobi, UTC+3), 24-hour clock.
+export function formatLocalTime(date: Date): string {
+  return date.toLocaleTimeString('en-GB', {
+    timeZone: 'Africa/Nairobi',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -88,20 +103,43 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // 2. Account lockout check
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
-      this.logger.warn({
-        event: 'auth.login.blocked_by_lockout',
-        userId: user.id,
-        ip,
-      });
+    // 1b. Lifecycle gate — suspended/disabled/invited accounts cannot log in.
+    // Generic message on purpose: the response must not reveal account state
+    // to whoever is trying to get in. The precise reason stays in the logs.
+    if (user.status !== 'ACTIVE') {
+      this.logger.warn({ event: 'auth.login.blocked_by_status', userId: user.id, status: user.status, ip });
       this.auditService.emit({
-        type: 'auth.login.blocked_by_lockout',
+        type: 'auth.login.blocked_by_status',
         userId: user.id,
         ip,
         severity: 'warn',
+        metadata: { status: user.status },
       });
-      throw new UnauthorizedException('Account temporarily locked');
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // 2. Account lockout check
+    if (user.lockedUntil) {
+      if (user.lockedUntil > new Date()) {
+        this.logger.warn({
+          event: 'auth.login.blocked_by_lockout',
+          userId: user.id,
+          ip,
+        });
+        this.auditService.emit({
+          type: 'auth.login.blocked_by_lockout',
+          userId: user.id,
+          ip,
+          severity: 'warn',
+        });
+        throw new UnauthorizedException(
+          `Account temporarily locked. Try again after ${formatLocalTime(user.lockedUntil)}`,
+        );
+      }
+      // The lock has expired. Start a fresh count, like a phone lock screen,
+      // so one wrong password after the wait does not lock the account again.
+      await this.usersService.resetFailedAttempts(user.id);
+      this.logger.info({ event: 'auth.account.lock_expired', userId: user.id, ip });
     }
 
     // 3. Password verification
@@ -212,31 +250,77 @@ export class AuthService {
     const payload = await this.tokenService.verifyRefreshToken(refreshToken);
 
     const session = await this.sessionsService.findSessionById(payload.sessionId);
-    if (!session || session.revokedAt) {
-      throw new UnauthorizedException('Invalid or revoked session');
+    if (!session) {
+      throw new UnauthorizedException('Session not found. Please log in again.');
+    }
+    if (session.revokedAt) {
+      throw new UnauthorizedException('This session was logged out. Please log in again.');
     }
 
-    if (payload.tokenVersion !== session.tokenVersion) {
-      this.logger.error({
-        event: 'auth.refresh.replay_attack',
+    // Lifecycle gate — if the account was suspended/terminated since this
+    // session was created, kill the session instead of rotating it. The
+    // internal lifecycle endpoint already revokes all sessions synchronously;
+    // this is defense in depth for any that slipped through.
+    const sessionUser = await this.usersService.findById(session.userId);
+    if (!sessionUser || sessionUser.status !== 'ACTIVE') {
+      await this.sessionsService.revokeSession(session.id);
+      this.logger.warn({
+        event: 'auth.refresh.blocked_by_status',
+        sessionId: session.id,
+        userId: session.userId,
+        status: sessionUser?.status ?? 'missing',
+      });
+      throw new UnauthorizedException('Please log in again.');
+    }
+
+    if (payload.tokenVersion === session.tokenVersion) {
+      // The current token. Its hash must match the one stored on the session.
+      const validRefreshToken = await this.passwordService.verify(
+        session.refreshTokenHash,
+        refreshToken,
+      );
+      if (!validRefreshToken) {
+        throw new UnauthorizedException('Refresh token is invalid. Please log in again.');
+      }
+    } else {
+      // An older token. Accepted only as the token rotated out just before
+      // (a reply lost on a weak connection) and only within the grace window.
+      // Anything else is a replay: revoke the session so a stolen token stops
+      // working for the attacker too.
+      const withinGrace =
+        session.rotatedAt !== null &&
+        Date.now() - session.rotatedAt.getTime() <= REFRESH_GRACE_MS;
+      const isPreviousVersion =
+        payload.tokenVersion === session.tokenVersion - 1 &&
+        session.previousRefreshTokenHash !== null;
+      const isLostReply =
+        withinGrace &&
+        isPreviousVersion &&
+        (await this.passwordService.verify(session.previousRefreshTokenHash!, refreshToken));
+
+      if (!isLostReply) {
+        await this.sessionsService.revokeSession(session.id);
+        this.logger.error({
+          event: 'auth.refresh.replay_attack',
+          sessionId: session.id,
+          userId: session.userId,
+        });
+        this.auditService.emit({
+          type: 'auth.security.token_replay_detected',
+          userId: session.userId,
+          sessionId: session.id,
+          severity: 'error',
+        });
+        throw new UnauthorizedException(
+          'Your session was closed because an old refresh token was reused. Please log in again.',
+        );
+      }
+
+      this.logger.info({
+        event: 'auth.refresh.lost_reply_grace',
         sessionId: session.id,
         userId: session.userId,
       });
-      this.auditService.emit({
-        type: 'auth.security.token_replay_detected',
-        userId: session.userId,
-        sessionId: session.id,
-        severity: 'error',
-      });
-      throw new UnauthorizedException('Refresh token expired');
-    }
-
-    const validRefreshToken = await this.passwordService.verify(
-      session.refreshTokenHash,
-      refreshToken,
-    );
-    if (!validRefreshToken) {
-      throw new UnauthorizedException('Invalid refresh token');
     }
 
     // Re-validate the branch assignment on every refresh so a reassignment
@@ -275,7 +359,11 @@ export class AuthService {
     });
 
     const newRefreshTokenHash = await this.passwordService.hashRefreshToken(newRefreshToken);
-    await this.sessionsService.rotateRefreshToken(session.id, newRefreshTokenHash);
+    await this.sessionsService.rotateRefreshToken(
+      session.id,
+      newRefreshTokenHash,
+      session.refreshTokenHash,
+    );
 
     return { accessToken: newAccessToken, refreshToken: newRefreshToken };
   }

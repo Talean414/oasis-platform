@@ -17,12 +17,14 @@ interface CartListProps {
   editingId?: string | null;
   editQty?: string;
   editPrice?: string;
+  editReason?: string;
   onOpenEdit?: (item: CartItem) => void;
   onCancelEdit?: () => void;
   onSaveEdit?: (itemId: string) => void;
   onRemoveItem?: (id: string) => void;
   onEditQtyChange?: (value: string) => void;
   onEditPriceChange?: (value: string) => void;
+  onEditReasonChange?: (value: string) => void;
 }
 
 interface ProductGroup {
@@ -78,12 +80,14 @@ export function CartList({
   editingId = null,
   editQty = '',
   editPrice = '',
+  editReason = '',
   onOpenEdit,
   onCancelEdit,
   onSaveEdit,
   onRemoveItem,
   onEditQtyChange,
   onEditPriceChange,
+  onEditReasonChange,
 }: CartListProps) {
   const groups = groupCart(cart);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -160,8 +164,14 @@ export function CartList({
                 {group.items.map((item, index) => {
                   const isEditing = editingId === item.id;
                   const editedQty = parseInt(editQty, 10) || 0;
-                  const editedPrice = mode === 'RETAIL' && editPrice ? parseFloat(editPrice) : item.selectedPrice;
-                  const editedTotal = editedQty * editedPrice;
+                  // RETAIL negotiation (D1): floor = 50% of listed, rounded up.
+                  const listed = item.retailPrice ?? 0;
+                  const floor = Math.ceil(listed * 0.5);
+                  const parsedPrice = Number(editPrice);
+                  const priceValid =
+                    mode !== 'RETAIL' ||
+                    (editPrice.trim() !== '' && Number.isFinite(parsedPrice) && parsedPrice >= floor && parsedPrice <= listed);
+                  const editedTotal = editedQty * (mode === 'RETAIL' && editPrice.trim() !== '' && Number.isFinite(parsedPrice) ? parsedPrice : item.selectedPrice);
 
                   return (
                     <View key={item.id} style={[styles.cartRow, isEditing && styles.cartRowEditing]}>
@@ -205,20 +215,6 @@ export function CartList({
                         <View style={styles.editPanel}>
                           <View style={styles.editPanelDivider} />
                           <Text style={styles.editPanelTitle}>Edit item</Text>
-                          {mode === 'RETAIL' && (
-                            <View style={styles.editField}>
-                              <Text style={styles.editFieldLabel}>
-                                Price · wholesale KES {item.wholesalePrice.toLocaleString()}
-                              </Text>
-                              <Input
-                                keyboardType="numeric"
-                                value={editPrice}
-                                onChangeText={onEditPriceChange}
-                                placeholder="Retail price"
-                                selectTextOnFocus
-                              />
-                            </View>
-                          )}
                           <View style={styles.editField}>
                             <Text style={styles.editFieldLabel}>Quantity</Text>
                             <Input
@@ -230,6 +226,39 @@ export function CartList({
                               autoFocus
                             />
                           </View>
+                          {mode === 'RETAIL' && (
+                            <>
+                              <View style={styles.editField}>
+                                <Text style={styles.editFieldLabel}>
+                                  Negotiated price (listed KES {listed.toLocaleString()} · floor KES {floor.toLocaleString()})
+                                </Text>
+                                <Input
+                                  keyboardType="decimal-pad"
+                                  value={editPrice}
+                                  onChangeText={onEditPriceChange}
+                                  placeholder={String(item.selectedPrice)}
+                                />
+                                {editPrice.trim() !== '' && !priceValid && (
+                                  <Text style={styles.editPriceError}>
+                                    {parsedPrice > listed
+                                      ? 'Cannot charge above the listed price.'
+                                      : `Below the 50% floor — charge at least KES ${floor.toLocaleString()}, or use an admin-approved discount.`}
+                                  </Text>
+                                )}
+                                {item.selectedPrice !== listed && (
+                                  <Text style={styles.editPriceNote}>Negotiated from KES {listed.toLocaleString()}</Text>
+                                )}
+                              </View>
+                              <View style={styles.editField}>
+                                <Text style={styles.editFieldLabel}>Reason (optional)</Text>
+                                <Input
+                                  value={editReason}
+                                  onChangeText={onEditReasonChange}
+                                  placeholder="e.g. customer offered KES 1000"
+                                />
+                              </View>
+                            </>
+                          )}
                           {editedQty > 0 && (
                             <View style={styles.editPreviewRow}>
                               <Text style={styles.editPreviewLabel}>New total</Text>
@@ -240,7 +269,11 @@ export function CartList({
                             <TouchableOpacity style={styles.editDiscardBtn} onPress={onCancelEdit}>
                               <Text style={styles.editDiscardText}>Discard</Text>
                             </TouchableOpacity>
-                            <TouchableOpacity style={styles.editSaveBtn} onPress={() => onSaveEdit?.(item.id)}>
+                            <TouchableOpacity
+                              style={[styles.editSaveBtn, !priceValid && styles.editSaveBtnDisabled]}
+                              onPress={() => priceValid && onSaveEdit?.(item.id)}
+                              disabled={!priceValid}
+                            >
                               <Text style={styles.editSaveText}>Save changes</Text>
                             </TouchableOpacity>
                           </View>
@@ -334,6 +367,9 @@ const styles = StyleSheet.create({
   editPreviewLabel: { color: colors.textMid, fontSize: fontSize.body },
   editPreviewValue: { color: colors.text, fontSize: fontSize.bodyLg, fontWeight: '700' },
   editActions: { flexDirection: 'row', gap: spacing.md - 2, marginTop: spacing.xs },
+  editPriceError: { color: colors.red, fontSize: fontSize.caption, marginTop: spacing.xs },
+  editPriceNote: { color: colors.amber, fontSize: fontSize.caption, marginTop: spacing.xs },
+  editSaveBtnDisabled: { opacity: 0.5 },
   editDiscardBtn: { flex: 1, backgroundColor: colors.surface, borderRadius: radii.md - 2, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.md - 2, alignItems: 'center' },
   editDiscardText: { color: colors.textMid, fontSize: fontSize.bodyLg - 1, fontWeight: '600' },
   editSaveBtn: { flex: 1, backgroundColor: colors.accent, borderRadius: radii.md - 2, paddingVertical: spacing.md - 2, alignItems: 'center' },

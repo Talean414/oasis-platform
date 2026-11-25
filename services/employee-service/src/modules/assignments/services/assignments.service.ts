@@ -7,6 +7,7 @@ import { TransferAssignmentDto } from '../dto/transfer-assignment.dto';
 
 export type ValidateBranchAccessResult =
   | { found: false; reason: 'employee_not_found' }
+  | { found: false; reason: 'employee_not_active' }
   | { found: false; reason: 'no_active_assignment' }
   | {
       found: true;
@@ -133,6 +134,15 @@ export class AssignmentsService {
       return {
         found: false,
         reason: 'employee_not_found',
+      };
+    }
+
+    // Suspended/terminated staff authorize nothing, even with a valid
+    // session. ON_LEAVE keeps access on purpose (extra hands still wanted).
+    if (employee.status === 'SUSPENDED' || employee.status === 'TERMINATED') {
+      return {
+        found: false,
+        reason: 'employee_not_active',
       };
     }
 

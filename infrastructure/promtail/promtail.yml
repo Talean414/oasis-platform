@@ -24,7 +24,6 @@ scrape_configs:
               - oasis-employee
               - oasis-inventory
               - oasis-order
-              - oasis-pricing
               - oasis-realtime
               - oasis-notification
 

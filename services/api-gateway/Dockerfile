@@ -16,12 +16,8 @@ COPY packages/prisma-auth/package.json         ./packages/prisma-auth/
 COPY packages/prisma-employee/package.json     ./packages/prisma-employee/
 COPY packages/prisma-inventory/package.json    ./packages/prisma-inventory/
 COPY packages/prisma-order/package.json        ./packages/prisma-order/
-COPY packages/prisma-pricing/package.json      ./packages/prisma-pricing/
 COPY packages/prisma-notification/package.json ./packages/prisma-notification/
 
-COPY packages/contracts/package.json           ./packages/contracts/
-COPY packages/events/package.json              ./packages/events/
-COPY packages/types/package.json               ./packages/types/
 COPY packages/security/package.json            ./packages/security/
 COPY packages/utils/package.json               ./packages/utils/
 
@@ -44,6 +40,7 @@ COPY --from=deps /app ./
 COPY packages/ ./packages/
 COPY tsconfig.base.json ./
 COPY services/api-gateway/ ./services/api-gateway/
+COPY config/ ./config/
 
 # Build API gateway
 WORKDIR /app/services/api-gateway
@@ -66,6 +63,9 @@ COPY --from=builder --chown=nestjs:nodejs /app/pnpm-workspace.yaml ./pnpm-worksp
 
 # Shared workspace packages
 COPY --from=builder --chown=nestjs:nodejs /app/packages ./packages
+
+# Feature flags (config/features.json), read at runtime
+COPY --from=builder --chown=nestjs:nodejs /app/config ./config
 
 # Full service directory (preserves pnpm workspace topology)
 COPY --from=builder --chown=nestjs:nodejs /app/services/api-gateway ./services/api-gateway

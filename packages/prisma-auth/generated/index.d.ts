@@ -3765,6 +3765,8 @@ export namespace Prisma {
     role: $Enums.BranchRole | null
     refreshTokenHash: string | null
     tokenVersion: number | null
+    previousRefreshTokenHash: string | null
+    rotatedAt: Date | null
     ipAddress: string | null
     userAgent: string | null
     expiresAt: Date | null
@@ -3782,6 +3784,8 @@ export namespace Prisma {
     role: $Enums.BranchRole | null
     refreshTokenHash: string | null
     tokenVersion: number | null
+    previousRefreshTokenHash: string | null
+    rotatedAt: Date | null
     ipAddress: string | null
     userAgent: string | null
     expiresAt: Date | null
@@ -3799,6 +3803,8 @@ export namespace Prisma {
     role: number
     refreshTokenHash: number
     tokenVersion: number
+    previousRefreshTokenHash: number
+    rotatedAt: number
     ipAddress: number
     userAgent: number
     expiresAt: number
@@ -3826,6 +3832,8 @@ export namespace Prisma {
     role?: true
     refreshTokenHash?: true
     tokenVersion?: true
+    previousRefreshTokenHash?: true
+    rotatedAt?: true
     ipAddress?: true
     userAgent?: true
     expiresAt?: true
@@ -3843,6 +3851,8 @@ export namespace Prisma {
     role?: true
     refreshTokenHash?: true
     tokenVersion?: true
+    previousRefreshTokenHash?: true
+    rotatedAt?: true
     ipAddress?: true
     userAgent?: true
     expiresAt?: true
@@ -3860,6 +3870,8 @@ export namespace Prisma {
     role?: true
     refreshTokenHash?: true
     tokenVersion?: true
+    previousRefreshTokenHash?: true
+    rotatedAt?: true
     ipAddress?: true
     userAgent?: true
     expiresAt?: true
@@ -3964,6 +3976,8 @@ export namespace Prisma {
     role: $Enums.BranchRole
     refreshTokenHash: string
     tokenVersion: number
+    previousRefreshTokenHash: string | null
+    rotatedAt: Date | null
     ipAddress: string | null
     userAgent: string | null
     expiresAt: Date
@@ -4000,6 +4014,8 @@ export namespace Prisma {
     role?: boolean
     refreshTokenHash?: boolean
     tokenVersion?: boolean
+    previousRefreshTokenHash?: boolean
+    rotatedAt?: boolean
     ipAddress?: boolean
     userAgent?: boolean
     expiresAt?: boolean
@@ -4019,6 +4035,8 @@ export namespace Prisma {
     role?: boolean
     refreshTokenHash?: boolean
     tokenVersion?: boolean
+    previousRefreshTokenHash?: boolean
+    rotatedAt?: boolean
     ipAddress?: boolean
     userAgent?: boolean
     expiresAt?: boolean
@@ -4038,6 +4056,8 @@ export namespace Prisma {
     role?: boolean
     refreshTokenHash?: boolean
     tokenVersion?: boolean
+    previousRefreshTokenHash?: boolean
+    rotatedAt?: boolean
     ipAddress?: boolean
     userAgent?: boolean
     expiresAt?: boolean
@@ -4057,6 +4077,8 @@ export namespace Prisma {
     role?: boolean
     refreshTokenHash?: boolean
     tokenVersion?: boolean
+    previousRefreshTokenHash?: boolean
+    rotatedAt?: boolean
     ipAddress?: boolean
     userAgent?: boolean
     expiresAt?: boolean
@@ -4066,7 +4088,7 @@ export namespace Prisma {
     lastUsedAt?: boolean
   }
 
-  export type SessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "deviceId" | "branchId" | "role" | "refreshTokenHash" | "tokenVersion" | "ipAddress" | "userAgent" | "expiresAt" | "revokedAt" | "createdAt" | "updatedAt" | "lastUsedAt", ExtArgs["result"]["session"]>
+  export type SessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "deviceId" | "branchId" | "role" | "refreshTokenHash" | "tokenVersion" | "previousRefreshTokenHash" | "rotatedAt" | "ipAddress" | "userAgent" | "expiresAt" | "revokedAt" | "createdAt" | "updatedAt" | "lastUsedAt", ExtArgs["result"]["session"]>
   export type SessionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
     device?: boolean | DeviceDefaultArgs<ExtArgs>
@@ -4094,6 +4116,8 @@ export namespace Prisma {
       role: $Enums.BranchRole
       refreshTokenHash: string
       tokenVersion: number
+      previousRefreshTokenHash: string | null
+      rotatedAt: Date | null
       ipAddress: string | null
       userAgent: string | null
       expiresAt: Date
@@ -4533,6 +4557,8 @@ export namespace Prisma {
     readonly role: FieldRef<"Session", 'BranchRole'>
     readonly refreshTokenHash: FieldRef<"Session", 'String'>
     readonly tokenVersion: FieldRef<"Session", 'Int'>
+    readonly previousRefreshTokenHash: FieldRef<"Session", 'String'>
+    readonly rotatedAt: FieldRef<"Session", 'DateTime'>
     readonly ipAddress: FieldRef<"Session", 'String'>
     readonly userAgent: FieldRef<"Session", 'String'>
     readonly expiresAt: FieldRef<"Session", 'DateTime'>
@@ -7126,6 +7152,8 @@ export namespace Prisma {
     role: 'role',
     refreshTokenHash: 'refreshTokenHash',
     tokenVersion: 'tokenVersion',
+    previousRefreshTokenHash: 'previousRefreshTokenHash',
+    rotatedAt: 'rotatedAt',
     ipAddress: 'ipAddress',
     userAgent: 'userAgent',
     expiresAt: 'expiresAt',
@@ -7465,6 +7493,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFilter<"Session"> | $Enums.BranchRole
     refreshTokenHash?: StringFilter<"Session"> | string
     tokenVersion?: IntFilter<"Session"> | number
+    previousRefreshTokenHash?: StringNullableFilter<"Session"> | string | null
+    rotatedAt?: DateTimeNullableFilter<"Session"> | Date | string | null
     ipAddress?: StringNullableFilter<"Session"> | string | null
     userAgent?: StringNullableFilter<"Session"> | string | null
     expiresAt?: DateTimeFilter<"Session"> | Date | string
@@ -7484,6 +7514,8 @@ export namespace Prisma {
     role?: SortOrder
     refreshTokenHash?: SortOrder
     tokenVersion?: SortOrder
+    previousRefreshTokenHash?: SortOrderInput | SortOrder
+    rotatedAt?: SortOrderInput | SortOrder
     ipAddress?: SortOrderInput | SortOrder
     userAgent?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
@@ -7506,6 +7538,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFilter<"Session"> | $Enums.BranchRole
     refreshTokenHash?: StringFilter<"Session"> | string
     tokenVersion?: IntFilter<"Session"> | number
+    previousRefreshTokenHash?: StringNullableFilter<"Session"> | string | null
+    rotatedAt?: DateTimeNullableFilter<"Session"> | Date | string | null
     ipAddress?: StringNullableFilter<"Session"> | string | null
     userAgent?: StringNullableFilter<"Session"> | string | null
     expiresAt?: DateTimeFilter<"Session"> | Date | string
@@ -7525,6 +7559,8 @@ export namespace Prisma {
     role?: SortOrder
     refreshTokenHash?: SortOrder
     tokenVersion?: SortOrder
+    previousRefreshTokenHash?: SortOrderInput | SortOrder
+    rotatedAt?: SortOrderInput | SortOrder
     ipAddress?: SortOrderInput | SortOrder
     userAgent?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
@@ -7550,6 +7586,8 @@ export namespace Prisma {
     role?: EnumBranchRoleWithAggregatesFilter<"Session"> | $Enums.BranchRole
     refreshTokenHash?: StringWithAggregatesFilter<"Session"> | string
     tokenVersion?: IntWithAggregatesFilter<"Session"> | number
+    previousRefreshTokenHash?: StringNullableWithAggregatesFilter<"Session"> | string | null
+    rotatedAt?: DateTimeNullableWithAggregatesFilter<"Session"> | Date | string | null
     ipAddress?: StringNullableWithAggregatesFilter<"Session"> | string | null
     userAgent?: StringNullableWithAggregatesFilter<"Session"> | string | null
     expiresAt?: DateTimeWithAggregatesFilter<"Session"> | Date | string
@@ -7866,6 +7904,8 @@ export namespace Prisma {
     role: $Enums.BranchRole
     refreshTokenHash: string
     tokenVersion?: number
+    previousRefreshTokenHash?: string | null
+    rotatedAt?: Date | string | null
     ipAddress?: string | null
     userAgent?: string | null
     expiresAt: Date | string
@@ -7885,6 +7925,8 @@ export namespace Prisma {
     role: $Enums.BranchRole
     refreshTokenHash: string
     tokenVersion?: number
+    previousRefreshTokenHash?: string | null
+    rotatedAt?: Date | string | null
     ipAddress?: string | null
     userAgent?: string | null
     expiresAt: Date | string
@@ -7900,6 +7942,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFieldUpdateOperationsInput | $Enums.BranchRole
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     tokenVersion?: IntFieldUpdateOperationsInput | number
+    previousRefreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7919,6 +7963,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFieldUpdateOperationsInput | $Enums.BranchRole
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     tokenVersion?: IntFieldUpdateOperationsInput | number
+    previousRefreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7936,6 +7982,8 @@ export namespace Prisma {
     role: $Enums.BranchRole
     refreshTokenHash: string
     tokenVersion?: number
+    previousRefreshTokenHash?: string | null
+    rotatedAt?: Date | string | null
     ipAddress?: string | null
     userAgent?: string | null
     expiresAt: Date | string
@@ -7951,6 +7999,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFieldUpdateOperationsInput | $Enums.BranchRole
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     tokenVersion?: IntFieldUpdateOperationsInput | number
+    previousRefreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7968,6 +8018,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFieldUpdateOperationsInput | $Enums.BranchRole
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     tokenVersion?: IntFieldUpdateOperationsInput | number
+    previousRefreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -8417,6 +8469,8 @@ export namespace Prisma {
     role?: SortOrder
     refreshTokenHash?: SortOrder
     tokenVersion?: SortOrder
+    previousRefreshTokenHash?: SortOrder
+    rotatedAt?: SortOrder
     ipAddress?: SortOrder
     userAgent?: SortOrder
     expiresAt?: SortOrder
@@ -8438,6 +8492,8 @@ export namespace Prisma {
     role?: SortOrder
     refreshTokenHash?: SortOrder
     tokenVersion?: SortOrder
+    previousRefreshTokenHash?: SortOrder
+    rotatedAt?: SortOrder
     ipAddress?: SortOrder
     userAgent?: SortOrder
     expiresAt?: SortOrder
@@ -8455,6 +8511,8 @@ export namespace Prisma {
     role?: SortOrder
     refreshTokenHash?: SortOrder
     tokenVersion?: SortOrder
+    previousRefreshTokenHash?: SortOrder
+    rotatedAt?: SortOrder
     ipAddress?: SortOrder
     userAgent?: SortOrder
     expiresAt?: SortOrder
@@ -9039,6 +9097,8 @@ export namespace Prisma {
     role: $Enums.BranchRole
     refreshTokenHash: string
     tokenVersion?: number
+    previousRefreshTokenHash?: string | null
+    rotatedAt?: Date | string | null
     ipAddress?: string | null
     userAgent?: string | null
     expiresAt: Date | string
@@ -9056,6 +9116,8 @@ export namespace Prisma {
     role: $Enums.BranchRole
     refreshTokenHash: string
     tokenVersion?: number
+    previousRefreshTokenHash?: string | null
+    rotatedAt?: Date | string | null
     ipAddress?: string | null
     userAgent?: string | null
     expiresAt: Date | string
@@ -9138,6 +9200,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFilter<"Session"> | $Enums.BranchRole
     refreshTokenHash?: StringFilter<"Session"> | string
     tokenVersion?: IntFilter<"Session"> | number
+    previousRefreshTokenHash?: StringNullableFilter<"Session"> | string | null
+    rotatedAt?: DateTimeNullableFilter<"Session"> | Date | string | null
     ipAddress?: StringNullableFilter<"Session"> | string | null
     userAgent?: StringNullableFilter<"Session"> | string | null
     expiresAt?: DateTimeFilter<"Session"> | Date | string
@@ -9220,6 +9284,8 @@ export namespace Prisma {
     role: $Enums.BranchRole
     refreshTokenHash: string
     tokenVersion?: number
+    previousRefreshTokenHash?: string | null
+    rotatedAt?: Date | string | null
     ipAddress?: string | null
     userAgent?: string | null
     expiresAt: Date | string
@@ -9237,6 +9303,8 @@ export namespace Prisma {
     role: $Enums.BranchRole
     refreshTokenHash: string
     tokenVersion?: number
+    previousRefreshTokenHash?: string | null
+    rotatedAt?: Date | string | null
     ipAddress?: string | null
     userAgent?: string | null
     expiresAt: Date | string
@@ -9556,6 +9624,8 @@ export namespace Prisma {
     role: $Enums.BranchRole
     refreshTokenHash: string
     tokenVersion?: number
+    previousRefreshTokenHash?: string | null
+    rotatedAt?: Date | string | null
     ipAddress?: string | null
     userAgent?: string | null
     expiresAt: Date | string
@@ -9583,6 +9653,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFieldUpdateOperationsInput | $Enums.BranchRole
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     tokenVersion?: IntFieldUpdateOperationsInput | number
+    previousRefreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9600,6 +9672,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFieldUpdateOperationsInput | $Enums.BranchRole
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     tokenVersion?: IntFieldUpdateOperationsInput | number
+    previousRefreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9616,6 +9690,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFieldUpdateOperationsInput | $Enums.BranchRole
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     tokenVersion?: IntFieldUpdateOperationsInput | number
+    previousRefreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9670,6 +9746,8 @@ export namespace Prisma {
     role: $Enums.BranchRole
     refreshTokenHash: string
     tokenVersion?: number
+    previousRefreshTokenHash?: string | null
+    rotatedAt?: Date | string | null
     ipAddress?: string | null
     userAgent?: string | null
     expiresAt: Date | string
@@ -9685,6 +9763,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFieldUpdateOperationsInput | $Enums.BranchRole
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     tokenVersion?: IntFieldUpdateOperationsInput | number
+    previousRefreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9702,6 +9782,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFieldUpdateOperationsInput | $Enums.BranchRole
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     tokenVersion?: IntFieldUpdateOperationsInput | number
+    previousRefreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9718,6 +9800,8 @@ export namespace Prisma {
     role?: EnumBranchRoleFieldUpdateOperationsInput | $Enums.BranchRole
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     tokenVersion?: IntFieldUpdateOperationsInput | number
+    previousRefreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
